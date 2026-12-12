@@ -24,10 +24,10 @@ const Answer = ({ answer, info, state, onClick }: IAnswerProps) => {
                 (state === AnswerState.CORRECT
                     ? ' qd-answer_correct'
                     : state === AnswerState.WRONG
-                    ? ' qd-answer_wrong'
-                    : state === AnswerState.CORRECT_BUT_NOT_SELECTED
-                    ? ' qd-answer_correct-but'
-                    : '')
+                      ? ' qd-answer_wrong'
+                      : state === AnswerState.CORRECT_BUT_NOT_SELECTED
+                        ? ' qd-answer_correct-but'
+                        : '')
             }
             onClick={onClick}
         >

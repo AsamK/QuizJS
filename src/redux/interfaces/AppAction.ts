@@ -64,8 +64,7 @@ type AppUiAction =
     | { type: typeof START_PLAYING_QUIZ; quizId: string; timestamp: number }
     | { type: typeof SELECT_ANSWER_QUIZ; quizId: string; answerIndex: number; timestamp: number }
     | { type: typeof NEXT_QUESTION_QUIZ; quizId: string; timestamp: number }
-    | { type: typeof FINISH_ROUND_QUIZ; quizId: string }
-    | never;
+    | { type: typeof FINISH_ROUND_QUIZ; quizId: string };
 
 type AppBackendAction =
     | { type: typeof INITIAL_MESSAGES; messages: IMessage[] }
@@ -86,12 +85,10 @@ type AppBackendAction =
     | typeof addFriendAction.ALL_ACTIONS_ONLY_TYPE
     | typeof removeFriendAction.ALL_ACTIONS_ONLY_TYPE
     | typeof loadStatsAction.ALL_ACTIONS_ONLY_TYPE
-    | typeof loadGameStatsAction.ALL_ACTIONS_ONLY_TYPE
-    | never;
+    | typeof loadGameStatsAction.ALL_ACTIONS_ONLY_TYPE;
 
 export type AppAction =
     | { type: typeof INITIAL_GAME_STATE; gameStates: [[number, IGameState]] }
     | { type: typeof INITIAL_QUIZ_STATE; quizStates: [[string, IQuizState]] }
     | AppBackendAction
-    | AppUiAction
-    | never;
+    | AppUiAction;

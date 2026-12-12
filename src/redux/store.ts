@@ -2,7 +2,7 @@ import { useDispatch } from 'react-redux';
 import type { Middleware, Store } from 'redux';
 import { applyMiddleware, compose, createStore } from 'redux';
 import freeze from 'redux-freeze';
-import thunkMiddleware from 'redux-thunk';
+import { withExtraArgument } from 'redux-thunk';
 
 import { createRequestFn, QD_SERVER } from '../settings';
 
@@ -17,7 +17,7 @@ export function useThunkDispatch(): AppThunkDispatch {
 
 export function createAppStore(): Store<IAppStore, AppAction> {
     const reduxMiddlewares: Middleware[] = [
-        thunkMiddleware.withExtraArgument(extraThunkArgument), // lets us use dispatch() functions
+        withExtraArgument(extraThunkArgument), // lets us use dispatch() functions
     ];
 
     if (process.env.NODE_ENV !== 'production') {
@@ -33,8 +33,9 @@ export function createAppStore(): Store<IAppStore, AppAction> {
             (window as any).__REDUX_DEVTOOLS_EXTENSION_COMPOSE__) ||
         compose;
 
-    return createStore<IAppStore, AppAction, { dispatch: AppThunkDispatch }, unknown>(
+    return createStore(
         rootReducer,
+        undefined,
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument , @typescript-eslint/no-unsafe-call
         composeEnhancers(applyMiddleware(...reduxMiddlewares)),
     );

@@ -28,9 +28,8 @@ function NewGame(): React.ReactElement {
         [dispatch],
     );
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    const onSearchUserDebounced = React.useCallback(
-        debounce((name: string) => onSearchUser(name), 200),
+    const onSearchUserDebounced = React.useMemo(
+        () => debounce((name: string) => onSearchUser(name), 200),
         [onSearchUser],
     );
 

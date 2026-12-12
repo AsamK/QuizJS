@@ -117,10 +117,10 @@ export function Interrogation({
                 showCorrectAnswerIndex !== i && i === showSelectedAnswerIndex
                     ? AnswerState.WRONG
                     : showCorrectAnswerIndex === i && i === showSelectedAnswerIndex
-                    ? AnswerState.CORRECT
-                    : showCorrectAnswerIndex === i && i !== showSelectedAnswerIndex
-                    ? AnswerState.CORRECT_BUT_NOT_SELECTED
-                    : AnswerState.NEUTRAL
+                      ? AnswerState.CORRECT
+                      : showCorrectAnswerIndex === i && i !== showSelectedAnswerIndex
+                        ? AnswerState.CORRECT_BUT_NOT_SELECTED
+                        : AnswerState.NEUTRAL
             }
             answer={answer}
             info={opponentAnswerIndex !== i ? undefined : opponentName || undefined}

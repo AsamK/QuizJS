@@ -34,7 +34,7 @@ function X(d: string): number[] {
         _[m] = 0;
     }
     for (let m = 0; m < 8 * d.length; m += 8) {
-        _[m >> 5] |= (255 & d.charCodeAt(m / 8)) << m % 32;
+        _[m >> 5] |= (255 & d.charCodeAt(m / 8)) << (m % 32);
     }
     return _;
 }
@@ -42,13 +42,13 @@ function X(d: string): number[] {
 function V(d: number[]): string {
     let _ = '';
     for (let m = 0; m < 32 * d.length; m += 8) {
-        _ += String.fromCharCode((d[m >> 5] >>> m % 32) & 255);
+        _ += String.fromCharCode((d[m >> 5] >>> (m % 32)) & 255);
     }
     return _;
 }
 
 function Y(d: number[], _: number): [number, number, number, number] {
-    (d[_ >> 5] |= 128 << _ % 32), (d[14 + (((_ + 64) >>> 9) << 4)] = _);
+    ((d[_ >> 5] |= 128 << (_ % 32)), (d[14 + (((_ + 64) >>> 9) << 4)] = _));
     let m = 1732584193;
     let f = -271733879;
     let r = -1732584194;
@@ -58,7 +58,7 @@ function Y(d: number[], _: number): [number, number, number, number] {
         const t = f;
         const g = r;
         const e = i;
-        (f = md5_ii(
+        ((f = md5_ii(
             (f = md5_ii(
                 (f = md5_ii(
                     (f = md5_ii(
@@ -510,7 +510,7 @@ function Y(d: number[], _: number): [number, number, number, number] {
             (m = safe_add(m, h)),
             (f = safe_add(f, t)),
             (r = safe_add(r, g)),
-            (i = safe_add(i, e));
+            (i = safe_add(i, e)));
     }
     return [m, f, r, i];
 }

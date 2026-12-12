@@ -46,16 +46,16 @@ function StartElement({
                     {game.state === GameState.ELAPSED
                         ? 'Abgelaufen'
                         : game.state === GameState.GAVE_UP
-                        ? 'Aufgegeben'
-                        : game.state === GameState.REQUESTED
-                        ? 'Anfrage'
-                        : game.state === GameState.FINISHED
-                        ? yourCorrect > opponentCorrect
-                            ? 'Gewonnen'
-                            : yourCorrect < opponentCorrect
-                            ? 'Verloren'
-                            : 'Unentschieden'
-                        : null}
+                          ? 'Aufgegeben'
+                          : game.state === GameState.REQUESTED
+                            ? 'Anfrage'
+                            : game.state === GameState.FINISHED
+                              ? yourCorrect > opponentCorrect
+                                  ? 'Gewonnen'
+                                  : yourCorrect < opponentCorrect
+                                    ? 'Verloren'
+                                    : 'Unentschieden'
+                              : null}
                 </div>
             </div>
             <div className="qd-start_entry_points">
@@ -104,6 +104,8 @@ function StartQuizElement({
 }
 
 function Start(): React.ReactElement {
+    const dispatch = useThunkDispatch();
+
     useRefresh(() => {
         dispatch(loadData());
     }, []);
@@ -112,7 +114,6 @@ function Start(): React.ReactElement {
     const quizzes = useSelector(quizzesSelector);
     const user = useSelector(userSelector);
 
-    const dispatch = useThunkDispatch();
     const onGameSelected = React.useCallback(
         (gameId: number | null) => dispatch(selectGame(gameId)),
         [dispatch],

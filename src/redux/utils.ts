@@ -61,7 +61,6 @@ export function getOpponentAnswerIndexByPercentage(question: IQuestion): number 
     }
     if (maxPercent < stats.wrong3_answer_percent) {
         opponentAnswer = 3;
-        maxPercent = stats.wrong3_answer_percent;
     }
     return opponentAnswer;
 }

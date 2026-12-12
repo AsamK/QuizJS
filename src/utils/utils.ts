@@ -64,6 +64,7 @@ export function createProxiedRequestFn(
         });
 
         if (response.status < 200 || response.status >= 300) {
+            // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
             return Promise.reject(response);
         }
 

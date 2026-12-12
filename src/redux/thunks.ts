@@ -132,7 +132,7 @@ function handleRequest<
                 return res;
             }),
         )
-        .catch((e: Response) => {
+        .catch((e: unknown) => {
             dispatch(
                 action.createErrorAction('Request failed', requestInfo) as unknown as AppAction,
             );
@@ -147,6 +147,7 @@ export function login(userName: string, password: string): AppThunkAction<Promis
             () =>
                 apiLogin(requestFn, userName, QD_SERVER.passwordSalt, password).then(res => {
                     if (handlePopup(res)) {
+                        // eslint-disable-next-line @typescript-eslint/only-throw-error
                         throw res;
                     }
                     if ('cookie' in res) {
@@ -154,6 +155,7 @@ export function login(userName: string, password: string): AppThunkAction<Promis
                         extraThunkArgument.requestFn = createRequestFn(QD_SERVER.host, res.cookie);
                         return res.body;
                     }
+                    // eslint-disable-next-line @typescript-eslint/only-throw-error
                     throw res;
                 }),
             loginAction,
@@ -198,6 +200,7 @@ export function createUser(name: string, email: string, password: string): AppTh
                             );
                             return res.body;
                         } else {
+                            // eslint-disable-next-line @typescript-eslint/only-throw-error
                             throw res;
                         }
                     },

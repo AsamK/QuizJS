@@ -1,14 +1,13 @@
 import { combineReducers } from 'redux';
 
-import type { IAppStore, IStoreEntities, IStoreUi } from './interfaces/IAppStore';
 import * as entitiesReducers from './reducers/entities.reducers';
 import * as uiReducers from './reducers/ui.reducers';
 
-const entities = combineReducers<IStoreEntities>(entitiesReducers);
+const entities = combineReducers(entitiesReducers);
 
-const ui = combineReducers<IStoreUi>(uiReducers);
+const ui = combineReducers(uiReducers);
 
-export const rootReducer = combineReducers<IAppStore>({
+export const rootReducer = combineReducers({
     entities,
     ui,
 });

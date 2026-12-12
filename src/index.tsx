@@ -1,7 +1,7 @@
 import 'map.prototype.tojson'; // TODO only import for development
 import 'normalize.css';
 import React from 'react';
-import ReactDOM from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
 
 import App from './components/App';
@@ -110,4 +110,8 @@ const ReduxApp = () => (
     </Provider>
 );
 
-ReactDOM.render(<ReduxApp />, document.getElementById('content'));
+const content = document.getElementById('content');
+if (!content) {
+    throw new Error('Missing root element #content');
+}
+createRoot(content).render(<ReduxApp />);

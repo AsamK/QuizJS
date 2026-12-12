@@ -1,12 +1,11 @@
 .qd-interrogation {
     background-color: var(--color-tertiary-background);
-    column-gap: 10px;
     display: grid;
+    gap: 10px;
     grid-template-columns: 1fr 1fr;
     grid-template-rows: 30px 2fr 1fr 1fr 10px;
     height: 100%;
     padding: 10px;
-    row-gap: 10px;
 }
 
 .qd-interrogation_category {
