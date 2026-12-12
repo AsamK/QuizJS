@@ -21,8 +21,8 @@
         "eslint-fix": "eslint src --fix",
         "prettier": "prettier --check .",
         "prettier-fix": "prettier --write .",
-        "lint": "npm run prettier && npm run eslint && npm run stylelint",
-        "lint-fix": "npm run prettier-fix && npm run eslint-fix && npm run stylelint-fix",
+        "lint": "pnpm run prettier && pnpm run eslint && pnpm run stylelint",
+        "lint-fix": "pnpm run prettier-fix && pnpm run eslint-fix && pnpm run stylelint-fix",
         "bundle-report": "webpack --analyze"
     },
     "devDependencies": {
