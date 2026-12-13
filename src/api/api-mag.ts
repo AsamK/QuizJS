@@ -673,6 +673,24 @@ export async function magDeclineRoomInvite(
 }
 
 /**
+ * Leave / cancel a room (`multiplayer/leaveRoom`). Used to withdraw a sent
+ * invite or abandon a room before the game has started. Unlike a `resign`
+ * engine command this does not require the caller to be an engine participant,
+ * so it works for a pending invite (which has no participants yet).
+ */
+export async function magLeaveRoom(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    roomId: string,
+    commands: IMagEngineCommand[] = [],
+): Promise<IMagRoomResponse> {
+    return magMultiplayerCall<IMagRoomResponse>(fetchRaw, auth, 'multiplayer/leaveRoom', {
+        roomId,
+        commands,
+    });
+}
+
+/**
  * Low-level: invoke one or more engine commands on a room
  * (`multiplayer/invokeEngineCommands`). Returns the updated room. Prefer the
  * typed gameplay helpers below.

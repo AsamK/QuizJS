@@ -19,6 +19,7 @@ import {
     magGlobalTopList,
     magInviteFriendToGame,
     magJoinRoom,
+    magLeaveRoom,
     magLogin,
     magPlayRounds,
     magReadGamePlayState,
@@ -825,8 +826,16 @@ export async function apiDeclineGame(gameId: number): Promise<IApiBooleanResult>
 
 export async function apiGiveUpGame(gameId: number): Promise<IApiGameResponse> {
     const auth = getAuth();
-    const roomId = magRoomIdForGameId(gameId) ?? (await findRoom(auth, gameId)).room.id;
-    const res = await magGameResign(getMagFetch(), auth, roomId);
+    const { room } = await findRoom(auth, gameId);
+    // A game where no round has been played is still a pending invite, not an
+    // ongoing engine game: nobody is an engine participant yet, so a `resign`
+    // command is rejected ("participantId not present in room"). Leave the room
+    // to withdraw/abandon it instead. Only a started game can be resigned.
+    const play = magReadGamePlayState(room, auth.userId);
+    const started = play.myAnswersByRound.size > 0 || play.opponentAnswersByRound.size > 0;
+    const res = started
+        ? await magGameResign(getMagFetch(), auth, room.id)
+        : await magLeaveRoom(getMagFetch(), auth, room.id);
     return gameResponse(res.room, auth.userId);
 }
 
