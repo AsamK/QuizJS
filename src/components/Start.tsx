@@ -48,7 +48,9 @@ function StartElement({
                         : game.state === GameState.GAVE_UP
                           ? 'Aufgegeben'
                           : game.state === GameState.REQUESTED
-                            ? 'Anfrage'
+                            ? game.your_turn
+                                ? 'Anfrage'
+                                : 'Warte auf Annahme'
                             : game.state === GameState.FINISHED
                               ? yourCorrect > opponentCorrect
                                   ? 'Gewonnen'

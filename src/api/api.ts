@@ -260,11 +260,13 @@ function mapRoomToGame(
     // Exactly one player is on turn. A player who owes a response to a round the
     // opponent already played (opponent is ahead) is on turn; when both have
     // completed the same number of rounds it is the first mover of the next round
-    // who acts (the one who initiates it by picking its category). Without a
-    // round-0 category yet, the first mover is the inviter (incoming invite) or us
-    // (a game we just created).
+    // who acts (the one who initiates it by picking its category). Before round 0
+    // is played the first mover is the INVITEE: a friend game is "pending
+    // acceptance" on the inviter's side until the invitee accepts and plays round
+    // 1. So when we hold a received invite the invitee is us; for a game we sent
+    // it is the opponent.
     const effectiveFirstMover =
-        play.firstMoverUserId ?? (inviter != null ? String(inviter.userId) : String(myUserId));
+        play.firstMoverUserId ?? (inviter != null ? String(myUserId) : opponent.user_id);
     const iAmFirstMover = effectiveFirstMover === String(myUserId);
     let yourTurn: boolean;
     if (gameOver) {
