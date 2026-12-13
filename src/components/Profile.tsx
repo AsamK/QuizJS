@@ -11,6 +11,7 @@ import { Button } from './Button';
 import { FriendStatistics } from './FriendStatistics';
 import './Profile.css';
 import { UserStatistics } from './UserStatistics';
+import { STORAGE_KEY_COOKIE } from '../consts';
 
 function Profile(): React.ReactElement | null {
     const friends = useSelector(friendsSelector);
@@ -25,8 +26,13 @@ function Profile(): React.ReactElement | null {
     const [password2, setPassword2] = React.useState<string | null>(null);
     const [updatePassword, setUpdatePassword] = React.useState(false);
 
+    function handleLogout() {
+        localStorage.removeItem(STORAGE_KEY_COOKIE);
+        document.location.reload();
+    }
+
     if (!user) {
-        return null;
+        return <Button onClick={handleLogout}>Abmelden</Button>;
     }
 
     const friendElements = friends.map(friend => (
@@ -109,6 +115,7 @@ function Profile(): React.ReactElement | null {
                         Passwort: ***
                         <Button onClick={() => setUpdatePassword(true)}>Ändern</Button>
                     </div>
+                    <Button onClick={handleLogout}>Abmelden</Button>
                 </>
             )}
             <h3>Freunde:</h3>
