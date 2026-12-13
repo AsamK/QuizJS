@@ -51,7 +51,8 @@ export interface IMagUser {
 
 /** `getFriends`, `globalTopList`, `friendsTopList`. */
 export interface IMagUserListResponse {
-    apiUserList: IMagUser[];
+    // Single-or-array: a list with exactly one user arrives as a bare object.
+    apiUserList: IMagUser | IMagUser[];
 }
 
 /** `findUser`, `addFriend`, `removeFriend`, `updateUser`. */
@@ -98,7 +99,8 @@ export interface IMagPlayerStatistics {
     numberOfUsers: string;
     rank: string;
     rating: string;
-    playerCategoryStatistics: IMagCategorySuccessRatio[];
+    // Single-or-array: one played category arrives as a bare object.
+    playerCategoryStatistics: IMagCategorySuccessRatio | IMagCategorySuccessRatio[];
     publicUserState: unknown;
 }
 
@@ -115,7 +117,8 @@ export interface IMagFriendStatistics {
 
 /** `user/quizduel/getFriendStatistics`. */
 export interface IMagFriendStatisticsResponse {
-    apiStatisticsResponse: IMagFriendStatistics[];
+    // Single-or-array: one friend's stats arrive as a bare object.
+    apiStatisticsResponse: IMagFriendStatistics | IMagFriendStatistics[];
 }
 
 // ---------------------------------------------------------------------------
@@ -189,7 +192,8 @@ export interface IMagQuizAnswers {
     quizId: string;
     giveUp: string;
     finishDate?: string;
-    answers?: IMagQuizAnswer[];
+    // Single-or-array: a quiz with exactly one recorded answer arrives as a bare object.
+    answers?: IMagQuizAnswer | IMagQuizAnswer[];
 }
 
 export interface IMagQuiz {
@@ -423,7 +427,7 @@ export interface IMagReceivedInvite {
 /** `multiplayer/refresh`: the player's active rooms and pending invites. */
 export interface IMagMultiplayerRefreshResponse {
     userId?: string;
-    rooms?: IMagMultiplayerRoom[];
+    rooms?: IMagMultiplayerRoom | IMagMultiplayerRoom[];
     sentInvites?: unknown[];
     receivedInvites?: IMagReceivedInvite[] | IMagReceivedInvite;
 }

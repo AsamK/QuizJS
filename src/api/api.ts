@@ -324,7 +324,7 @@ async function findRoom(
     gameId: number,
 ): Promise<{ room: IMagMultiplayerRoom; isInvite: boolean }> {
     const refresh = await magRefreshGames(getMagFetch(), auth);
-    const room = (refresh.rooms ?? []).find(r => roomToGameId(r.id) === gameId);
+    const room = asList(refresh.rooms).find(r => roomToGameId(r.id) === gameId);
     if (room) {
         return { room, isInvite: false };
     }
@@ -425,7 +425,7 @@ function mapMagQuiz(q: IMagQuiz): IApiQuiz {
         quiz_sponsor: null,
         your_answers: {
             give_up: q.answers?.giveUp === 'true',
-            answers: (q.answers?.answers ?? []).map(a => ({
+            answers: asList(q.answers?.answers).map(a => ({
                 answer: Number(a.answer),
                 timestamp: a.timestamp,
                 time: Number(a.elapsedTime) || 0,
@@ -599,7 +599,7 @@ async function buildStateResponse(
     const me =
         self ??
         (() => {
-            for (const room of refresh.rooms ?? []) {
+            for (const room of asList(refresh.rooms)) {
                 const mine = [
                     ...asList(room.participants),
                     ...asList(room.participantHistory),
@@ -638,13 +638,19 @@ async function buildStateResponse(
 }
 
 function mapRefreshToGames(refresh: IMagMultiplayerRefreshResponse, myUserId: string): IApiGame[] {
-    const games = (refresh.rooms ?? [])
-        .filter(room => room.gameType === 'nqd_engine_v2')
+    // A received invite's room is also delivered in `rooms`. Map invites first
+    // (they carry the inviter, so the invitee is correctly shown as first mover)
+    // and drop the duplicate plain-room copy, otherwise the same game appears
+    // twice (once as "Anfrage", once wrongly as "Warte auf Annahme").
+    const invites = asList(refresh.receivedInvites).filter(
+        invite => invite.room?.gameType === 'nqd_engine_v2',
+    );
+    const invitedRoomIds = new Set(invites.map(invite => invite.room.id));
+    const games = asList(refresh.rooms)
+        .filter(room => room.gameType === 'nqd_engine_v2' && !invitedRoomIds.has(room.id))
         .map(room => mapRoomToGame(room, myUserId));
-    const invites = asList(refresh.receivedInvites)
-        .filter(invite => invite.room?.gameType === 'nqd_engine_v2')
-        .map(invite => mapRoomToGame(invite.room, myUserId, invite.inviter));
-    return [...games, ...invites];
+    const inviteGames = invites.map(invite => mapRoomToGame(invite.room, myUserId, invite.inviter));
+    return [...games, ...inviteGames];
 }
 
 /**
@@ -763,7 +769,7 @@ export async function apiRequestGames(gameIds: number[]): Promise<IApiGamesRespo
     const auth = getAuth();
     const refresh = await magRefreshGames(getMagFetch(), auth);
     const ids = new Set(gameIds);
-    const games = (refresh.rooms ?? [])
+    const games = asList(refresh.rooms)
         .filter(room => room.gameType === 'nqd_engine_v2' && ids.has(roomToGameId(room.id)))
         .map(room => mapRoomToGame(room, auth.userId));
     // The Game view refreshes itself via loadGame -> apiRequestGames (not
@@ -978,7 +984,7 @@ export async function apiRequestTopListRating(mode = 2): Promise<IApiTopListRati
         mode === 1
             ? await magFriendsTopList(getMagFetch(), auth)
             : await magGlobalTopList(getMagFetch(), auth);
-    const users: IApiRatingUser[] = res.apiUserList.map(u => ({
+    const users: IApiRatingUser[] = asList(res.apiUserList).map(u => ({
         ...magUserToOpponent(u),
         score: Number(u.score ?? u.rating) || 0,
     }));
@@ -997,7 +1003,7 @@ export async function apiRequestStats(): Promise<IApiStats> {
         n_questions_answered: Number(s.numberOfQuestionsAnswered) || 0,
         n_questions_correct: Number(s.numberOfQuestionsCorrect) || 0,
         n_perfect_games: Number(s.numberOfPerfectGames) || 0,
-        cat_stats: (s.playerCategoryStatistics ?? []).map(c => ({
+        cat_stats: asList(s.playerCategoryStatistics).map(c => ({
             cat_name: c.categoryName,
             percentCorrect: Number(c.ratio) || 0,
             percent: 0,
@@ -1011,7 +1017,7 @@ export async function apiRequestStats(): Promise<IApiStats> {
 export async function apiRequestGameStats(): Promise<IApiGameStats> {
     const res = await magGetFriendStatistics(getMagFetch(), getAuth());
     return {
-        game_stats: (res.apiStatisticsResponse ?? []).map(f => ({
+        game_stats: asList(res.apiStatisticsResponse).map(f => ({
             user_id: f.userId,
             name: f.username,
             avatar_code: f.avatarCode ?? null,
