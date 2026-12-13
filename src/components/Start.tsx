@@ -151,8 +151,17 @@ function Start(): React.ReactElement {
                 game.state === GameState.ELAPSED,
         )
         .map(g => <StartElement key={g.game_id} game={g} onGameSelected={onGameSelected} />);
+    const newQuizElements = quizzes
+        .filter(
+            quiz => quiz.your_answers.finish_date == null && quiz.your_answers.answers.length === 0,
+        )
+        .map(quiz => (
+            <StartQuizElement key={quiz.quiz_id} quiz={quiz} onQuizSelected={onQuizSelected} />
+        ));
     const runningQuizElements = quizzes
-        .filter(quiz => quiz.your_answers.finish_date == null)
+        .filter(
+            quiz => quiz.your_answers.finish_date == null && quiz.your_answers.answers.length > 0,
+        )
         .map(quiz => (
             <StartQuizElement key={quiz.quiz_id} quiz={quiz} onQuizSelected={onQuizSelected} />
         ));
@@ -185,6 +194,12 @@ function Start(): React.ReactElement {
                 <div className="qd-start_waiting">
                     <div className="qd-start_waiting-title">Warten auf</div>
                     {waitingGames}
+                </div>
+            )}
+            {newQuizElements.length === 0 ? null : (
+                <div className="qd-start_new-quizzes">
+                    <div className="qd-start_new-quizzes-title">Neue Quizze</div>
+                    {newQuizElements}
                 </div>
             )}
             {finishedGames.length === 0 ? null : (

@@ -35,7 +35,11 @@ export const questionsSelector = createSelector(entitiesSelector, entities => en
 
 export const categoriesSelector = createSelector(entitiesSelector, entities => entities.categories);
 
-export const quizzesSelector = createSelector(entitiesSelector, entities => entities.quizzes);
+export const quizzesSelector = createSelector(entitiesSelector, entities =>
+    [...entities.quizzes].sort(
+        (a, b) => -a.pub_daterange.lower.localeCompare(b.pub_daterange.lower),
+    ),
+);
 
 export const quizQuestionsSelector = createSelector(
     entitiesSelector,
