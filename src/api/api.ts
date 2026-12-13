@@ -136,7 +136,7 @@ function asList<T>(value: T | T[] | null | undefined): T[] {
 
 function participantName(p: IMagRoomParticipant): string {
     const fromMeta = p.metadata?.find(m => m.key === 'username')?.value;
-    return p.usernameForTag ?? fromMeta ?? p.username ?? 'Gegner';
+    return fromMeta ?? p.usernameForTag ?? p.username ?? 'Gegner';
 }
 
 function participantAvatar(p: IMagRoomParticipant): string {
@@ -315,25 +315,32 @@ const DEFAULT_COINS: IApiCoins = {
     n_coins: 0,
 };
 
-function gameResponse(room: IMagMultiplayerRoom, myUserId: string): IApiGameResponse {
-    return { game: mapRoomToGame(room, myUserId), coins: DEFAULT_COINS, popup: null };
+function gameResponse(
+    room: IMagMultiplayerRoom,
+    myUserId: string,
+    inviter?: IMagRoomParticipant,
+): IApiGameResponse {
+    return { game: mapRoomToGame(room, myUserId, inviter), coins: DEFAULT_COINS, popup: null };
 }
 
 /** Fetch the room for a legacy game id via a refresh. */
 async function findRoom(
     auth: IMagAuth,
     gameId: number,
-): Promise<{ room: IMagMultiplayerRoom; isInvite: boolean }> {
+): Promise<{ room: IMagMultiplayerRoom; isInvite: boolean; inviter?: IMagRoomParticipant }> {
     const refresh = await magRefreshGames(getMagFetch(), auth);
-    const room = asList(refresh.rooms).find(r => roomToGameId(r.id) === gameId);
-    if (room) {
-        return { room, isInvite: false };
-    }
+    // Check invites FIRST: a received invite's room is also delivered in `rooms`,
+    // so matching `rooms` first would mask the invite and lose the inviter (whom
+    // the invitee-first turn logic needs) and the pending-accept step.
     const invite = asList(refresh.receivedInvites).find(
         i => i.room && roomToGameId(i.room.id) === gameId,
     );
     if (invite) {
-        return { room: invite.room, isInvite: true };
+        return { room: invite.room, isInvite: true, inviter: invite.inviter };
+    }
+    const room = asList(refresh.rooms).find(r => roomToGameId(r.id) === gameId);
+    if (room) {
+        return { room, isInvite: false };
     }
     throw new Error(`Game ${gameId} not found`);
 }
@@ -770,9 +777,11 @@ export async function apiRequestGames(gameIds: number[]): Promise<IApiGamesRespo
     const auth = getAuth();
     const refresh = await magRefreshGames(getMagFetch(), auth);
     const ids = new Set(gameIds);
-    const games = asList(refresh.rooms)
-        .filter(room => room.gameType === 'nqd_engine_v2' && ids.has(roomToGameId(room.id)))
-        .map(room => mapRoomToGame(room, auth.userId));
+    // Use the same mapping as the full-state build so received invites keep their
+    // inviter context (invitee-first turn logic) and the room/invite duplicate is
+    // de-duped; re-mapping `rooms` alone dropped the invite context and wrongly
+    // flipped the invitee's `your_turn` to false on refresh (play button disabled).
+    const games = mapRefreshToGames(refresh, auth.userId).filter(game => ids.has(game.game_id));
     // The Game view refreshes itself via loadGame -> apiRequestGames (not
     // loadData), so chat history must be attached here too or an open game never
     // shows new incoming messages.
@@ -782,7 +791,8 @@ export async function apiRequestGames(gameIds: number[]): Promise<IApiGamesRespo
 
 export async function apiRequestGame(gameId: number): Promise<IApiGameResponse> {
     const auth = getAuth();
-    return gameResponse((await findRoom(auth, gameId)).room, auth.userId);
+    const { room, inviter } = await findRoom(auth, gameId);
+    return gameResponse(room, auth.userId, inviter);
 }
 
 export async function apiRequestGameM(gameId: number): Promise<IApiGameResponse> {
