@@ -91,7 +91,19 @@ function getMagFetch(): MagRawFetch {
     return (magFetch ??= createMagFetch());
 }
 
+/** Own-account profile shown on the Profile screen; only login/create return
+ * the email (the server strips it from every lookup), so it is persisted in the
+ * cookie to survive a reload. */
+type SelfProfile = { name: string; email: string; avatarCode: string | null };
+
 let currentAuth: IMagAuth | null = null;
+let currentSelf: SelfProfile | undefined;
+
+/** Serialize auth + own profile into the cookie string the thunks persist. */
+function serializeCookie(auth: IMagAuth, self: SelfProfile): string {
+    return JSON.stringify({ ...auth, self });
+}
+
 function getAuth(): IMagAuth {
     if (currentAuth) {
         return currentAuth;
@@ -99,7 +111,17 @@ function getAuth(): IMagAuth {
     const cookie = localStorage.getItem(STORAGE_KEY_COOKIE);
     if (cookie) {
         try {
-            currentAuth = JSON.parse(cookie) as IMagAuth;
+            const parsed = JSON.parse(cookie) as IMagAuth & { self?: SelfProfile };
+            currentAuth = {
+                userId: parsed.userId,
+                session: parsed.session,
+                locale: parsed.locale,
+            };
+            // Older cookies hold only the auth (no `self`); the profile then
+            // falls back to the participant recovery in buildStateResponse.
+            if (parsed.self) {
+                currentSelf = parsed.self;
+            }
         } catch {
             /* not a MAG auth cookie */
         }
@@ -686,14 +708,16 @@ export async function apiLogin(
         return magErrorToPopup(e, 'Anmeldung fehlgeschlagen');
     }
     currentAuth = magAuthFromSessionUser(sessionUser);
-    const body = await buildStateResponse(currentAuth, {
+    currentSelf = {
         name: sessionUser.username,
-        email: sessionUser.email,
+        email: sessionUser.email ?? '',
         avatarCode: sessionUser.avatarCode ?? null,
-    });
-    // The cookie is the serialized MAG auth; the thunks persist it in
-    // localStorage and getAuth() restores it after a reload.
-    return { cookie: JSON.stringify(currentAuth), body };
+    };
+    const body = await buildStateResponse(currentAuth, currentSelf);
+    // The cookie carries the MAG auth plus the own profile (incl. email, which no
+    // other endpoint returns); the thunks persist it in localStorage and
+    // getAuth() restores both after a reload.
+    return { cookie: serializeCookie(currentAuth, currentSelf), body };
 }
 
 export async function apiCreateUser(
@@ -715,12 +739,13 @@ export async function apiCreateUser(
         return magErrorToPopup(e, 'Konto konnte nicht erstellt werden');
     }
     currentAuth = magAuthFromSessionUser(sessionUser);
-    const body = await buildStateResponse(currentAuth, {
+    currentSelf = {
         name: sessionUser.username,
-        email: sessionUser.email,
+        email: sessionUser.email ?? '',
         avatarCode: sessionUser.avatarCode ?? null,
-    });
-    return { cookie: JSON.stringify(currentAuth), body };
+    };
+    const body = await buildStateResponse(currentAuth, currentSelf);
+    return { cookie: serializeCookie(currentAuth, currentSelf), body };
 }
 
 /**
@@ -770,7 +795,10 @@ export async function apiAddDeviceTokenAndroid(
 }
 
 export async function apiRequestState(): Promise<IApiStateResponse> {
-    return buildStateResponse(getAuth());
+    // getAuth() also restores the persisted own profile (incl. email) into
+    // currentSelf; pass it so a reload keeps the Profile screen populated.
+    const auth = getAuth();
+    return buildStateResponse(auth, currentSelf);
 }
 
 export async function apiRequestGames(gameIds: number[]): Promise<IApiGamesResponse> {

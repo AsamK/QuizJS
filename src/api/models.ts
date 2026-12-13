@@ -25,7 +25,7 @@ export interface IMagSessionUser {
     userId: string;
     session: string;
     username: string;
-    email: string;
+    email?: string;
     locale: string;
     rating: string;
     isPremiumUser: string;
