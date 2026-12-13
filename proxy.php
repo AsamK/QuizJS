@@ -27,17 +27,17 @@ if ($host !== 'qkgermany.feoquizserver.com') {
 
 $path = $_SERVER['HTTP_TARGET_PATH'];
 
-$content_type = $_SERVER['CONTENT_TYPE'];
-$content_length = $_SERVER['CONTENT_LENGTH'];
+$content_type = $_SERVER['CONTENT_TYPE'] ?? NULL;
+$content_length = $_SERVER['CONTENT_LENGTH'] ?? '';
 
-$cookie = $_SERVER['HTTP_X_COOKIE'];
-$device_type = $_SERVER['HTTP_DT'];
-$device_info = $_SERVER['HTTP_DEVICE_INFO'];
-$android_id = $_SERVER['HTTP_ANDROID_ID'];
-$clientdate = $_SERVER['HTTP_CLIENTDATE'];
-$hmac = $_SERVER['HTTP_HMAC'];
-$height = $_SERVER['HTTP_H'];
-$width = $_SERVER['HTTP_W'];
+$cookie = $_SERVER['HTTP_X_COOKIE'] ?? '';
+$device_type = $_SERVER['HTTP_DT'] ?? '';
+$device_info = $_SERVER['HTTP_DEVICE_INFO'] ?? '';
+$android_id = $_SERVER['HTTP_ANDROID_ID'] ?? '';
+$clientdate = $_SERVER['HTTP_CLIENTDATE'] ?? '';
+$hmac = $_SERVER['HTTP_HMAC'] ?? '';
+$height = $_SERVER['HTTP_H'] ?? '';
+$width = $_SERVER['HTTP_W'] ?? '';
 
 $headers = array(
 	"Cookie: " . $cookie,
@@ -68,6 +68,9 @@ $options = array(
 		'method'  => $method,
 		'content' => $input_data,
 		'ignore_errors' => TRUE,
+	),
+	'ssl' => array(
+		'verify_peer' => FALSE,
 	)
 );
 $context  = stream_context_create($options);
