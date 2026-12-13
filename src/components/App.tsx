@@ -7,7 +7,7 @@ import { MainView } from '../redux/MainView';
 import { refreshLoadingSelector } from '../redux/selectors/entities.selectors';
 import { loggedInSelector, mainViewSelector } from '../redux/selectors/ui.selectors';
 import { useThunkDispatch } from '../redux/store';
-import { loadData, login } from '../redux/thunks';
+import { forgotPassword, loadData, login } from '../redux/thunks';
 
 import './App.css';
 import { Button } from './Button';
@@ -52,11 +52,28 @@ function App(): React.ReactElement {
             <div>
                 <Login
                     onLogin={(name, password) => {
-                        dispatch(login(name, password)).catch(() =>
-                            alert('Failed to contact the server.'),
-                        );
+                        dispatch(login(name, password)).catch((e: unknown) => {
+                            // Auth failures are surfaced as a popup by the thunk;
+                            // only a genuine transport error (no popup) reaches
+                            // here and needs a generic message.
+                            if (e == null || typeof e !== 'object' || !('popup_mess' in e)) {
+                                alert('Fehler bei der Verbindung zum Server.');
+                            }
+                        });
                     }}
                 />
+                <Button
+                    onClick={() => {
+                        const email = window.prompt(
+                            'Gib die E-Mail-Adresse deines Kontos ein, um dein Passwort zurückzusetzen:',
+                        );
+                        if (email != null && email.trim() !== '') {
+                            dispatch(forgotPassword(email.trim()));
+                        }
+                    }}
+                >
+                    Passwort vergessen?
+                </Button>
                 <Button onClick={() => setCreateNewAccount(true)}>Neues Konto erstellen</Button>
             </div>
         );

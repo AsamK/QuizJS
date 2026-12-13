@@ -13,6 +13,7 @@ import type {
     IMagChatThread,
     IMagChatThreadsResponse,
     IMagEngineCommand,
+    IMagForgotPasswordResponse,
     IMagFriendStatisticsResponse,
     IMagGameRound,
     IMagMatchmakingResponse,
@@ -168,14 +169,17 @@ async function magCall<T>(
     // Others (e.g. unrouted/5xx paths) answer with a plain, non-JSON string such
     // as `internal error`; parse defensively so that surfaces as a clean MagError
     // instead of an uncaught `SyntaxError` crashing the app.
-    let parsed: (T & { exception?: string; message?: string }) | null;
+    let parsed: (T & { exception?: string; message?: string; description?: string }) | null;
     try {
-        parsed = JSON.parse(text) as (T & { exception?: string; message?: string }) | null;
+        parsed = JSON.parse(text) as
+            (T & { exception?: string; message?: string; description?: string }) | null;
     } catch {
         throw new MagError(status, text.trim() || 'Davinci error', text);
     }
     if (status < 200 || status >= 300 || parsed?.exception != null) {
-        throw new MagError(status, parsed?.message ?? 'Davinci error', text);
+        // The backend returns both a human `description` ("login failed") and a
+        // prefixed `message` ("LOGIN_FAILED: login failed"); prefer the former.
+        throw new MagError(status, parsed?.description ?? parsed?.message ?? 'Davinci error', text);
     }
     return parsed as T;
 }
@@ -285,6 +289,23 @@ export async function magRegister(
     envelope.avatarCode = avatarCode;
     envelope.quizDuelLocale = quizDuelLocale;
     return magCall<IMagSessionUser>(fetchRaw, 'user/quizduel/create', envelope);
+}
+
+/**
+ * Request a password reset (`user/quizduel/forgotPassword`, no login). The
+ * backend emails a new password to `email` (which must belong to an account in
+ * `quizDuelLocale`'s region) and answers with the user's id/token.
+ */
+export async function magForgotPassword(
+    fetchRaw: MagRawFetch,
+    email: string,
+    quizDuelLocale: string,
+): Promise<IMagForgotPasswordResponse> {
+    const envelope = magBaseEnvelope(quizDuelLocale);
+    envelope.country = magCountryForLocale(quizDuelLocale);
+    envelope.email = email;
+    envelope.quizDuelLocale = quizDuelLocale;
+    return magCall<IMagForgotPasswordResponse>(fetchRaw, 'user/quizduel/forgotPassword', envelope);
 }
 
 // ---------------------------------------------------------------------------

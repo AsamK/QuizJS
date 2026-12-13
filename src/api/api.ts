@@ -6,7 +6,9 @@ import {
     magAddFriend,
     magAuthFromSessionUser,
     magDeclineRoomInvite,
+    MagError,
     magFindUser,
+    magForgotPassword,
     magFriendsTopList,
     magGameResign,
     magGetFriendStatistics,
@@ -643,16 +645,30 @@ function mapRefreshToGames(refresh: IMagMultiplayerRefreshResponse, myUserId: st
     return [...games, ...invites];
 }
 
+/**
+ * Turn a thrown backend error into a legacy popup so the UI shows the server's
+ * own message (e.g. "login failed") instead of a generic failure. A {@link
+ * MagError} carries the decoded `description`/`message`; anything else is a real
+ * transport problem. `skip: true` tells the thunk the popup was fully handled.
+ */
+function magErrorToPopup(error: unknown, title: string): IApiPopup {
+    const message =
+        error instanceof MagError
+            ? error.message || 'Unbekannter Fehler.'
+            : 'Fehler bei der Verbindung zum Server.';
+    return { popup_title: title, popup_mess: message, skip: true };
+}
+
 export async function apiLogin(
     userName: string,
     password: string,
 ): Promise<IApiPopup | { cookie: string; body: IApiStateResponse }> {
-    const sessionUser: IMagSessionUser = await magLogin(
-        getMagFetch(),
-        userName,
-        password,
-        QD_SERVER.locale,
-    );
+    let sessionUser: IMagSessionUser;
+    try {
+        sessionUser = await magLogin(getMagFetch(), userName, password, QD_SERVER.locale);
+    } catch (e) {
+        return magErrorToPopup(e, 'Anmeldung fehlgeschlagen');
+    }
     currentAuth = magAuthFromSessionUser(sessionUser);
     const body = await buildStateResponse(currentAuth, {
         name: sessionUser.username,
@@ -669,14 +685,19 @@ export async function apiCreateUser(
     email: string,
     password: string,
 ): Promise<IApiPopup | { cookie: string; body: IApiStateResponse }> {
-    const sessionUser = await magRegister(
-        getMagFetch(),
-        userName,
-        password,
-        email,
-        '',
-        QD_SERVER.locale,
-    );
+    let sessionUser: IMagSessionUser;
+    try {
+        sessionUser = await magRegister(
+            getMagFetch(),
+            userName,
+            password,
+            email,
+            '',
+            QD_SERVER.locale,
+        );
+    } catch (e) {
+        return magErrorToPopup(e, 'Konto konnte nicht erstellt werden');
+    }
     currentAuth = magAuthFromSessionUser(sessionUser);
     const body = await buildStateResponse(currentAuth, {
         name: sessionUser.username,
@@ -684,6 +705,26 @@ export async function apiCreateUser(
         avatarCode: sessionUser.avatarCode ?? null,
     });
     return { cookie: JSON.stringify(currentAuth), body };
+}
+
+/**
+ * Request a password reset email (`user/quizduel/forgotPassword`). Always
+ * resolves to a popup the UI shows: the server's message on failure, or a
+ * neutral confirmation on success (we do not reveal whether the email exists).
+ */
+export async function apiForgotPassword(email: string): Promise<IApiPopup> {
+    try {
+        await magForgotPassword(getMagFetch(), email, QD_SERVER.locale);
+    } catch (e) {
+        return magErrorToPopup(e, 'Passwort zurücksetzen fehlgeschlagen');
+    }
+    return {
+        popup_title: 'Passwort zurücksetzen',
+        popup_mess:
+            'Falls ein Konto mit dieser E-Mail existiert, haben wir dir eine E-Mail zum ' +
+            'Zurücksetzen des Passworts geschickt. Folge den Anweisungen darin.',
+        skip: true,
+    };
 }
 
 export async function apiUpdateUser(

@@ -7,6 +7,7 @@ import {
     apiCreateUser,
     apiDeclineGame,
     apiFindUser,
+    apiForgotPassword,
     apiGiveUpGame,
     apiLogin,
     apiRemoveFriend,
@@ -179,21 +180,45 @@ export function loadQuiz(quizId: string): AppThunkAction {
 
 export function createUser(name: string, email: string, password: string): AppThunkAction {
     return dispatch => {
-        handleRequest(
+        void handleRequest(
             dispatch,
             () =>
                 apiCreateUser(name, email, password).then(res => {
-                    if ('cookie' in res) {
-                        localStorage.setItem(STORAGE_KEY_COOKIE, res.cookie);
-                        return res.body;
-                    } else {
+                    // Registration errors come back as a popup (e.g. "email already
+                    // registered"); show it rather than letting the object bubble
+                    // up as an uncaught runtime error.
+                    if (handlePopup(res)) {
                         // eslint-disable-next-line @typescript-eslint/only-throw-error
                         throw res;
                     }
+                    if ('cookie' in res) {
+                        localStorage.setItem(STORAGE_KEY_COOKIE, res.cookie);
+                        return res.body;
+                    }
+                    // eslint-disable-next-line @typescript-eslint/only-throw-error
+                    throw res;
                 }),
             createUserAction,
             undefined,
-        );
+        ).catch(() => {
+            // The failure was already surfaced (popup) and dispatched as an error
+            // action; swallow it so it does not bubble as an unhandled rejection.
+        });
+    };
+}
+
+export function forgotPassword(email: string): AppThunkAction {
+    return () => {
+        // apiForgotPassword always resolves to a popup (success note or the
+        // server's error); show it. No store state changes, so no action needed.
+        void apiForgotPassword(email)
+            .then(popup => handlePopup(popup))
+            .catch(() =>
+                showPopup({
+                    popup_title: 'Fehler',
+                    popup_mess: 'Fehler bei der Verbindung zum Server.',
+                }),
+            );
     };
 }
 

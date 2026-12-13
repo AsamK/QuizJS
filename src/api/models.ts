@@ -59,6 +59,13 @@ export interface IMagUserResponse {
     apiUser: IMagUser;
 }
 
+/** `user/quizduel/forgotPassword`: the backend emails a reset and echoes ids. */
+export interface IMagForgotPasswordResponse {
+    id?: string;
+    token?: string;
+    userId?: string;
+}
+
 /** Fields accepted by `user/quizduel/updateUser` (all optional). */
 export interface IMagUpdateUserFields {
     username?: string;
