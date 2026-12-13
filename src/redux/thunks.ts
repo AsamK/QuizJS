@@ -1,6 +1,5 @@
 import type { ThunkAction, ThunkDispatch } from 'redux-thunk';
 
-import type { BackendRequestFn } from '../api/api';
 import {
     apiAddFriend,
     apiCreateGame,
@@ -24,7 +23,6 @@ import {
 import { QuestionType } from '../api/IApiGame';
 import type { IApiPopup } from '../api/IApiPopup';
 import { CATEGORIES_PER_ROUND, QUESTIONS_PER_ROUND, STORAGE_KEY_COOKIE } from '../consts';
-import { createRequestFn, QD_SERVER } from '../settings';
 
 import {
     addFriendAction,
@@ -69,14 +67,9 @@ import {
     selectedQuizStateSelector,
     showAnswerSelector,
 } from './selectors/ui.selectors';
-import { extraThunkArgument } from './store';
 
-export interface IExtraArgument {
-    requestFn: BackendRequestFn;
-}
-
-export type AppThunkAction<R = void> = ThunkAction<R, IAppStore, IExtraArgument, AppAction>;
-export type AppThunkDispatch = ThunkDispatch<IAppStore, IExtraArgument, AppAction>;
+export type AppThunkAction<R = void> = ThunkAction<R, IAppStore, undefined, AppAction>;
+export type AppThunkDispatch = ThunkDispatch<IAppStore, undefined, AppAction>;
 
 function showPopup(popup: IApiPopup): void {
     // TODO Show some overlay instead of a modal alert
@@ -141,18 +134,17 @@ function handleRequest<
 }
 
 export function login(userName: string, password: string): AppThunkAction<Promise<unknown>> {
-    return (dispatch, getState, { requestFn }) =>
+    return dispatch =>
         handleRequest(
             dispatch,
             () =>
-                apiLogin(requestFn, userName, QD_SERVER.passwordSalt, password).then(res => {
+                apiLogin(userName, password).then(res => {
                     if (handlePopup(res)) {
                         // eslint-disable-next-line @typescript-eslint/only-throw-error
                         throw res;
                     }
                     if ('cookie' in res) {
                         localStorage.setItem(STORAGE_KEY_COOKIE, res.cookie);
-                        extraThunkArgument.requestFn = createRequestFn(QD_SERVER.host, res.cookie);
                         return res.body;
                     }
                     // eslint-disable-next-line @typescript-eslint/only-throw-error
@@ -164,47 +156,41 @@ export function login(userName: string, password: string): AppThunkAction<Promis
 }
 
 export function loadData(): AppThunkAction {
-    return (dispatch, getState, { requestFn }) => {
-        handleRequest(dispatch, () => apiRequestState(requestFn), appDataAction, undefined);
+    return dispatch => {
+        handleRequest(dispatch, () => apiRequestState(), appDataAction, undefined);
     };
 }
 
 export function loadGame(gameId: number): AppThunkAction {
-    return (dispatch, getState, { requestFn }) => {
-        handleRequest(dispatch, () => apiRequestGames(requestFn, [gameId]), loadGamesAction, {
+    return dispatch => {
+        handleRequest(dispatch, () => apiRequestGames([gameId]), loadGamesAction, {
             id: gameId,
         });
     };
 }
 
 export function loadQuiz(quizId: string): AppThunkAction {
-    return (dispatch, getState, { requestFn }) => {
-        handleRequest(dispatch, () => apiRequestQuiz(requestFn, quizId), loadQuizAction, {
+    return dispatch => {
+        handleRequest(dispatch, () => apiRequestQuiz(quizId), loadQuizAction, {
             id: quizId,
         });
     };
 }
 
 export function createUser(name: string, email: string, password: string): AppThunkAction {
-    return (dispatch, getState, { requestFn }) => {
+    return dispatch => {
         handleRequest(
             dispatch,
             () =>
-                apiCreateUser(requestFn, name, email, QD_SERVER.passwordSalt, password).then(
-                    res => {
-                        if ('cookie' in res) {
-                            localStorage.setItem(STORAGE_KEY_COOKIE, res.cookie);
-                            extraThunkArgument.requestFn = createRequestFn(
-                                QD_SERVER.host,
-                                res.cookie,
-                            );
-                            return res.body;
-                        } else {
-                            // eslint-disable-next-line @typescript-eslint/only-throw-error
-                            throw res;
-                        }
-                    },
-                ),
+                apiCreateUser(name, email, password).then(res => {
+                    if ('cookie' in res) {
+                        localStorage.setItem(STORAGE_KEY_COOKIE, res.cookie);
+                        return res.body;
+                    } else {
+                        // eslint-disable-next-line @typescript-eslint/only-throw-error
+                        throw res;
+                    }
+                }),
             createUserAction,
             undefined,
         );
@@ -212,10 +198,10 @@ export function createUser(name: string, email: string, password: string): AppTh
 }
 
 export function updateUser(name: string, email: string, password: string | null): AppThunkAction {
-    return (dispatch, getState, { requestFn }) => {
+    return dispatch => {
         handleRequest(
             dispatch,
-            () => apiUpdateUser(requestFn, name, email, QD_SERVER.passwordSalt, password),
+            () => apiUpdateUser(name, email, password),
             updateUserAction,
             undefined,
         );
@@ -223,8 +209,8 @@ export function updateUser(name: string, email: string, password: string | null)
 }
 
 export function addFriend(userId: string, name = ''): AppThunkAction {
-    return (dispatch, getState, { requestFn }) => {
-        handleRequest(dispatch, () => apiAddFriend(requestFn, userId), addFriendAction, {
+    return dispatch => {
+        handleRequest(dispatch, () => apiAddFriend(userId), addFriendAction, {
             id: userId,
             name,
         });
@@ -232,56 +218,54 @@ export function addFriend(userId: string, name = ''): AppThunkAction {
 }
 
 export function removeFriend(userId: string): AppThunkAction {
-    return (dispatch, getState, { requestFn }) => {
-        handleRequest(dispatch, () => apiRemoveFriend(requestFn, userId), removeFriendAction, {
+    return dispatch => {
+        handleRequest(dispatch, () => apiRemoveFriend(userId), removeFriendAction, {
             id: userId,
         });
     };
 }
 
 export function createRandomGame(): AppThunkAction {
-    return (dispatch, getState, { requestFn }) => {
-        handleRequest(dispatch, () => apiCreateRandomGame(requestFn), createGameAction, undefined);
+    return dispatch => {
+        handleRequest(dispatch, () => apiCreateRandomGame(), createGameAction, undefined);
     };
 }
 
 export function createGame(userId: string): AppThunkAction {
-    return (dispatch, getState, { requestFn }) => {
-        handleRequest(dispatch, () => apiCreateGame(requestFn, userId), createGameAction, {
+    return dispatch => {
+        handleRequest(dispatch, () => apiCreateGame(userId), createGameAction, {
             id: userId,
         });
     };
 }
 
 export function declineGame(gameId: number): AppThunkAction {
-    return (dispatch, getState, { requestFn }) => {
-        handleRequest(dispatch, () => apiDeclineGame(requestFn, gameId), declineGameAction, {
+    return dispatch => {
+        handleRequest(dispatch, () => apiDeclineGame(gameId), declineGameAction, {
             id: gameId,
         });
     };
 }
 
 export function giveUpGame(gameId: number): AppThunkAction {
-    return (dispatch, getState, { requestFn }) => {
-        handleRequest(dispatch, () => apiGiveUpGame(requestFn, gameId), giveUpGameAction, {
+    return dispatch => {
+        handleRequest(dispatch, () => apiGiveUpGame(gameId), giveUpGameAction, {
             id: gameId,
         });
     };
 }
 
 export function sendMessageForGame(gameId: number, message: string): AppThunkAction {
-    return (dispatch, getState, { requestFn }) => {
-        handleRequest(
-            dispatch,
-            () => apiSendMessage(requestFn, gameId, message),
-            sendGameMessageAction,
-            { id: gameId, message },
-        );
+    return dispatch => {
+        handleRequest(dispatch, () => apiSendMessage(gameId, message), sendGameMessageAction, {
+            id: gameId,
+            message,
+        });
     };
 }
 
 export function uploadRoundForSelectedGame(): AppThunkAction {
-    return (dispatch, getState, { requestFn }) => {
+    return (dispatch, getState) => {
         const state = getState();
         const game = selectedGameSelector(state);
         const questions = selectedGameQuestionsSelector(state);
@@ -305,7 +289,6 @@ export function uploadRoundForSelectedGame(): AppThunkAction {
             dispatch,
             () =>
                 apiRequestUploadRound(
-                    requestFn,
                     game.game_id,
                     0,
                     gameState.selectedCategoryIndex || 0,
@@ -379,7 +362,7 @@ export function nextQuestionSelectedGame(): AppThunkAction {
 }
 
 export function uploadRoundForSelectedQuiz(): AppThunkAction {
-    return (dispatch, getState, { requestFn }) => {
+    return (dispatch, getState) => {
         const state = getState();
         const quiz = selectedQuizSelector(state);
         if (!showAnswerSelector(state) || quiz == null) {
@@ -391,7 +374,6 @@ export function uploadRoundForSelectedQuiz(): AppThunkAction {
             dispatch,
             () =>
                 apiRequestUploadQuizRound(
-                    requestFn,
                     quiz.quiz_id,
                     [...quiz.your_answers.answers, ...gameState.pendingAnswers].map(a => ({
                         answer: a.answer,
@@ -440,24 +422,19 @@ export function selectAnswerForSelectedQuiz(answerIndex: number): AppThunkAction
 }
 
 export function searchUser(name: string): AppThunkAction {
-    return (dispatch, getState, { requestFn }) => {
-        handleRequest(dispatch, () => apiFindUser(requestFn, name), findUserAction, { id: name });
+    return dispatch => {
+        handleRequest(dispatch, () => apiFindUser(name), findUserAction, { id: name });
     };
 }
 
 export function loadUserStats(): AppThunkAction {
-    return (dispatch, getState, { requestFn }) => {
-        handleRequest(dispatch, () => apiRequestStats(requestFn), loadStatsAction, undefined);
+    return dispatch => {
+        handleRequest(dispatch, () => apiRequestStats(), loadStatsAction, undefined);
     };
 }
 
 export function loadFriendStats(): AppThunkAction {
-    return (dispatch, getState, { requestFn }) => {
-        handleRequest(
-            dispatch,
-            () => apiRequestGameStats(requestFn),
-            loadGameStatsAction,
-            undefined,
-        );
+    return dispatch => {
+        handleRequest(dispatch, () => apiRequestGameStats(), loadGameStatsAction, undefined);
     };
 }

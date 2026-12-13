@@ -6,9 +6,8 @@ import { cookieLoaded } from '../redux/actions/ui.actions';
 import { MainView } from '../redux/MainView';
 import { refreshLoadingSelector } from '../redux/selectors/entities.selectors';
 import { loggedInSelector, mainViewSelector } from '../redux/selectors/ui.selectors';
-import { extraThunkArgument, useThunkDispatch } from '../redux/store';
+import { useThunkDispatch } from '../redux/store';
 import { loadData, login } from '../redux/thunks';
-import { createRequestFn, QD_SERVER } from '../settings';
 
 import './App.css';
 import { Button } from './Button';
@@ -36,7 +35,6 @@ function App(): React.ReactElement {
         const cookie = localStorage.getItem(STORAGE_KEY_COOKIE);
         if (cookie) {
             dispatch(cookieLoaded(cookie));
-            extraThunkArgument.requestFn = createRequestFn(QD_SERVER.host, cookie);
         }
     }, [dispatch]);
 

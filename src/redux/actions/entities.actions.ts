@@ -146,7 +146,7 @@ export const addFriendAction = new ActionType<
     'ADD_FRIEND_REQUEST',
     'ADD_FRIEND_RESPONSE',
     'ADD_FRIEND_ERROR',
-    never,
+    { added_id: string },
     IApiPopup,
     { id: string; name: string }
 >('ADD_FRIEND_REQUEST', 'ADD_FRIEND_RESPONSE', 'ADD_FRIEND_ERROR');

@@ -1,7 +1,7 @@
 <?php
 function printCorsHeaders() {
 	if ($_SERVER['HTTP_ORIGIN'] === 'http://localhost:8080') {
-		header("Access-Control-Allow-Headers: Content-Type,X-Cookie,Clientdate,Android-Id,Device-Info,Target-Path,Target-Host,Dt,H,W,Hmac");
+		header("Access-Control-Allow-Headers: Content-Type,X-Cookie,Clientdate,Android-Id,Device-Info,Target-Path,Target-Host,Dt,H,W,Hmac,Payload-Session,Request-Version,X-Davinci-Gzip-Compression");
 		header("Access-Control-Expose-Headers: X-Set-Cookie,Set-Cookie");
 		header("Access-Control-Allow-Methods: GET,HEAD,PUT,PATCH,POST,DELETE");
 		header("Access-Control-Allow-Origin: http://localhost:8080");
@@ -18,7 +18,14 @@ if ($method === "OPTIONS") {
 $host = $_SERVER['HTTP_TARGET_HOST'];
 
 # Check if http request is for valid host
-if ($host !== 'qkgermany.feoquizserver.com') {
+$allowed_hosts = array(
+	'qkgermany.feoquizserver.com',
+	'davincigameserver.appspot.com',
+	'api.prod.magbackend.se',
+	'api.beta.magbackend.se',
+	'api.staging.magbackend.se',
+);
+if (!in_array($host, $allowed_hosts, TRUE)) {
 	http_response_code(403);
 	echo "Forbidden";
 
@@ -39,6 +46,11 @@ $hmac = $_SERVER['HTTP_HMAC'] ?? '';
 $height = $_SERVER['HTTP_H'] ?? '';
 $width = $_SERVER['HTTP_W'] ?? '';
 
+# MAG / Davinci encrypted-envelope headers
+$payload_session = $_SERVER['HTTP_PAYLOAD_SESSION'] ?? '';
+$request_version = $_SERVER['HTTP_REQUEST_VERSION'] ?? '';
+$gzip_compression = $_SERVER['HTTP_X_DAVINCI_GZIP_COMPRESSION'] ?? '';
+
 $headers = array(
 	"Cookie: " . $cookie,
 	"Clientdate: " . $clientdate,
@@ -49,6 +61,15 @@ $headers = array(
 	"H: " . $height,
 	"W: " . $width,
 );
+if ($payload_session !== '') {
+	array_push($headers, "payload-session: " . $payload_session);
+}
+if ($request_version !== '') {
+	array_push($headers, "request-version: " . $request_version);
+}
+if ($gzip_compression !== '') {
+	array_push($headers, "X-Davinci-GZIP-Compression: " . $gzip_compression);
+}
 if ($content_type !== NULL) {
 	array_push($headers, "Content-Type: " . $content_type);
 }

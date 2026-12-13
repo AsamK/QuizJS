@@ -1,5 +1,3 @@
-import type { BackendRequestFn } from '../api/api';
-
 export function shuffleArray<T>(array: T[], targetIndices: number[]): typeof array {
     const n = array.length;
     if (targetIndices.length < n) {
@@ -29,47 +27,46 @@ export function getRandomOrder(length: number): number[] {
     return result;
 }
 
-export function toFormUrlencoded(form: { [key: string]: string }): string {
-    return Object.keys(form)
-        .map(key => encodeURIComponent(key) + '=' + encodeURIComponent(form[key]))
-        .join('&');
+export interface IProxiedRequest {
+    /** The real backend host the proxy should forward to, e.g. `api.example.com`. */
+    host: string;
+    /** The path on that host, e.g. `api/user/quizduel/login`. */
+    path: string;
+    body?: BodyInit;
+    /** Extra headers forwarded to the target (besides the `Target-*` routing). */
+    headers?: Record<string, string>;
+    method?: string;
+    /**
+     * Cookie to send to the target. The proxy forwards `X-Cookie` as the
+     * target's `Cookie` header (browsers forbid setting `Cookie` on fetch), and
+     * re-emits the target's `Set-Cookie` as `X-Set-Cookie` on the response — read
+     * it back with `response.headers.get('X-Set-Cookie')`.
+     */
+    cookie?: string;
 }
 
-export function createProxiedRequestFn(
-    proxyUrl: string,
-    targetHost: string,
-    cookie?: string,
-): BackendRequestFn {
-    return async (method, path, { contentType, body, queryParams }): Promise<Response> => {
-        if (queryParams) {
-            path += '?' + toFormUrlencoded(queryParams);
-        }
-
-        const headers = new Headers([
-            ['Target-Host', targetHost],
-            ['Target-Path', path],
-        ]);
-        if (cookie) {
-            headers.set('X-Cookie', cookie);
-        }
-        if (contentType) {
-            headers.set('Content-Type', contentType);
-        }
-
-        const response = await fetch(proxyUrl, {
-            body,
-            headers,
-            method,
-            mode: 'cors',
-        });
-
-        if (response.status < 200 || response.status >= 300) {
-            // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
-            return Promise.reject(response);
-        }
-
-        return response;
-    };
+/**
+ * Tunnel a cross-origin request through a CORS proxy using the
+ * `Target-Host`/`Target-Path` convention (see proxy.php). Generic over the
+ * target, headers and cookie so any backend transport can build on it — both the
+ * MAG Davinci transport (in settings) and a cookie-based REST transport. Returns
+ * the raw {@link Response}.
+ */
+export function proxiedFetch(proxyUrl: string, request: IProxiedRequest): Promise<Response> {
+    const headers = new Headers({
+        'Target-Host': request.host,
+        'Target-Path': request.path,
+        ...request.headers,
+    });
+    if (request.cookie) {
+        headers.set('X-Cookie', request.cookie);
+    }
+    return fetch(proxyUrl, {
+        body: request.body,
+        headers,
+        method: request.method ?? 'POST',
+        mode: 'cors',
+    });
 }
 
 export function debounce<P>(

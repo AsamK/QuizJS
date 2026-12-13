@@ -394,7 +394,9 @@ export const selectedGameMessagesSelector = createSelector(
             return [];
         }
         const opponentId = game.opponent.user_id;
-        return messages.filter(m => m.from === opponentId || m.to === opponentId);
+        return messages
+            .filter(m => m.from === opponentId || m.to === opponentId)
+            .sort((a, b) => a.created_at.localeCompare(b.created_at));
     },
 );
 

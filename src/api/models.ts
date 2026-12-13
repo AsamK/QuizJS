@@ -1,0 +1,453 @@
+// Request/response models for the modern MAG/Davinci QuizDuel backend
+// (api.prod.magbackend.se).
+//
+// See src/api/api-mag.ts.
+
+// ---------------------------------------------------------------------------
+// Auth / session
+// ---------------------------------------------------------------------------
+
+/** Credentials carried in every authenticated request envelope. */
+export interface IMagAuth {
+    userId: string;
+    session: string;
+    /** Account region, e.g. `de_DE`; also used as `quizDuelLocale`/`country`. */
+    locale: string;
+}
+
+export interface IMagPlayedApplication {
+    applicationId: string;
+    applicationName: string;
+}
+
+/** Response of `user/quizduel/login` and `user/quizduel/create`. */
+export interface IMagSessionUser {
+    userId: string;
+    session: string;
+    username: string;
+    email: string;
+    locale: string;
+    rating: string;
+    isPremiumUser: string;
+    avatarCode?: string;
+    davinciTags?: string[];
+    playedApplications?: IMagPlayedApplication[];
+}
+
+// ---------------------------------------------------------------------------
+// Users
+// ---------------------------------------------------------------------------
+
+export interface IMagUser {
+    userId: string;
+    username: string;
+    rating: string;
+    score: string;
+    avatarCode?: string;
+    email?: string;
+    locale?: string;
+    publicUserState: unknown;
+}
+
+/** `getFriends`, `globalTopList`, `friendsTopList`. */
+export interface IMagUserListResponse {
+    apiUserList: IMagUser[];
+}
+
+/** `findUser`, `addFriend`, `removeFriend`, `updateUser`. */
+export interface IMagUserResponse {
+    apiUser: IMagUser;
+}
+
+/** Fields accepted by `user/quizduel/updateUser` (all optional). */
+export interface IMagUpdateUserFields {
+    username?: string;
+    email?: string;
+    password?: string;
+    avatarCode?: string;
+    facebookId?: string;
+    facebookAccessToken?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Statistics
+// ---------------------------------------------------------------------------
+
+export interface IMagCategorySuccessRatio {
+    categoryId: string;
+    categoryName: string;
+    ratio: string;
+}
+
+/** `user/quizduel/getPlayerStatistics`. */
+export interface IMagPlayerStatistics {
+    numberOfGamesPlayed: string;
+    numberOfGamesWon: string;
+    numberOfGamesLost: string;
+    numberOfGamesTied: string;
+    numberOfPerfectGames: string;
+    numberOfQuestionsAnswered: string;
+    numberOfQuestionsCorrect: string;
+    numberOfUsers: string;
+    rank: string;
+    rating: string;
+    playerCategoryStatistics: IMagCategorySuccessRatio[];
+    publicUserState: unknown;
+}
+
+export interface IMagFriendStatistics {
+    userId: string;
+    username: string;
+    avatarCode?: string;
+    gamesWon: string;
+    gamesLost: string;
+    /** Spelled `gamestied` (lower-case t) on the wire. */
+    gamestied: string;
+    publicUserState: unknown;
+}
+
+/** `user/quizduel/getFriendStatistics`. */
+export interface IMagFriendStatisticsResponse {
+    apiStatisticsResponse: IMagFriendStatistics[];
+}
+
+// ---------------------------------------------------------------------------
+// Quizzes — the modern async "game" unit
+// ---------------------------------------------------------------------------
+
+export interface IMagImage {
+    resolution: string;
+    url: string;
+}
+
+export interface IMagPublicationRange {
+    lower: string;
+    upper: string;
+    bounds?: string;
+}
+
+export interface IMagQuestionStatistics {
+    correctAnswerPercent: string;
+    correctAnswerRatio: string;
+    wrong1AnswerPercent: string;
+    wrong2AnswerPercent: string;
+    wrong3AnswerPercent: string;
+}
+
+/**
+ * A question image as returned by `getQuizzes`/`getQuiz`: the resolution
+ * variants live in a `uri` array (resolutions `LDPI`/`MDPI`/`HDPI`/`XDPI`).
+ */
+export interface IMagQuestionImage {
+    center?: string;
+    credit?: string;
+    logo?: string;
+    profilePic?: string;
+    uri: IMagImage[];
+}
+
+export interface IMagQuestion {
+    id: string;
+    /** e.g. `TEXT`, `IMAGE`. */
+    type: string;
+    question: string;
+    correct: string;
+    wrong1: string;
+    wrong2: string;
+    wrong3: string;
+    image?: IMagQuestionImage | null;
+    questionStatistics?: IMagQuestionStatistics;
+}
+
+/** A single answer the client submits via `uploadQuizAnswers`. */
+export interface IMagQuizAnswerInput {
+    /** Index of the chosen answer (0 = correct). */
+    answer: number;
+    /** Seconds taken to answer. */
+    time: number;
+    timestamp: string;
+}
+
+/** A single stored answer as echoed back by the backend (values stringified). */
+export interface IMagQuizAnswer {
+    /** Index of the chosen answer (0 = correct), as a string. */
+    answer: string;
+    /** Seconds taken to answer, as a string. */
+    elapsedTime: string;
+    timestamp: string;
+}
+
+/** The player's own answer state attached to a quiz. */
+export interface IMagQuizAnswers {
+    quizId: string;
+    giveUp: string;
+    finishDate?: string;
+    answers?: IMagQuizAnswer[];
+}
+
+export interface IMagQuiz {
+    quizId: string;
+    type: string;
+    name: string;
+    subName?: string;
+    color?: string;
+    numberOfPlayers?: string;
+    ranking?: string;
+    showUntil?: string;
+    publicationDateRange?: IMagPublicationRange;
+    cardImage?: IMagImage[];
+    opponentName?: string;
+    opponentAvatar?: IMagImage[];
+    questions: IMagQuestion[];
+    answers?: IMagQuizAnswers;
+}
+
+/** `getQuizzes`, `getQuiz` and `uploadQuizAnswers` all return this shape. */
+export interface IMagQuizzesResponse {
+    apiQuizzes: IMagQuiz[];
+}
+
+// ---------------------------------------------------------------------------
+// Chat
+// ---------------------------------------------------------------------------
+
+/**
+ * Chat runs on the generic `chatthread` service: a persistent 1:1 thread per
+ * opponent, NOT per game room. The legacy `user/quizduel/*ChatMessages*`
+ * endpoints are dead (unrouted → plain "internal error"). Field names below are
+ * the wire names.
+ */
+export interface IMagChatThreadMessage {
+    message: string;
+    senderUserId: string;
+    /** Epoch-millis, as a string (response uses `timeStamp`). */
+    timeStamp: string;
+    seenByRequestingUser?: string;
+}
+
+/**
+ * A chat thread as returned by `startNewChatThread`/`sendMessageToThread`/
+ * `getChatThread`. `messages` arrives single-or-array.
+ */
+export interface IMagChatThread {
+    chatThreadId: string;
+    lastUpdate?: string;
+    type?: string;
+    members?: string[];
+    messages?: IMagChatThreadMessage | IMagChatThreadMessage[];
+}
+
+/** One entry of `getAllMyChatThreads` (single-or-array under `chatThreadsStripped`). */
+export interface IMagChatThreadStripped {
+    chatThreadId: string;
+    lastUpdated?: string;
+    threadMemberUserIds?: string[];
+}
+
+export interface IMagChatThreadsResponse {
+    chatThreadsStripped?: IMagChatThreadStripped | IMagChatThreadStripped[];
+}
+
+// ---------------------------------------------------------------------------
+// Starting a game — multiplayer matchmaking / rooms (nqd_engine_v2)
+// ---------------------------------------------------------------------------
+//
+// The modern classic 1v1 game is created through the multiplayer engine, not a
+// classic REST "create_game". A random game is started via matchmaking; a game
+// vs a friend via a room invite. Play then happens through the engine
+// (join_game -> select_category -> submit_answers commands via
+// multiplayer/invokeEngineCommands).
+
+export interface IMagRoomParticipant {
+    participantId?: string;
+    userId?: string;
+    status?: string;
+    /** `active` / `inactive` (e.g. an opponent who never joined). */
+    type?: string;
+    /** Decorated name, e.g. `player#5313`. */
+    username?: string;
+    /** Plain name without the digit tag. */
+    usernameForTag?: string;
+    avatarId?: string;
+    /** `{ key, value }` pairs; carries `username` and `avatarCode`. */
+    metadata?: { key: string; value: string }[];
+    [key: string]: unknown;
+}
+
+/**
+ * The engine game state. `json` is a serialized JSON string holding the full
+ * game (metadata, participant states and the `dictionaryState` with the quiz
+ * rounds/categories/questions). Parse it with `JSON.parse` when play is needed.
+ */
+export interface IMagGameState {
+    json: string;
+}
+
+/**
+ * A multiplayer room (the modern classic 1v1 game container). Numeric fields
+ * arrive as strings on the wire, matching the rest of the MAG responses.
+ */
+export interface IMagMultiplayerRoom {
+    id: string;
+    type: string;
+    roomType?: string;
+    roomStatus: string;
+    status?: string;
+    visibility?: string;
+    gameId?: string;
+    gameType?: string;
+    userId?: string;
+    participants?: IMagRoomParticipant[];
+    participantHistory?: IMagRoomParticipant[];
+    gameState?: IMagGameState;
+    chatThreadId?: string | null;
+    cacheKey?: string;
+    cacheTimestamp?: string;
+    createdInUtc?: string;
+    lastUpdatedInUtc?: string;
+    gameStateUpdatedTimestamp?: string;
+    latestCommandInvocationTimestamp?: string;
+}
+
+/** `multiplayer/startMatchmaking` (random game). `status` is a `ClassicGameStatus`. */
+export interface IMagMatchmakingResponse {
+    status: string;
+    roomId?: string;
+    matchId?: string;
+    updatedRooms?: IMagMultiplayerRoom | IMagMultiplayerRoom[];
+    updatedMatches?: unknown[];
+}
+
+/** `multiplayer/createRoom` (invite a friend to a game). */
+export interface IMagRoomResponse {
+    room: IMagMultiplayerRoom;
+}
+
+// --- Parsed engine game state (the string in IMagGameState.json) -----------
+//
+// `IMagMultiplayerRoom.gameState.json` is a serialized JSON string; parse it
+// with `magParseGameState` (api-mag.ts) into the shapes below. The classic
+// game's play is recorded in `commandInvocationStack.invocations`.
+
+/**
+ * An IMAGE-type question's image inside the parsed engine game state. Unlike the
+ * quiz shape ({@link IMagQuestionImage}), the resolution variants are flat
+ * `url_*` fields. `null` for TEXT questions.
+ */
+export interface IMagGameQuestionImage {
+    id?: number;
+    credit?: string;
+    is_logo?: boolean;
+    url_ldpi?: string;
+    url_mdpi?: string;
+    url_hdpi?: string;
+    url_xhdpi?: string;
+}
+
+export interface IMagGameQuestion {
+    id: number;
+    /** e.g. `TEXT`, `IMAGE`. */
+    type: string;
+    question: string;
+    correct: string;
+    wrong1: string;
+    wrong2: string;
+    wrong3: string;
+    image?: IMagGameQuestionImage | null;
+    explanation: string | null;
+    statistics?: {
+        percentCorrect?: number;
+        correctCount?: number;
+        wrong1Count?: number;
+        wrong2Count?: number;
+        wrong3Count?: number;
+    } | null;
+}
+
+export interface IMagGameCategory {
+    id: number;
+    name: string;
+    color: string;
+    questions: IMagGameQuestion[];
+}
+
+export interface IMagGameRound {
+    roundIndex: number;
+    categories: IMagGameCategory[];
+}
+
+/** Payload of a `select_category` engine command. */
+export interface IMagSelectCategoryPayload {
+    roundIndex: number;
+    categoryId: number;
+    isReady?: boolean;
+}
+
+/** Payload of a `submit_answers` engine command. */
+export interface IMagSubmitAnswersPayload {
+    roundIndex: number;
+    answers: { answer: number; questionRevisionId: number }[];
+    isReady?: boolean;
+}
+
+/** One recorded engine command in `commandInvocationStack.invocations`. */
+export interface IMagCommandInvocation {
+    command: string;
+    participantUserId: number;
+    participantId: number;
+    dictionaryPayload: IMagSelectCategoryPayload | IMagSubmitAnswersPayload | null;
+    bytePayload: string | null;
+    utcTimeInMilliSeconds?: number;
+}
+
+/** The parsed engine game state (`IMagGameState.json`). */
+export interface IMagParsedGameState {
+    gameMetadata?: { serverParameters?: Record<string, string> };
+    commandInvocationStack?: { invocations?: IMagCommandInvocation[] };
+    dictionaryState?: { rounds?: IMagGameRound[] };
+}
+
+/** A pending game invite received from another player (`refresh.receivedInvites`). */
+export interface IMagReceivedInvite {
+    inviter: IMagRoomParticipant;
+    room: IMagMultiplayerRoom;
+}
+
+/** `multiplayer/refresh`: the player's active rooms and pending invites. */
+export interface IMagMultiplayerRefreshResponse {
+    userId?: string;
+    rooms?: IMagMultiplayerRoom[];
+    sentInvites?: unknown[];
+    receivedInvites?: IMagReceivedInvite[] | IMagReceivedInvite;
+}
+
+/**
+ * A single engine command in an `multiplayer/invokeEngineCommands` /
+ * `joinRoom` / `leaveRoom` / etc. call. On the wire the payload is split into
+ * `dictionaryPayload` (a serialized JSON string, for structured commands like
+ * `select_category`/`submit_answers`) and `bytePayload` (base64, unused here).
+ */
+export interface IMagEngineCommand {
+    command: string;
+    dictionaryPayload?: string | null;
+    bytePayload?: string | null;
+}
+
+/**
+ * Responses of the room-mutating multiplayer calls (`invokeEngineCommands`,
+ * `joinRoom`, `declineRoomInvite`) all wrap the updated room — reuse
+ * {@link IMagRoomResponse}.
+ */
+
+// ---------------------------------------------------------------------------
+// Misc
+// ---------------------------------------------------------------------------
+
+/** Standard Davinci error body (decrypted). */
+export interface IMagErrorResponse {
+    exception?: string;
+    message?: string;
+    description?: string;
+    detailedKey?: string;
+    key?: string;
+}

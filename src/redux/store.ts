@@ -2,14 +2,12 @@ import { useDispatch } from 'react-redux';
 import type { Middleware, Store } from 'redux';
 import { applyMiddleware, compose, createStore } from 'redux';
 import freeze from 'redux-freeze';
-import { withExtraArgument } from 'redux-thunk';
-
-import { createRequestFn, QD_SERVER } from '../settings';
+import { thunk } from 'redux-thunk';
 
 import type { AppAction } from './interfaces/AppAction';
 import type { IAppStore } from './interfaces/IAppStore';
 import { rootReducer } from './reducers';
-import type { AppThunkDispatch, IExtraArgument } from './thunks';
+import type { AppThunkDispatch } from './thunks';
 
 export function useThunkDispatch(): AppThunkDispatch {
     return useDispatch<AppThunkDispatch>();
@@ -17,7 +15,7 @@ export function useThunkDispatch(): AppThunkDispatch {
 
 export function createAppStore(): Store<IAppStore, AppAction> {
     const reduxMiddlewares: Middleware[] = [
-        withExtraArgument(extraThunkArgument), // lets us use dispatch() functions
+        thunk, // lets us use dispatch() functions
     ];
 
     if (process.env.NODE_ENV !== 'production') {
@@ -40,6 +38,3 @@ export function createAppStore(): Store<IAppStore, AppAction> {
         composeEnhancers(applyMiddleware(...reduxMiddlewares)),
     );
 }
-export const extraThunkArgument: IExtraArgument = {
-    requestFn: createRequestFn(QD_SERVER.host),
-};

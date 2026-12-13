@@ -1,0 +1,848 @@
+// Client for the modern encrypted MAG/Davinci QuizDuel backend
+// (api.prod.magbackend.se).
+//
+// Transport: every request is a JSON envelope -> gzip -> AES-256-CBC (shared
+// key + per-request random IV) -> raw POST body. The response is encrypted
+// with the same key and the same IV (sent in the `payload-session` header),
+// then gzipped. Authenticated calls additionally carry a `ticket`.
+//
+// See src/api/models.ts for the request/response types.
+
+import type {
+    IMagAuth,
+    IMagChatThread,
+    IMagChatThreadsResponse,
+    IMagEngineCommand,
+    IMagFriendStatisticsResponse,
+    IMagGameRound,
+    IMagMatchmakingResponse,
+    IMagMultiplayerRefreshResponse,
+    IMagMultiplayerRoom,
+    IMagParsedGameState,
+    IMagPlayerStatistics,
+    IMagQuizAnswerInput,
+    IMagQuizzesResponse,
+    IMagRoomResponse,
+    IMagSessionUser,
+    IMagUpdateUserFields,
+    IMagUserListResponse,
+    IMagUserResponse,
+} from './models';
+
+export const MAG_HOST = 'api.prod.magbackend.se';
+
+const MAG_SERVER_KEY_HEX = 'F19318F90AEDB74DFCDFF1EAA582F2E7AA3488EE8A645E18B50CBBA3511AAFDB';
+const MAG_TICKET_SALT = 'n7wk93';
+const MAG_APPLICATION_ID = 14;
+const MAG_APPLICATION_KEY = '7mj63q1afcd5';
+const MAG_VERSION = '1.73.04';
+
+// The modern classic 1v1 game runs on the `quizduel_2` application (id 27) and
+// its multiplayer engine, not the `applicationId` used for login/social calls.
+// The user's login session is valid across these application ids.
+const MAG_QUIZDUEL2_APP_ID = 27;
+// Multiplayer templates for the classic game (from `MultiplayerConstants`).
+const MAG_CLASSIC_ROOM_TEMPLATE = 'qd_classic_game_template';
+const MAG_CLASSIC_MATCHMAKING_TEMPLATE = 'qd_classic_game_matchmaking_template';
+
+// ---------------------------------------------------------------------------
+// Low-level crypto / codec helpers (Web Crypto + CompressionStream)
+// ---------------------------------------------------------------------------
+
+function hexToBytes(hex: string): Uint8Array {
+    const out = new Uint8Array(hex.length / 2);
+    for (let i = 0; i < out.length; i++) {
+        out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+    }
+    return out;
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+    return Array.from(bytes, byte => (byte < 16 ? '0' : '') + byte.toString(16)).join('');
+}
+
+const MAG_SERVER_KEY = hexToBytes(MAG_SERVER_KEY_HEX);
+
+async function magImportKey(): Promise<CryptoKey> {
+    return crypto.subtle.importKey(
+        'raw',
+        MAG_SERVER_KEY as BufferSource,
+        { name: 'AES-CBC' },
+        false,
+        ['encrypt', 'decrypt'],
+    );
+}
+
+async function magEncrypt(iv: Uint8Array, data: Uint8Array): Promise<Uint8Array> {
+    const key = await magImportKey();
+    const algorithm = { name: 'AES-CBC', iv: iv as BufferSource };
+    return new Uint8Array(await crypto.subtle.encrypt(algorithm, key, data as BufferSource));
+}
+
+async function magDecrypt(iv: Uint8Array, data: Uint8Array): Promise<Uint8Array> {
+    const key = await magImportKey();
+    const algorithm = { name: 'AES-CBC', iv: iv as BufferSource };
+    return new Uint8Array(await crypto.subtle.decrypt(algorithm, key, data as BufferSource));
+}
+
+async function magSha1Hex(text: string): Promise<string> {
+    const encoded = new TextEncoder().encode(text) as BufferSource;
+    return bytesToHex(new Uint8Array(await crypto.subtle.digest('SHA-1', encoded)));
+}
+
+async function pumpStream(
+    data: Uint8Array,
+    transform: GenericTransformStream,
+): Promise<Uint8Array> {
+    const writer = transform.writable.getWriter();
+    void writer.write(data);
+    void writer.close();
+    return new Uint8Array(await new Response(transform.readable).arrayBuffer());
+}
+
+async function gzip(data: Uint8Array): Promise<Uint8Array> {
+    return pumpStream(data, new CompressionStream('gzip'));
+}
+
+async function gunzip(data: Uint8Array): Promise<Uint8Array> {
+    return pumpStream(data, new DecompressionStream('gzip'));
+}
+
+// ---------------------------------------------------------------------------
+// Transport
+// ---------------------------------------------------------------------------
+
+/**
+ * Transport used by the MAG client: POST the already-encrypted body (with the
+ * IV in the `payload-session` header) and return the raw response bytes. CORS
+ * forces this through a proxy; the concrete transport is built in `settings`
+ * (`createMagFetch`) so this module stays free of proxy/transport details.
+ */
+export type MagRawFetch = (
+    uri: string,
+    body: Uint8Array,
+    ivHex: string,
+) => Promise<{ status: number; body: Uint8Array }>;
+
+export class MagError extends Error {
+    public readonly status: number;
+    public readonly responseText: string;
+
+    public constructor(status: number, message: string, responseText: string) {
+        super(message);
+        this.name = 'MagError';
+        this.status = status;
+        this.responseText = responseText;
+    }
+}
+
+function safeText(bytes: Uint8Array): string {
+    try {
+        return new TextDecoder().decode(bytes);
+    } catch {
+        return bytesToHex(bytes);
+    }
+}
+
+async function magCall<T>(
+    fetchRaw: MagRawFetch,
+    uri: string,
+    envelope: Record<string, unknown>,
+): Promise<T> {
+    const compressed = await gzip(new TextEncoder().encode(JSON.stringify(envelope)));
+    const iv = crypto.getRandomValues(new Uint8Array(16));
+    const encrypted = await magEncrypt(iv, compressed);
+
+    const { status, body } = await fetchRaw(uri, encrypted, bytesToHex(iv));
+
+    let text: string;
+    try {
+        text = new TextDecoder().decode(await gunzip(await magDecrypt(iv, body)));
+    } catch {
+        // Not a valid encrypted/gzipped Davinci body (e.g. a plain gateway error).
+        throw new MagError(status, 'Could not decode Davinci response', safeText(body));
+    }
+
+    // Some endpoints (addFriend, removeFriend, …) answer with the literal JSON
+    // `null` on success, so guard against a null payload before reading fields.
+    // Others (e.g. unrouted/5xx paths) answer with a plain, non-JSON string such
+    // as `internal error`; parse defensively so that surfaces as a clean MagError
+    // instead of an uncaught `SyntaxError` crashing the app.
+    let parsed: (T & { exception?: string; message?: string }) | null;
+    try {
+        parsed = JSON.parse(text) as (T & { exception?: string; message?: string }) | null;
+    } catch {
+        throw new MagError(status, text.trim() || 'Davinci error', text);
+    }
+    if (status < 200 || status >= 300 || parsed?.exception != null) {
+        throw new MagError(status, parsed?.message ?? 'Davinci error', text);
+    }
+    return parsed as T;
+}
+
+// ---------------------------------------------------------------------------
+// Envelope + ticket
+// ---------------------------------------------------------------------------
+
+function magCountryForLocale(locale: string): string {
+    const parts = locale.split('_');
+    return (parts[1] ?? parts[0]).toUpperCase();
+}
+
+function magBaseEnvelope(locale: string): Record<string, unknown> {
+    return {
+        userId: 0,
+        applicationId: MAG_APPLICATION_ID,
+        applicationKey: MAG_APPLICATION_KEY,
+        timestamp: '',
+        localTimestamp: String(Date.now()),
+        localTimeZone: 'Europe/Berlin',
+        version: MAG_VERSION,
+        session: '',
+        ticket: '',
+        platform: 'Android',
+        locale,
+        premium: false,
+        deviceModel: 'Pixel 6',
+        osVersion: '13',
+        advertisingId: '',
+        deviceId: '',
+        clientGeneratedId: '',
+        attributionProviderId: '',
+        tracks: [],
+    };
+}
+
+/**
+ * ticket = sha1_hex_lowercase(salt + version + lastUriSegment + session + timestamp)
+ * (from `Davinci.SignRequest`). The same timestamp is placed in the envelope.
+ */
+async function magTicket(uri: string, session: string, timestamp: string): Promise<string> {
+    const lastSegment = uri.slice(uri.lastIndexOf('/') + 1);
+    return magSha1Hex(MAG_TICKET_SALT + MAG_VERSION + lastSegment + session + timestamp);
+}
+
+async function magAuthedCall<T>(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    uri: string,
+    extraFields: Record<string, unknown> = {},
+): Promise<T> {
+    const timestamp = String(Math.floor(Date.now() / 1000));
+    const envelope = magBaseEnvelope(auth.locale);
+    envelope.userId = Number(auth.userId);
+    envelope.session = auth.session;
+    envelope.timestamp = timestamp;
+    envelope.ticket = await magTicket(uri, auth.session, timestamp);
+    envelope.quizDuelLocale = auth.locale;
+    envelope.country = magCountryForLocale(auth.locale);
+    Object.assign(envelope, extraFields);
+    return magCall<T>(fetchRaw, uri, envelope);
+}
+
+export function magAuthFromSessionUser(user: IMagSessionUser): IMagAuth {
+    return { userId: user.userId, session: user.session, locale: user.locale };
+}
+
+// ---------------------------------------------------------------------------
+// Authentication  (user/quizduel/login, user/quizduel/create)
+// ---------------------------------------------------------------------------
+
+/**
+ * Log in a classic QuizDuel account. `password` is sent as plaintext (the
+ * backend hashes it). `quizDuelLocale` must match the account's region
+ * (e.g. `de_DE`) — a wrong region returns "login failed" even for a correct
+ * password.
+ */
+export async function magLogin(
+    fetchRaw: MagRawFetch,
+    username: string,
+    password: string,
+    quizDuelLocale: string,
+): Promise<IMagSessionUser> {
+    const envelope = magBaseEnvelope(quizDuelLocale);
+    envelope.country = magCountryForLocale(quizDuelLocale);
+    envelope.username = username;
+    envelope.password = password;
+    envelope.quizDuelLocale = quizDuelLocale;
+    return magCall<IMagSessionUser>(fetchRaw, 'user/quizduel/login', envelope);
+}
+
+/** Register a new classic QuizDuel account (`user/quizduel/create`). */
+export async function magRegister(
+    fetchRaw: MagRawFetch,
+    username: string,
+    password: string,
+    email: string,
+    avatarCode: string,
+    quizDuelLocale: string,
+): Promise<IMagSessionUser> {
+    const envelope = magBaseEnvelope(quizDuelLocale);
+    envelope.country = magCountryForLocale(quizDuelLocale);
+    envelope.username = username;
+    envelope.password = password;
+    envelope.email = email;
+    envelope.avatarCode = avatarCode;
+    envelope.quizDuelLocale = quizDuelLocale;
+    return magCall<IMagSessionUser>(fetchRaw, 'user/quizduel/create', envelope);
+}
+
+// ---------------------------------------------------------------------------
+// Account  (user/quizduel/updateUser, user/registerPushId)
+// ---------------------------------------------------------------------------
+
+export async function magUpdateUser(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    fields: IMagUpdateUserFields,
+): Promise<IMagUserResponse> {
+    return magAuthedCall<IMagUserResponse>(fetchRaw, auth, 'user/quizduel/updateUser', {
+        ...fields,
+    });
+}
+
+/** Register a push notification token (`user/registerPushId`). */
+export async function magRegisterPushId(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    firebaseToken: string,
+    deviceToken: string,
+): Promise<IMagSessionUser> {
+    return magAuthedCall<IMagSessionUser>(fetchRaw, auth, 'user/registerPushId', {
+        user: { firebaseToken, deviceToken },
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Friends & social  (user/quizduel/*)
+// ---------------------------------------------------------------------------
+
+export async function magGetFriends(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+): Promise<IMagUserListResponse> {
+    return magAuthedCall<IMagUserListResponse>(fetchRaw, auth, 'user/quizduel/getFriends');
+}
+
+export async function magFindUser(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    username: string,
+): Promise<IMagUserResponse> {
+    return magAuthedCall<IMagUserResponse>(fetchRaw, auth, 'user/quizduel/findUser', { username });
+}
+
+export async function magAddFriend(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    friendId: string,
+): Promise<IMagUserResponse> {
+    return magAuthedCall<IMagUserResponse>(fetchRaw, auth, 'user/quizduel/addFriend', {
+        friendIdToAdd: Number(friendId),
+    });
+}
+
+export async function magRemoveFriend(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    friendId: string,
+): Promise<IMagUserResponse> {
+    return magAuthedCall<IMagUserResponse>(fetchRaw, auth, 'user/quizduel/removeFriend', {
+        friendIdToRemove: Number(friendId),
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Leaderboards  (user/quizduel/*)
+// ---------------------------------------------------------------------------
+
+export async function magGlobalTopList(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    deltaDays = 0,
+): Promise<IMagUserListResponse> {
+    return magAuthedCall<IMagUserListResponse>(fetchRaw, auth, 'user/quizduel/globalTopList', {
+        deltaDays,
+    });
+}
+
+export async function magFriendsTopList(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    deltaDays = 0,
+): Promise<IMagUserListResponse> {
+    return magAuthedCall<IMagUserListResponse>(fetchRaw, auth, 'user/quizduel/friendsTopList', {
+        deltaDays,
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Statistics  (user/quizduel/*)
+// ---------------------------------------------------------------------------
+
+export async function magGetPlayerStatistics(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    queryUserId: string,
+): Promise<IMagPlayerStatistics> {
+    return magAuthedCall<IMagPlayerStatistics>(
+        fetchRaw,
+        auth,
+        'user/quizduel/getPlayerStatistics',
+        {
+            queryUserId: Number(queryUserId),
+        },
+    );
+}
+
+export async function magGetFriendStatistics(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+): Promise<IMagFriendStatisticsResponse> {
+    return magAuthedCall<IMagFriendStatisticsResponse>(
+        fetchRaw,
+        auth,
+        'user/quizduel/getFriendStatistics',
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Quizzes — the modern async "game" unit  (user/quizduel/*)
+// ---------------------------------------------------------------------------
+
+/** List the player's available/active quizzes (the modern game list). */
+export async function magGetQuizzes(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+): Promise<IMagQuizzesResponse> {
+    return magAuthedCall<IMagQuizzesResponse>(fetchRaw, auth, 'user/quizduel/getQuizzes');
+}
+
+/** Fetch a single quiz by id. The response reuses the `apiQuizzes` list shape. */
+export async function magGetQuiz(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    quizId: string,
+): Promise<IMagQuizzesResponse> {
+    return magAuthedCall<IMagQuizzesResponse>(fetchRaw, auth, 'user/quizduel/getQuiz', { quizId });
+}
+
+/** Submit answers for a quiz (or give up). Returns the updated quiz. */
+export async function magUploadQuizAnswers(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    quizId: string,
+    answers: IMagQuizAnswerInput[],
+    giveUp = false,
+): Promise<IMagQuizzesResponse> {
+    return magAuthedCall<IMagQuizzesResponse>(fetchRaw, auth, 'user/quizduel/uploadQuizAnswers', {
+        quizId,
+        giveUp: giveUp ? 'true' : 'false',
+        answers,
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Chat  (chatthread/* — per-opponent 1:1 threads)
+// ---------------------------------------------------------------------------
+
+/**
+ * Find-or-create the 1:1 chat thread with `recipientUserIds` and post `message`
+ * in one call (`tryFindExistingThread: true`). Game chat uses this per-opponent
+ * thread: it is keyed by the opponent, not the game room.
+ */
+export async function magStartChatThread(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    recipientUserIds: number[],
+    message: string,
+    system = false,
+): Promise<IMagChatThread> {
+    return magAuthedCall<IMagChatThread>(fetchRaw, auth, 'chatthread/startNewChatThread', {
+        message,
+        recipientUserIds,
+        tryFindExistingThread: true,
+        system,
+    });
+}
+
+export async function magGetChatThread(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    chatThreadId: string | number,
+): Promise<IMagChatThread> {
+    return magAuthedCall<IMagChatThread>(fetchRaw, auth, 'chatthread/getChatThread', {
+        chatThreadId,
+    });
+}
+
+export async function magGetAllMyChatThreads(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+): Promise<IMagChatThreadsResponse> {
+    return magAuthedCall<IMagChatThreadsResponse>(
+        fetchRaw,
+        auth,
+        'chatthread/getAllMyChatThreads',
+        {},
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Multiplayer games — matchmaking, rooms and play (nqd_engine_v2)
+// ---------------------------------------------------------------------------
+//
+// The modern classic 1v1 game runs on the `quizduel_2` application (id 27) and
+// its multiplayer engine. Lifecycle:
+//   createRoom (friend) / startMatchmaking (random)  -> a room
+//   joinRoom / declineRoomInvite                     -> accept or decline
+//   invokeEngineCommands                             -> play (join_game ->
+//                                                       select_category ->
+//                                                       submit_answers / resign)
+//   refresh                                          -> list rooms + invites
+// createRoom/startMatchmaking require the classic engine's client parameters:
+// the ranking namespace and locale must be set to the account's QuizDuel locale
+// (`xx_XX`), otherwise the backend rejects with "ranking namespace must be set
+// to 'xx_XX' locale in QD".
+
+/**
+ * Parse a room's `gameState.json` (a serialized JSON string) into the typed
+ * engine state. Returns an empty object if absent or unparseable.
+ */
+export function magParseGameState(room: IMagMultiplayerRoom): IMagParsedGameState {
+    const json = room.gameState?.json;
+    if (!json) {
+        return {};
+    }
+    try {
+        return JSON.parse(json) as IMagParsedGameState;
+    } catch {
+        return {};
+    }
+}
+
+/** Engine-command `command` names (from `QuizDuel.Multiplayer.TwoPlayer`). */
+export const MAG_CMD_JOIN_GAME = 'join_game';
+export const MAG_CMD_SELECT_CATEGORY = 'select_category';
+export const MAG_CMD_SUBMIT_ANSWERS = 'submit_answers';
+export const MAG_CMD_RESIGN = 'resign';
+
+function magClassicClientParameters(locale: string): { key: string; value: string }[] {
+    return [
+        { key: 'rankingNamespace', value: locale },
+        { key: 'locale', value: locale },
+    ];
+}
+
+/** Authenticated call on the `quizduel_2` (id 27) multiplayer application. */
+async function magMultiplayerCall<T>(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    uri: string,
+    extraFields: Record<string, unknown> = {},
+): Promise<T> {
+    return magAuthedCall<T>(fetchRaw, auth, uri, {
+        applicationId: MAG_QUIZDUEL2_APP_ID,
+        ...extraFields,
+    });
+}
+
+/**
+ * Invite a friend to a new classic 1v1 game (`multiplayer/createRoom`).
+ * `friendUserId` is the opponent's MAG user id. Returns the created room.
+ */
+export async function magInviteFriendToGame(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    friendUserId: string,
+): Promise<IMagRoomResponse> {
+    return magMultiplayerCall<IMagRoomResponse>(fetchRaw, auth, 'multiplayer/createRoom', {
+        participantId: Number(auth.userId),
+        roomTemplateName: MAG_CLASSIC_ROOM_TEMPLATE,
+        invitees: [Number(friendUserId)],
+        initEngineParameters: { clientParameters: magClassicClientParameters(auth.locale) },
+        commands: [],
+        matchAlreadyInvited: false,
+    });
+}
+
+/**
+ * Start a new classic 1v1 game against a random opponent
+ * (`multiplayer/startMatchmaking`). Returns the matchmaking result; with the
+ * parameters below a room is created immediately against a bot.
+ *
+ * The difficulty/bot client parameters are required: without `botDirect` the
+ * backend rejects the request. There is no human matchmaking queue for this
+ * client, so a bot is matched immediately (`botDirect`/`matchBotAfterSeconds`).
+ */
+export async function magStartRandomGame(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+): Promise<IMagMatchmakingResponse> {
+    return magMultiplayerCall<IMagMatchmakingResponse>(
+        fetchRaw,
+        auth,
+        'multiplayer/startMatchmaking',
+        {
+            participantId: Number(auth.userId),
+            matchmakerTemplateName: MAG_CLASSIC_MATCHMAKING_TEMPLATE,
+            matchmakerParameters: {
+                clientParameters: [
+                    ...magClassicClientParameters(auth.locale),
+                    { key: 'minDifficulty', value: '0' },
+                    { key: 'maxDifficulty', value: '100' },
+                    { key: 'matchBotAfterSeconds', value: '0' },
+                    { key: 'botDirect', value: 'true' },
+                ],
+                commands: [],
+            },
+        },
+    );
+}
+
+/**
+ * List the player's active game rooms and pending invites
+ * (`multiplayer/refresh`). This is the modern "ongoing games" list.
+ */
+export async function magRefreshGames(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+): Promise<IMagMultiplayerRefreshResponse> {
+    return magMultiplayerCall<IMagMultiplayerRefreshResponse>(
+        fetchRaw,
+        auth,
+        'multiplayer/refresh',
+        {
+            roomCacheEntries: [],
+            clanIds: [],
+        },
+    );
+}
+
+/**
+ * Accept a game invite / join a room (`multiplayer/joinRoom`).
+ * NOTE: this REST call is typically followed by a `join_game` engine command
+ * via {@link magInvokeEngineCommands}.
+ */
+export async function magJoinRoom(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    roomId: string,
+    commands: IMagEngineCommand[] = [],
+): Promise<IMagRoomResponse> {
+    return magMultiplayerCall<IMagRoomResponse>(fetchRaw, auth, 'multiplayer/joinRoom', {
+        roomId,
+        commands,
+    });
+}
+
+/** Decline a received game invite (`multiplayer/declineRoomInvite`). */
+export async function magDeclineRoomInvite(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    roomId: string,
+    inviterUserId: string,
+    commands: IMagEngineCommand[] = [],
+): Promise<IMagRoomResponse> {
+    return magMultiplayerCall<IMagRoomResponse>(fetchRaw, auth, 'multiplayer/declineRoomInvite', {
+        roomId,
+        inviterUserId: Number(inviterUserId),
+        commands,
+    });
+}
+
+/**
+ * Low-level: invoke one or more engine commands on a room
+ * (`multiplayer/invokeEngineCommands`). Returns the updated room. Prefer the
+ * typed gameplay helpers below.
+ */
+export async function magInvokeEngineCommands(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    roomId: string,
+    commands: IMagEngineCommand[],
+): Promise<IMagRoomResponse> {
+    return magMultiplayerCall<IMagRoomResponse>(
+        fetchRaw,
+        auth,
+        'multiplayer/invokeEngineCommands',
+        {
+            participantId: Number(auth.userId),
+            userId: Number(auth.userId),
+            roomId,
+            commands,
+        },
+    );
+}
+
+// --- Gameplay command helpers ----------------------------------------------
+
+/**
+ * A classic game's play, digested from the room's engine state (`gameState` +
+ * `commandInvocationStack`) into plain per-round facts. Reading the engine's
+ * command names and payload layout is kept inside this module so callers never
+ * need to know them.
+ */
+export interface IMagGamePlayState {
+    /** The game's rounds (3 categories × 3 questions each), ordered by index. */
+    rounds: IMagGameRound[];
+    /** Total rounds in the game (server parameter; classic = 6). */
+    totalRounds: number;
+    /** Questions per category/round (server parameter; classic = 3). */
+    questionsPerRound: number;
+    /** roundIndex -> chosen categoryId (only rounds whose category was picked). */
+    chosenCategoryIdByRound: Map<number, number>;
+    /** roundIndex -> my answer option indices (0 = correct). */
+    myAnswersByRound: Map<number, number[]>;
+    /** roundIndex -> the opponent's answer option indices. */
+    opponentAnswersByRound: Map<number, number[]>;
+    /** Whether I have already issued the `join_game` command. */
+    iJoined: boolean;
+    /** The user id that chose round 0's category (the game's first mover). */
+    firstMoverUserId: string | null;
+    /** The user id that resigned, if any. */
+    resignedByUserId: string | null;
+}
+
+/**
+ * Digest a room's engine state into a {@link IMagGamePlayState}. Parses the
+ * recorded command stack (join_game / select_category / submit_answers / resign)
+ * once so callers can work with per-round categories and answers.
+ */
+export function magReadGamePlayState(
+    room: IMagMultiplayerRoom,
+    myUserId: string,
+): IMagGamePlayState {
+    const gs = magParseGameState(room);
+    const rounds = [...(gs.dictionaryState?.rounds ?? [])].sort(
+        (a, b) => a.roundIndex - b.roundIndex,
+    );
+    const invocations = gs.commandInvocationStack?.invocations ?? [];
+    const params = gs.gameMetadata?.serverParameters ?? {};
+    const totalRounds = Number(params.roundsInGame) || 6;
+    const questionsPerRound = Number(params.questionsPerCategory) || 3;
+
+    const chosenCategoryIdByRound = new Map<number, number>();
+    const myAnswersByRound = new Map<number, number[]>();
+    const opponentAnswersByRound = new Map<number, number[]>();
+    let iJoined = false;
+    let firstMoverUserId: string | null = null;
+    let resignedByUserId: string | null = null;
+
+    for (const inv of invocations) {
+        const mine = String(inv.participantUserId) === String(myUserId);
+        const payload = inv.dictionaryPayload;
+        switch (inv.command) {
+            case MAG_CMD_JOIN_GAME:
+                if (mine) {
+                    iJoined = true;
+                }
+                break;
+            case MAG_CMD_SELECT_CATEGORY:
+                if (payload && 'categoryId' in payload) {
+                    chosenCategoryIdByRound.set(payload.roundIndex, payload.categoryId);
+                    if (payload.roundIndex === 0) {
+                        firstMoverUserId = String(inv.participantUserId);
+                    }
+                }
+                break;
+            case MAG_CMD_SUBMIT_ANSWERS:
+                if (payload && 'answers' in payload) {
+                    const values = payload.answers.map(a => a.answer);
+                    (mine ? myAnswersByRound : opponentAnswersByRound).set(
+                        payload.roundIndex,
+                        values,
+                    );
+                }
+                break;
+            case MAG_CMD_RESIGN:
+                resignedByUserId = String(inv.participantUserId);
+                break;
+        }
+    }
+
+    return {
+        rounds,
+        totalRounds,
+        questionsPerRound,
+        chosenCategoryIdByRound,
+        myAnswersByRound,
+        opponentAnswersByRound,
+        iJoined,
+        firstMoverUserId,
+        resignedByUserId,
+    };
+}
+
+/**
+ * Play a classic turn: submit the *cumulative* `answers` for every round not yet
+ * submitted. A single turn can cover two rounds — the round the opponent started
+ * (a catch-up round whose category is already chosen) plus a new round the player
+ * starts. `newRoundCategoryIndex` (0–2) picks the category for any round whose
+ * category has not been chosen yet. Issues `join_game` first if needed and sends
+ * all commands in one `invokeEngineCommands` call. Returns the updated room.
+ */
+export async function magPlayRounds(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    room: IMagMultiplayerRoom,
+    newRoundCategoryIndex: number,
+    answers: number[],
+): Promise<IMagRoomResponse> {
+    const state = magReadGamePlayState(room, auth.userId);
+    const firstRound = state.myAnswersByRound.size;
+    const playedRounds = Math.floor(answers.length / state.questionsPerRound);
+
+    const commands: IMagEngineCommand[] = [];
+    if (!state.iJoined) {
+        commands.push({ command: MAG_CMD_JOIN_GAME });
+    }
+
+    for (let roundIndex = firstRound; roundIndex < playedRounds; roundIndex++) {
+        const round = state.rounds.find(r => r.roundIndex === roundIndex);
+        if (!round) {
+            throw new MagError(0, `Round ${roundIndex} not available`, '');
+        }
+        const roundAnswers = answers.slice(
+            roundIndex * state.questionsPerRound,
+            (roundIndex + 1) * state.questionsPerRound,
+        );
+        // A catch-up round already has its category; a new round uses the picked one.
+        const existingCategoryId = state.chosenCategoryIdByRound.get(roundIndex);
+        const categoryId =
+            existingCategoryId ??
+            round.categories[newRoundCategoryIndex]?.id ??
+            round.categories[0].id;
+        const category = round.categories.find(c => c.id === categoryId) ?? round.categories[0];
+        const questionIds = category.questions.slice(0, state.questionsPerRound).map(q => q.id);
+
+        if (existingCategoryId == null) {
+            commands.push({
+                command: MAG_CMD_SELECT_CATEGORY,
+                dictionaryPayload: JSON.stringify({ roundIndex, categoryId, isReady: true }),
+            });
+        }
+        commands.push({
+            command: MAG_CMD_SUBMIT_ANSWERS,
+            dictionaryPayload: JSON.stringify({
+                roundIndex,
+                answers: roundAnswers.map((answer, i) => ({
+                    answer,
+                    questionRevisionId: questionIds[i],
+                })),
+                isReady: true,
+            }),
+        });
+    }
+
+    return magInvokeEngineCommands(fetchRaw, auth, room.id, commands);
+}
+
+/** Resign / give up a game (the `resign` command). */
+export async function magGameResign(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    roomId: string,
+): Promise<IMagRoomResponse> {
+    return magInvokeEngineCommands(fetchRaw, auth, roomId, [{ command: MAG_CMD_RESIGN }]);
+}
