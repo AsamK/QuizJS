@@ -38,14 +38,14 @@ function getAnswerColor(answers: AnswerType[], index: number): Property.Backgrou
         case undefined:
             return 'lightgray';
         case AnswerType.CORRECT:
-            return 'green';
+            return 'var(--color-correct)';
         case AnswerType.HIDDEN:
-            return 'gray';
+            return '#777';
         case AnswerType.WRONG1:
         case AnswerType.WRONG2:
         case AnswerType.WRONG3:
         case AnswerType.TIME_ELAPSED:
-            return 'red';
+            return 'var(--color-wrong)';
         case AnswerType.INVALID:
             return 'blue';
     }

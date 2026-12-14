@@ -11,7 +11,8 @@
 }
 
 .qd-answer_correct {
-    background-color: green;
+    background-color: var(--color-correct);
+    color: var(--color-correct-text);
 }
 
 .qd-answer_correct-but {
@@ -20,12 +21,14 @@
 
 @keyframes correct-but-animation {
     to {
-        background-color: green;
+        background-color: var(--color-correct);
+        color: var(--color-correct-text);
     }
 }
 
 .qd-answer_wrong {
-    background-color: red;
+    background-color: var(--color-wrong);
+    color: var(--color-wrong-text);
 }
 
 .qd-answer_info {

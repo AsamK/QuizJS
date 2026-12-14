@@ -23,6 +23,12 @@ body {
     --color-background: #fff;
     --color-secondary-background: #eceeee;
     --color-tertiary-background: gainsboro;
+
+    /* Correct is light and wrong is dark, so both stay distinguishable without color vision. */
+    --color-correct: #3c3;
+    --color-correct-text: black;
+    --color-wrong: #b00000;
+    --color-wrong-text: white;
 }
 
 @media (prefers-color-scheme: dark) {
