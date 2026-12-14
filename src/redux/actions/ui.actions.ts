@@ -23,6 +23,13 @@ export const showProfile = (show = true): AppAction => ({
     type: SHOW_PROFILE,
 });
 
+export const SHOW_AVATAR_EDITOR = 'SHOW_AVATAR_EDITOR';
+
+export const showAvatarEditor = (show = true): AppAction => ({
+    show,
+    type: SHOW_AVATAR_EDITOR,
+});
+
 export const SET_SHOW_ALL_QUIZZES = 'SET_SHOW_ALL_QUIZZES';
 
 export const setShowAllQuizzes = (showAll: boolean): AppAction => ({

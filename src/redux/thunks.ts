@@ -19,10 +19,12 @@ import {
     apiRequestUploadQuizRound,
     apiRequestUploadRound,
     apiSendMessage,
+    apiUpdateAvatarParts,
     apiUpdateUser,
 } from '../api/api';
 import type { RandomOpponent } from '../api/api';
 import { QuestionType } from '../api/IApiGame';
+import type { IApiAvatarPart } from '../api/IApiAvatarPart';
 import type { IApiPopup } from '../api/IApiPopup';
 import { CATEGORIES_PER_ROUND, QUESTIONS_PER_ROUND, STORAGE_KEY_COOKIE } from '../consts';
 
@@ -41,6 +43,7 @@ import {
     loginAction,
     removeFriendAction,
     sendGameMessageAction,
+    updateAvatarAction,
     updateUserAction,
     uploadQuizRoundAction,
     uploadRoundAction,
@@ -251,6 +254,12 @@ export function updateUser(name: string, email: string, password: string | null)
             undefined,
         );
     };
+}
+
+/** Save the own composed avatar; resolves once it is stored. */
+export function updateAvatar(parts: IApiAvatarPart[]): AppThunkAction<Promise<unknown>> {
+    return dispatch =>
+        handleRequest(dispatch, () => apiUpdateAvatarParts(parts), updateAvatarAction, undefined);
 }
 
 export function addFriend(userId: string, name = ''): AppThunkAction {

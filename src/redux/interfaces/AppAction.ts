@@ -16,6 +16,7 @@ import type {
     loginAction,
     removeFriendAction,
     sendGameMessageAction,
+    updateAvatarAction,
     updateUserAction,
     uploadQuizRoundAction,
     uploadRoundAction,
@@ -35,6 +36,7 @@ import type {
     SELECT_QUIZ,
     SHOW_CREATE_NEW_GAME,
     SET_SHOW_ALL_QUIZZES,
+    SHOW_AVATAR_EDITOR,
     SHOW_PROFILE,
     START_PLAYING,
     START_PLAYING_QUIZ,
@@ -48,6 +50,7 @@ type AppUiAction =
     | { type: typeof COOKIE_LOADED; cookie: string }
     | { type: typeof SHOW_CREATE_NEW_GAME; show: boolean }
     | { type: typeof SHOW_PROFILE; show: boolean }
+    | { type: typeof SHOW_AVATAR_EDITOR; show: boolean }
     | { type: typeof SET_SHOW_ALL_QUIZZES; showAll: boolean }
     | { type: typeof SELECT_GAME; gameId: number | null }
     | { type: typeof START_PLAYING; gameId: number; timestamp: number }
@@ -72,6 +75,7 @@ type AppBackendAction =
     | { type: typeof INITIAL_MESSAGES; messages: IMessage[] }
     | typeof createUserAction.ALL_ACTIONS_ONLY_TYPE
     | typeof updateUserAction.ALL_ACTIONS_ONLY_TYPE
+    | typeof updateAvatarAction.ALL_ACTIONS_ONLY_TYPE
     | typeof loginAction.ALL_ACTIONS_ONLY_TYPE
     | typeof appDataAction.ALL_ACTIONS_ONLY_TYPE
     | typeof createGameAction.ALL_ACTIONS_ONLY_TYPE

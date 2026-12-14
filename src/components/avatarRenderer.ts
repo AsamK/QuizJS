@@ -75,6 +75,8 @@ type RigLayer = [
 interface IAvatarItem {
     type: string;
     sprites: (string | null)[];
+    /** Display name. */
+    name?: string;
     /** Per slot part index: layers that replace the part's sprite. */
     rigs?: Record<string, RigLayer[]>;
 }
@@ -124,7 +126,7 @@ function loadAssets(): Promise<IAvatarData> {
     return assets;
 }
 
-type RenderableAvatar = IAvatar & { kind: 'parts' | 'legacy' | 'default' };
+export type RenderableAvatar = IAvatar & { kind: 'parts' | 'legacy' | 'default' };
 
 /** The parts of a 10-digit avatar code. Indices without parts add nothing. */
 function legacyParts(data: IAvatarData, avatar: IAvatar & { kind: 'legacy' }): IApiAvatarPart[] {
@@ -381,4 +383,62 @@ export function renderAvatar(avatar: RenderableAvatar): Promise<string | null> {
         rendered.set(key, result);
     }
     return result;
+}
+
+/** Component types in the order an editor lists them. */
+const EDITOR_TYPE_ORDER = [
+    'Face',
+    'EyeLids',
+    'EyeIris',
+    'Eyebrows',
+    'Mouth',
+    'Hair',
+    'Moustache',
+    'Beard',
+    'Eyewear',
+    'Headgear',
+    'Accessories',
+    'Frame',
+];
+
+/** Name prefixes of the colors offered per type; types not listed keep their own colors. */
+const EDITOR_COLOR_GROUPS: Record<string, string[]> = {
+    Face: ['Skin_', 'Colour'],
+    Mouth: ['Skin_', 'Colour'],
+    EyeIris: ['Eyes_', 'VIP_', 'Colour'],
+    Hair: ['Hair_', 'VIP_', 'Colour'],
+    Eyebrows: ['Hair_', 'VIP_', 'Colour'],
+    Moustache: ['Hair_', 'VIP_', 'Colour'],
+    Beard: ['Hair_', 'VIP_', 'Colour'],
+};
+
+export interface IAvatarCatalogType {
+    tID: string;
+    /** Components of this type. */
+    items: { iID: string; name: string }[];
+    /** Colors a component of this type can take; empty if it keeps its own colors. */
+    colors: string[];
+    /** Color used when a component has none. */
+    fallbackColor: string | null;
+}
+
+/** The component types with their components and colors, for editing an avatar. */
+export async function loadAvatarCatalog(): Promise<IAvatarCatalogType[]> {
+    const data = await loadAssets();
+    const colorNames = Object.keys(data.colors);
+    return EDITOR_TYPE_ORDER.filter(tID => data.types[tID] != null).map(tID => ({
+        tID,
+        items: Object.entries(data.items)
+            .filter(([, item]) => item.type === tID)
+            .map(([iID, item]) => ({ iID, name: item.name ?? iID })),
+        colors: (EDITOR_COLOR_GROUPS[tID] ?? []).flatMap(prefix =>
+            colorNames.filter(name => name.startsWith(prefix)),
+        ),
+        fallbackColor: data.types[tID].fallbackColor,
+    }));
+}
+
+/** The parts a composed, 10-digit-code or default avatar is drawn from. */
+export async function renderableAvatarParts(avatar: RenderableAvatar): Promise<IApiAvatarPart[]> {
+    return avatarParts(await loadAssets(), avatar);
 }

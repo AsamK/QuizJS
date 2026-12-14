@@ -299,563 +299,712 @@
         "Frame": { "fallbackColor": null, "inherits": [], "inheritsIfMissing": [] }
     },
     "items": {
-        "Hair_0": { "type": "Hair", "sprites": [null, null, null] },
-        "Hair_1": { "type": "Hair", "sprites": [null, null, "hairFrindge_2"] },
-        "Hair_2": { "type": "Hair", "sprites": [null, "hairBald_1", null] },
-        "Hair_3": { "type": "Hair", "sprites": [null, "hairShort_2", null] },
-        "Hair_4": { "type": "Hair", "sprites": [null, "hairShort_4", null] },
+        "Hair_0": { "type": "Hair", "sprites": [null, null, null], "name": "Keine" },
+        "Hair_1": { "type": "Hair", "sprites": [null, null, "hairFrindge_2"], "name": "Pony 1" },
+        "Hair_2": { "type": "Hair", "sprites": [null, "hairBald_1", null], "name": "Glatze 2" },
+        "Hair_3": { "type": "Hair", "sprites": [null, "hairShort_2", null], "name": "Kurz 3" },
+        "Hair_4": { "type": "Hair", "sprites": [null, "hairShort_4", null], "name": "Kurz 4" },
         "Hair_5": {
             "type": "Hair",
-            "sprites": [null, "hairBald_2", "hairFrindge_1"]
+            "sprites": [null, "hairBald_2", "hairFrindge_1"],
+            "name": "Pony 5"
         },
         "Hair_6": {
             "type": "Hair",
-            "sprites": [null, "hairMediumBack_1", "hairMediumFront_1"]
+            "sprites": [null, "hairMediumBack_1", "hairMediumFront_1"],
+            "name": "Mittellang 6"
         },
         "Hair_7": {
             "type": "Hair",
-            "sprites": [null, "hairLongBack_1", "hairLongFront_1"]
+            "sprites": [null, "hairLongBack_1", "hairLongFront_1"],
+            "name": "Lang 7"
         },
         "Hair_8": {
             "type": "Hair",
-            "sprites": [null, "hairBack_13", "hairFront_13"]
+            "sprites": [null, "hairBack_13", "hairFront_13"],
+            "name": "Form 8"
         },
-        "Hair_9": { "type": "Hair", "sprites": [null, "hairShort_3", null] },
+        "Hair_9": { "type": "Hair", "sprites": [null, "hairShort_3", null], "name": "Kurz 9" },
         "Hair_10": {
             "type": "Hair",
-            "sprites": ["hairMediumBack_5", null, "hairMediumFront_5"]
+            "sprites": ["hairMediumBack_5", null, "hairMediumFront_5"],
+            "name": "Mittellang 10"
         },
         "Hair_11": {
             "type": "Hair",
-            "sprites": [null, "hairMediumBack_2", "hairMediumFront_2"]
+            "sprites": [null, "hairMediumBack_2", "hairMediumFront_2"],
+            "name": "Mittellang 11"
         },
-        "Hair_12": { "type": "Hair", "sprites": [null, "hairRock", null] },
-        "Hair_13": { "type": "Hair", "sprites": [null, null, "hairFrindge_6"] },
-        "Hair_14": { "type": "Hair", "sprites": [null, "hairManBun_1", null] },
+        "Hair_12": { "type": "Hair", "sprites": [null, "hairRock", null], "name": "Rocker 12" },
+        "Hair_13": { "type": "Hair", "sprites": [null, null, "hairFrindge_6"], "name": "Pony 13" },
+        "Hair_14": { "type": "Hair", "sprites": [null, "hairManBun_1", null], "name": "Dutt 14" },
         "Hair_15": {
             "type": "Hair",
-            "sprites": [null, "hairRastaBack_1", "hairRastaFront_1"]
+            "sprites": [null, "hairRastaBack_1", "hairRastaFront_1"],
+            "name": "Rastas 15"
         },
-        "Hair_16": { "type": "Hair", "sprites": [null, null, "hairLong_2"] },
+        "Hair_16": { "type": "Hair", "sprites": [null, null, "hairLong_2"], "name": "Lang 16" },
         "Hair_17": {
             "type": "Hair",
-            "sprites": ["hairPonytail_Back_1", "hairPonytail_Front_1", null]
+            "sprites": ["hairPonytail_Back_1", "hairPonytail_Front_1", null],
+            "name": "Pferdeschwanz 17"
         },
-        "Hair_18": { "type": "Hair", "sprites": [null, null, "hairLong_3"] },
+        "Hair_18": { "type": "Hair", "sprites": [null, null, "hairLong_3"], "name": "Lang 18" },
         "Hair_19": {
             "type": "Hair",
-            "sprites": [null, null, "hairMedium_3"]
+            "sprites": [null, null, "hairMedium_3"],
+            "name": "Mittellang 19"
         },
         "Hair_20": {
             "type": "Hair",
-            "sprites": [null, null, "hairMedium_4"]
+            "sprites": [null, null, "hairMedium_4"],
+            "name": "Mittellang 20"
         },
         "Hair_21": {
             "type": "Hair",
-            "sprites": [null, "hairRastaBack_2", "hairRastaFront_2"]
+            "sprites": [null, "hairRastaBack_2", "hairRastaFront_2"],
+            "name": "Rastas 21"
         },
         "Hair_22": {
             "type": "Hair",
-            "sprites": [null, null, "hairRastaFront_2"]
+            "sprites": [null, null, "hairRastaFront_2"],
+            "name": "Rastas 22"
         },
-        "Face_0": { "type": "Face", "sprites": ["faceShape1", null] },
-        "Face_1": { "type": "Face", "sprites": ["faceShape1", "skinTypeBlush"] },
+        "Face_0": { "type": "Face", "sprites": ["faceShape1", null], "name": "Normal" },
+        "Face_1": { "type": "Face", "sprites": ["faceShape1", "skinTypeBlush"], "name": "Rouge" },
         "Face_2": {
             "type": "Face",
-            "sprites": ["faceShape1", "skinTypeFreckles"]
+            "sprites": ["faceShape1", "skinTypeFreckles"],
+            "name": "Sommersprossen"
         },
         "Face_3": {
             "type": "Face",
-            "sprites": ["faceShape1", "skinTypeWrinkles"]
+            "sprites": ["faceShape1", "skinTypeWrinkles"],
+            "name": "Falten"
         },
         "Face_viking": {
             "type": "Face",
-            "sprites": ["faceShape1", "skinTypeViking"]
+            "sprites": ["faceShape1", "skinTypeViking"],
+            "name": "Wikinger"
         },
-        "Blueberry": { "type": "Face", "sprites": ["faceShape1", null] },
+        "Blueberry": { "type": "Face", "sprites": ["faceShape1", null], "name": "Blaubeere" },
         "Lid_0_1": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape0_1", "eyelidShape0_1"]
+            "sprites": ["eyelidShape0_1", "eyelidShape0_1"],
+            "name": "Form 0, Variante 1"
         },
         "Lid_0_2": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape0_2", "eyelidShape0_2"]
+            "sprites": ["eyelidShape0_2", "eyelidShape0_2"],
+            "name": "Form 0, Variante 2"
         },
         "Lid_0_3": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape0_3", "eyelidShape0_3"]
+            "sprites": ["eyelidShape0_3", "eyelidShape0_3"],
+            "name": "Form 0, Variante 3"
         },
         "Lid_1_1": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape1_1", "eyelidShape1_1"]
+            "sprites": ["eyelidShape1_1", "eyelidShape1_1"],
+            "name": "Form 1, Variante 1"
         },
         "Lid_1_2": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape1_2", "eyelidShape1_2"]
+            "sprites": ["eyelidShape1_2", "eyelidShape1_2"],
+            "name": "Form 1, Variante 2"
         },
         "Lid_1_3": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape1_3", "eyelidShape1_3"]
+            "sprites": ["eyelidShape1_3", "eyelidShape1_3"],
+            "name": "Form 1, Variante 3"
         },
         "Lid_2_1": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape2_1", "eyelidShape2_1"]
+            "sprites": ["eyelidShape2_1", "eyelidShape2_1"],
+            "name": "Form 2, Variante 1"
         },
         "Lid_2_2": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape2_2", "eyelidShape2_2"]
+            "sprites": ["eyelidShape2_2", "eyelidShape2_2"],
+            "name": "Form 2, Variante 2"
         },
         "Lid_2_3": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape2_3", "eyelidShape2_3"]
+            "sprites": ["eyelidShape2_3", "eyelidShape2_3"],
+            "name": "Form 2, Variante 3"
         },
         "Lid_3_1": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape3_1", "eyelidShape3_1"]
+            "sprites": ["eyelidShape3_1", "eyelidShape3_1"],
+            "name": "Form 3, Variante 1"
         },
         "Lid_3_2": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape3_2", "eyelidShape3_2"]
+            "sprites": ["eyelidShape3_2", "eyelidShape3_2"],
+            "name": "Form 3, Variante 2"
         },
         "Lid_3_3": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape3_3", "eyelidShape3_3"]
+            "sprites": ["eyelidShape3_3", "eyelidShape3_3"],
+            "name": "Form 3, Variante 3"
         },
         "Lid_4_1": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape4_1", "eyelidShape4_1"]
+            "sprites": ["eyelidShape4_1", "eyelidShape4_1"],
+            "name": "Form 4, Variante 1"
         },
         "Lid_4_2": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape4_2", "eyelidShape4_2"]
+            "sprites": ["eyelidShape4_2", "eyelidShape4_2"],
+            "name": "Form 4, Variante 2"
         },
         "Lid_4_3": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape4_3", "eyelidShape4_3"]
+            "sprites": ["eyelidShape4_3", "eyelidShape4_3"],
+            "name": "Form 4, Variante 3"
         },
         "Lid_5_1": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape5_1", "eyelidShape5_1"]
+            "sprites": ["eyelidShape5_1", "eyelidShape5_1"],
+            "name": "Form 5, Variante 1"
         },
         "Lid_5_2": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape5_2", "eyelidShape5_2"]
+            "sprites": ["eyelidShape5_2", "eyelidShape5_2"],
+            "name": "Form 5, Variante 2"
         },
         "Lid_5_3": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape5_3", "eyelidShape5_3"]
+            "sprites": ["eyelidShape5_3", "eyelidShape5_3"],
+            "name": "Form 5, Variante 3"
         },
         "Lid_6_1": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape6_1", "eyelidShape6_1"]
+            "sprites": ["eyelidShape6_1", "eyelidShape6_1"],
+            "name": "Form 6, Variante 1"
         },
         "Lid_6_2": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape6_2", "eyelidShape6_2"]
+            "sprites": ["eyelidShape6_2", "eyelidShape6_2"],
+            "name": "Form 6, Variante 2"
         },
         "Lid_6_3": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape6_3", "eyelidShape6_3"]
+            "sprites": ["eyelidShape6_3", "eyelidShape6_3"],
+            "name": "Form 6, Variante 3"
         },
         "Lid_7_1": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape7_1", "eyelidShape7_1"]
+            "sprites": ["eyelidShape7_1", "eyelidShape7_1"],
+            "name": "Form 7, Variante 1"
         },
         "Lid_7_2": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape7_2", "eyelidShape7_2"]
+            "sprites": ["eyelidShape7_2", "eyelidShape7_2"],
+            "name": "Form 7, Variante 2"
         },
         "Lid_7_3": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape7_3", "eyelidShape7_3"]
+            "sprites": ["eyelidShape7_3", "eyelidShape7_3"],
+            "name": "Form 7, Variante 3"
         },
         "Lid_8_1": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape9_1", "eyelidShape9_1"]
+            "sprites": ["eyelidShape9_1", "eyelidShape9_1"],
+            "name": "Form 8, Variante 1"
         },
         "Lid_8_2": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape9_2", "eyelidShape9_2"]
+            "sprites": ["eyelidShape9_2", "eyelidShape9_2"],
+            "name": "Form 8, Variante 2"
         },
         "Lid_8_3": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape9_3", "eyelidShape9_3"]
+            "sprites": ["eyelidShape9_3", "eyelidShape9_3"],
+            "name": "Form 8, Variante 3"
         },
         "Lid_9_1": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape6_1", "eyelidShape1_1"]
+            "sprites": ["eyelidShape6_1", "eyelidShape1_1"],
+            "name": "Form 9, Variante 1"
         },
         "Lid_9_2": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape6_2", "eyelidShape1_2"]
+            "sprites": ["eyelidShape6_2", "eyelidShape1_2"],
+            "name": "Form 9, Variante 2"
         },
         "Lid_9_3": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape6_3", "eyelidShape1_3"]
+            "sprites": ["eyelidShape6_3", "eyelidShape1_3"],
+            "name": "Form 9, Variante 3"
         },
         "Lid_10_1": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape8_1", "eyelidShape8_1"]
+            "sprites": ["eyelidShape8_1", "eyelidShape8_1"],
+            "name": "Form 10, Variante 1"
         },
         "Lid_10_2": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape8_2", "eyelidShape8_2"]
+            "sprites": ["eyelidShape8_2", "eyelidShape8_2"],
+            "name": "Form 10, Variante 2"
         },
         "Lid_10_3": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape8_3", "eyelidShape8_3"]
+            "sprites": ["eyelidShape8_3", "eyelidShape8_3"],
+            "name": "Form 10, Variante 3"
         },
         "Lid_11_1": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape6_1", "eyelidShape8_1"]
+            "sprites": ["eyelidShape6_1", "eyelidShape8_1"],
+            "name": "Form 11, Variante 1"
         },
         "Lid_11_2": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape6_2", "eyelidShape8_2"]
+            "sprites": ["eyelidShape6_2", "eyelidShape8_2"],
+            "name": "Form 11, Variante 2"
         },
         "Lid_11_3": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape6_3", "eyelidShape8_3"]
+            "sprites": ["eyelidShape6_3", "eyelidShape8_3"],
+            "name": "Form 11, Variante 3"
         },
         "Lid_12_1": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape10_1", "eyelidShape10_1"]
+            "sprites": ["eyelidShape10_1", "eyelidShape10_1"],
+            "name": "Form 12, Variante 1"
         },
         "Lid_12_2": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape10_2", "eyelidShape10_2"]
+            "sprites": ["eyelidShape10_2", "eyelidShape10_2"],
+            "name": "Form 12, Variante 2"
         },
         "Lid_12_3": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape10_3", "eyelidShape10_3"]
+            "sprites": ["eyelidShape10_3", "eyelidShape10_3"],
+            "name": "Form 12, Variante 3"
         },
         "Lid_13_1": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape11_1", "eyelidShape11_1"]
+            "sprites": ["eyelidShape11_1", "eyelidShape11_1"],
+            "name": "Form 13, Variante 1"
         },
         "Lid_13_2": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape11_2", "eyelidShape11_2"]
+            "sprites": ["eyelidShape11_2", "eyelidShape11_2"],
+            "name": "Form 13, Variante 2"
         },
         "Lid_13_3": {
             "type": "EyeLids",
-            "sprites": ["eyelidShape11_3", "eyelidShape11_3"]
+            "sprites": ["eyelidShape11_3", "eyelidShape11_3"],
+            "name": "Form 13, Variante 3"
         },
-        "Iris_0": { "type": "EyeIris", "sprites": ["Iris", "Iris", null, null] },
-        "Iris_1": { "type": "EyeIris", "sprites": ["Iris", "Iris", null, null] },
-        "Iris_2": { "type": "EyeIris", "sprites": ["Iris", "Iris", null, null] },
-        "Iris_3": { "type": "EyeIris", "sprites": ["Iris", "Iris", null, null] },
-        "Iris_4": { "type": "EyeIris", "sprites": ["Iris", "Iris", null, null] },
-        "Iris_5": { "type": "EyeIris", "sprites": ["Iris", "Iris", null, null] },
-        "Iris_6": { "type": "EyeIris", "sprites": ["Iris", "Iris", null, null] },
-        "Iris_7": { "type": "EyeIris", "sprites": ["Iris", "Iris", null, null] },
-        "Iris_8": { "type": "EyeIris", "sprites": ["Iris", "Iris", null, null] },
-        "Iris_9": { "type": "EyeIris", "sprites": ["Iris", "Iris", null, null] },
+        "Iris_0": { "type": "EyeIris", "sprites": ["Iris", "Iris", null, null], "name": "Iris 0" },
+        "Iris_1": { "type": "EyeIris", "sprites": ["Iris", "Iris", null, null], "name": "Iris 1" },
+        "Iris_2": { "type": "EyeIris", "sprites": ["Iris", "Iris", null, null], "name": "Iris 2" },
+        "Iris_3": { "type": "EyeIris", "sprites": ["Iris", "Iris", null, null], "name": "Iris 3" },
+        "Iris_4": { "type": "EyeIris", "sprites": ["Iris", "Iris", null, null], "name": "Iris 4" },
+        "Iris_5": { "type": "EyeIris", "sprites": ["Iris", "Iris", null, null], "name": "Iris 5" },
+        "Iris_6": { "type": "EyeIris", "sprites": ["Iris", "Iris", null, null], "name": "Iris 6" },
+        "Iris_7": { "type": "EyeIris", "sprites": ["Iris", "Iris", null, null], "name": "Iris 7" },
+        "Iris_8": { "type": "EyeIris", "sprites": ["Iris", "Iris", null, null], "name": "Iris 8" },
+        "Iris_9": { "type": "EyeIris", "sprites": ["Iris", "Iris", null, null], "name": "Iris 9" },
         "Iris_10": {
             "type": "EyeIris",
-            "sprites": ["Iris", "Iris", null, null]
+            "sprites": ["Iris", "Iris", null, null],
+            "name": "Iris 10"
         },
         "Iris_11": {
             "type": "EyeIris",
-            "sprites": ["Iris", "Iris", null, null]
+            "sprites": ["Iris", "Iris", null, null],
+            "name": "Iris 11"
         },
         "Iris_12": {
             "type": "EyeIris",
-            "sprites": ["Iris", "Iris", null, null]
+            "sprites": ["Iris", "Iris", null, null],
+            "name": "Iris 12"
         },
         "Iris_13": {
             "type": "EyeIris",
-            "sprites": ["IrisSparkling", "IrisSparkling", null, null]
+            "sprites": ["IrisSparkling", "IrisSparkling", null, null],
+            "name": "Funkelnd"
         },
         "Iris_14": {
             "type": "EyeIris",
-            "sprites": ["Iris", "Iris", null, null]
+            "sprites": ["Iris", "Iris", null, null],
+            "name": "Iris 14"
         },
         "Iris_15": {
             "type": "EyeIris",
-            "sprites": [null, null, "Heart", "Heart"]
+            "sprites": [null, null, "Heart", "Heart"],
+            "name": "Herzen"
         },
         "Iris_16": {
             "type": "EyeIris",
-            "sprites": [null, null, "Dice_1", "Dice_2"]
+            "sprites": [null, null, "Dice_1", "Dice_2"],
+            "name": "W\u00fcrfel"
         },
         "eyes_iris_lucky2025_shamrock": {
             "type": "EyeIris",
-            "sprites": [null, null, "luckycharm_clover_iris", "luckycharm_clover_iris"]
+            "sprites": [null, null, "luckycharm_clover_iris", "luckycharm_clover_iris"],
+            "name": "Eyes Iris Lucky 2025 Shamrock"
         },
         "Brow_1_1": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape1_1", "eyebrowShape1_1"]
+            "sprites": ["eyebrowShape1_1", "eyebrowShape1_1"],
+            "name": "Form 1, Variante 1"
         },
         "Brow_1_2": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape1_2", "eyebrowShape1_2"]
+            "sprites": ["eyebrowShape1_2", "eyebrowShape1_2"],
+            "name": "Form 1, Variante 2"
         },
         "Brow_1_3": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape1_3", "eyebrowShape1_3"]
+            "sprites": ["eyebrowShape1_3", "eyebrowShape1_3"],
+            "name": "Form 1, Variante 3"
         },
         "Brow_2_1": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape2_1", "eyebrowShape2_1"]
+            "sprites": ["eyebrowShape2_1", "eyebrowShape2_1"],
+            "name": "Form 2, Variante 1"
         },
         "Brow_2_2": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape2_2", "eyebrowShape2_2"]
+            "sprites": ["eyebrowShape2_2", "eyebrowShape2_2"],
+            "name": "Form 2, Variante 2"
         },
         "Brow_2_3": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape2_3", "eyebrowShape2_3"]
+            "sprites": ["eyebrowShape2_3", "eyebrowShape2_3"],
+            "name": "Form 2, Variante 3"
         },
         "Brow_3_1": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape3_1", "eyebrowShape3_1"]
+            "sprites": ["eyebrowShape3_1", "eyebrowShape3_1"],
+            "name": "Form 3, Variante 1"
         },
         "Brow_3_2": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape3_2", "eyebrowShape3_2"]
+            "sprites": ["eyebrowShape3_2", "eyebrowShape3_2"],
+            "name": "Form 3, Variante 2"
         },
         "Brow_3_3": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape3_3", "eyebrowShape3_3"]
+            "sprites": ["eyebrowShape3_3", "eyebrowShape3_3"],
+            "name": "Form 3, Variante 3"
         },
         "Brow_4_1": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape4_1", "eyebrowShape4_1"]
+            "sprites": ["eyebrowShape4_1", "eyebrowShape4_1"],
+            "name": "Form 4, Variante 1"
         },
         "Brow_4_2": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape4_2", "eyebrowShape4_2"]
+            "sprites": ["eyebrowShape4_2", "eyebrowShape4_2"],
+            "name": "Form 4, Variante 2"
         },
         "Brow_4_3": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape4_3", "eyebrowShape4_3"]
+            "sprites": ["eyebrowShape4_3", "eyebrowShape4_3"],
+            "name": "Form 4, Variante 3"
         },
         "Brow_5_1": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape4_1", "eyebrowShape4_1"]
+            "sprites": ["eyebrowShape4_1", "eyebrowShape4_1"],
+            "name": "Form 5, Variante 1"
         },
         "Brow_5_2": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape4_2", "eyebrowShape4_2"]
+            "sprites": ["eyebrowShape4_2", "eyebrowShape4_2"],
+            "name": "Form 5, Variante 2"
         },
         "Brow_5_3": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape4_3", "eyebrowShape4_3"]
+            "sprites": ["eyebrowShape4_3", "eyebrowShape4_3"],
+            "name": "Form 5, Variante 3"
         },
         "Brow_6_1": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape2_1", "eyebrowShape2_1"]
+            "sprites": ["eyebrowShape2_1", "eyebrowShape2_1"],
+            "name": "Form 6, Variante 1"
         },
         "Brow_6_2": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape2_2", "eyebrowShape2_2"]
+            "sprites": ["eyebrowShape2_2", "eyebrowShape2_2"],
+            "name": "Form 6, Variante 2"
         },
         "Brow_6_3": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape2_3", "eyebrowShape2_3"]
+            "sprites": ["eyebrowShape2_3", "eyebrowShape2_3"],
+            "name": "Form 6, Variante 3"
         },
         "Brow_7_1": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape4_1", "eyebrowShape4_1"]
+            "sprites": ["eyebrowShape4_1", "eyebrowShape4_1"],
+            "name": "Form 7, Variante 1"
         },
         "Brow_7_2": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape4_2", "eyebrowShape4_2"]
+            "sprites": ["eyebrowShape4_2", "eyebrowShape4_2"],
+            "name": "Form 7, Variante 2"
         },
         "Brow_7_3": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape4_3", "eyebrowShape4_3"]
+            "sprites": ["eyebrowShape4_3", "eyebrowShape4_3"],
+            "name": "Form 7, Variante 3"
         },
         "Brow_8_1": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape3_1", "eyebrowShape3_1"]
+            "sprites": ["eyebrowShape3_1", "eyebrowShape3_1"],
+            "name": "Form 8, Variante 1"
         },
         "Brow_8_2": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape3_2", "eyebrowShape3_2"]
+            "sprites": ["eyebrowShape3_2", "eyebrowShape3_2"],
+            "name": "Form 8, Variante 2"
         },
         "Brow_8_3": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape3_3", "eyebrowShape3_3"]
+            "sprites": ["eyebrowShape3_3", "eyebrowShape3_3"],
+            "name": "Form 8, Variante 3"
         },
         "Brow_9_1": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape2_1", "eyebrowShape2_1"]
+            "sprites": ["eyebrowShape2_1", "eyebrowShape2_1"],
+            "name": "Form 9, Variante 1"
         },
         "Brow_9_2": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape2_2", "eyebrowShape2_2"]
+            "sprites": ["eyebrowShape2_2", "eyebrowShape2_2"],
+            "name": "Form 9, Variante 2"
         },
         "Brow_9_3": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape2_3", "eyebrowShape2_3"]
+            "sprites": ["eyebrowShape2_3", "eyebrowShape2_3"],
+            "name": "Form 9, Variante 3"
         },
         "Brow_10_1": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape4_1", "eyebrowShape4_1"]
+            "sprites": ["eyebrowShape4_1", "eyebrowShape4_1"],
+            "name": "Form 10, Variante 1"
         },
         "Brow_10_2": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape4_2", "eyebrowShape4_2"]
+            "sprites": ["eyebrowShape4_2", "eyebrowShape4_2"],
+            "name": "Form 10, Variante 2"
         },
         "Brow_10_3": {
             "type": "Eyebrows",
-            "sprites": ["eyebrowShape4_3", "eyebrowShape4_3"]
+            "sprites": ["eyebrowShape4_3", "eyebrowShape4_3"],
+            "name": "Form 10, Variante 3"
         },
-        "Brow_0": { "type": "Eyebrows", "sprites": [null, null] },
-        "Moustache_0": { "type": "Moustache", "sprites": [null] },
-        "Moustache_1": { "type": "Moustache", "sprites": ["moustache_1"] },
-        "Moustache_2": { "type": "Moustache", "sprites": ["moustache_2"] },
-        "Moustache_3": { "type": "Moustache", "sprites": ["moustache_3"] },
-        "Moustache_4": { "type": "Moustache", "sprites": ["moustache_4"] },
-        "Moustache_5": { "type": "Moustache", "sprites": ["moustache_5"] },
-        "Moustache_6": { "type": "Moustache", "sprites": ["moustache_6"] },
-        "Moustache_7": { "type": "Moustache", "sprites": ["moustache_7"] },
+        "Brow_0": { "type": "Eyebrows", "sprites": [null, null], "name": "Keine" },
+        "Moustache_0": { "type": "Moustache", "sprites": [null], "name": "Keine" },
+        "Moustache_1": { "type": "Moustache", "sprites": ["moustache_1"], "name": "Form 1" },
+        "Moustache_2": { "type": "Moustache", "sprites": ["moustache_2"], "name": "Form 2" },
+        "Moustache_3": { "type": "Moustache", "sprites": ["moustache_3"], "name": "Form 3" },
+        "Moustache_4": { "type": "Moustache", "sprites": ["moustache_4"], "name": "Form 4" },
+        "Moustache_5": { "type": "Moustache", "sprites": ["moustache_5"], "name": "Form 5" },
+        "Moustache_6": { "type": "Moustache", "sprites": ["moustache_6"], "name": "Form 6" },
+        "Moustache_7": { "type": "Moustache", "sprites": ["moustache_7"], "name": "Form 7" },
         "Mouth_0": {
             "type": "Mouth",
-            "sprites": ["avatar_null", "avatar_null", null, null, null]
+            "sprites": ["avatar_null", "avatar_null", null, null, null],
+            "name": "Keine"
         },
         "Mouth_1": {
             "type": "Mouth",
-            "sprites": ["mouthShape1", "lipsShape1", null, "upperTeethShape1", null]
+            "sprites": ["mouthShape1", "lipsShape1", null, "upperTeethShape1", null],
+            "name": "Form 1 (Z\u00e4hne)"
         },
         "Mouth_2": {
             "type": "Mouth",
-            "sprites": ["mouthShape1", "lipsShape1", "tongueOut_1", "upperTeethShape1", null]
+            "sprites": ["mouthShape1", "lipsShape1", "tongueOut_1", "upperTeethShape1", null],
+            "name": "Form 2 (Zunge, Z\u00e4hne)"
         },
         "Mouth_3": {
             "type": "Mouth",
-            "sprites": ["mouthShape1", "lipsShape1", null, "lowerTeethShape1", "upperTeethShape1"]
+            "sprites": ["mouthShape1", "lipsShape1", null, "lowerTeethShape1", "upperTeethShape1"],
+            "name": "Form 3 (Z\u00e4hne)"
         },
         "Mouth_4": {
             "type": "Mouth",
-            "sprites": ["avatar_null", "lipsShape4", null, null, "avatar_null"]
+            "sprites": ["avatar_null", "lipsShape4", null, null, "avatar_null"],
+            "name": "Form 4 (geschlossen)"
         },
         "Mouth_5": {
             "type": "Mouth",
-            "sprites": ["avatar_null", "lipsShape4", "tongueOut_2", null, "avatar_null"]
+            "sprites": ["avatar_null", "lipsShape4", "tongueOut_2", null, "avatar_null"],
+            "name": "Form 5 (Zunge, geschlossen)"
         },
         "Mouth_6": {
             "type": "Mouth",
-            "sprites": ["mouthShape2", "lipsShape2", null, null, "upperTeethShape1"]
+            "sprites": ["mouthShape2", "lipsShape2", null, null, "upperTeethShape1"],
+            "name": "Form 6 (Z\u00e4hne)"
         },
         "Mouth_7": {
             "type": "Mouth",
-            "sprites": ["mouthShape3", "lipsShape3", null, null, "avatar_null"]
+            "sprites": ["mouthShape3", "lipsShape3", null, null, "avatar_null"],
+            "name": "Form 7"
         },
         "Mouth_8": {
             "type": "Mouth",
-            "sprites": ["mouthShape5", "lipsShape5", null, null, "upperTeethShape1"]
+            "sprites": ["mouthShape5", "lipsShape5", null, null, "upperTeethShape1"],
+            "name": "Form 8 (Z\u00e4hne)"
         },
         "Mouth_9": {
             "type": "Mouth",
-            "sprites": ["avatar_null", "lipsShape6", null, null, "avatar_null"]
+            "sprites": ["avatar_null", "lipsShape6", null, null, "avatar_null"],
+            "name": "Form 9 (geschlossen)"
         },
         "Mouth_10": {
             "type": "Mouth",
-            "sprites": ["mouthShape7", "lipsShape7", null, null, "upperTeethShape1"]
+            "sprites": ["mouthShape7", "lipsShape7", null, null, "upperTeethShape1"],
+            "name": "Form 10 (Z\u00e4hne)"
         },
         "Mouth_11": {
             "type": "Mouth",
-            "sprites": ["avatar_null", "lipsShape8", null, null, "avatar_null"]
+            "sprites": ["avatar_null", "lipsShape8", null, null, "avatar_null"],
+            "name": "Form 11 (geschlossen)"
         },
         "Mouth_12": {
             "type": "Mouth",
-            "sprites": ["avatar_null", "lipsShape9", null, null, "avatar_null"]
+            "sprites": ["avatar_null", "lipsShape9", null, null, "avatar_null"],
+            "name": "Form 12 (geschlossen)"
         },
         "Mouth_13": {
             "type": "Mouth",
-            "sprites": ["mouthShape10", "lipsShape10", null, null, "upperTeethShape1"]
+            "sprites": ["mouthShape10", "lipsShape10", null, null, "upperTeethShape1"],
+            "name": "Form 13 (Z\u00e4hne)"
         },
         "Mouth_14": {
             "type": "Mouth",
-            "sprites": ["mouthShape7", "lipsShape11", null, null, "upperTeethShape1"]
+            "sprites": ["mouthShape7", "lipsShape11", null, null, "upperTeethShape1"],
+            "name": "Form 14 (Z\u00e4hne)"
         },
         "Mouth_15": {
             "type": "Mouth",
-            "sprites": ["mouthShape12", "lipsShape12", null, "lowerTeethShape1", "upperTeethShape1"]
+            "sprites": [
+                "mouthShape12",
+                "lipsShape12",
+                null,
+                "lowerTeethShape1",
+                "upperTeethShape1"
+            ],
+            "name": "Form 15 (Z\u00e4hne)"
         },
         "Mouth_16": {
             "type": "Mouth",
-            "sprites": ["mouthShape12", "lipsShape12", null, null, "upperTeethShape1"]
+            "sprites": ["mouthShape12", "lipsShape12", null, null, "upperTeethShape1"],
+            "name": "Form 16 (Z\u00e4hne)"
         },
         "Mouth_17": {
             "type": "Mouth",
-            "sprites": ["mouthShape13", "lipsShape13", null, null, "upperTeethShape1"]
+            "sprites": ["mouthShape13", "lipsShape13", null, null, "upperTeethShape1"],
+            "name": "Form 17 (Z\u00e4hne)"
         },
         "Mouth_18": {
             "type": "Mouth",
-            "sprites": ["mouthShape16", "lipsShape16", null, "lowerTeethShape1", "upperTeethShape1"]
+            "sprites": [
+                "mouthShape16",
+                "lipsShape16",
+                null,
+                "lowerTeethShape1",
+                "upperTeethShape1"
+            ],
+            "name": "Form 18 (Z\u00e4hne)"
         },
         "Mouth_19": {
             "type": "Mouth",
-            "sprites": ["mouthShape16", "lipsShape16", "tongueOut_1", null, "avatar_null"]
+            "sprites": ["mouthShape16", "lipsShape16", "tongueOut_1", null, "avatar_null"],
+            "name": "Form 19 (Zunge)"
         },
         "Mouth_20": {
             "type": "Mouth",
-            "sprites": ["mouthShape15", "lipsShape15", null, "lowerTeethShape1", "upperTeethShape1"]
+            "sprites": [
+                "mouthShape15",
+                "lipsShape15",
+                null,
+                "lowerTeethShape1",
+                "upperTeethShape1"
+            ],
+            "name": "Form 20 (Z\u00e4hne)"
         },
         "Mouth_21": {
             "type": "Mouth",
-            "sprites": ["avatar_null", "lipsShape17", null, null, "upperTeethShape1"]
+            "sprites": ["avatar_null", "lipsShape17", null, null, "upperTeethShape1"],
+            "name": "Form 21 (Z\u00e4hne, geschlossen)"
         },
         "Mouth_22": {
             "type": "Mouth",
-            "sprites": ["mouthShape17", "lipsShape1", null, "lowerTeethShape2", "upperTeethShape2"]
+            "sprites": ["mouthShape17", "lipsShape1", null, "lowerTeethShape2", "upperTeethShape2"],
+            "name": "Form 22 (Z\u00e4hne)"
         },
         "Mouth_23": {
             "type": "Mouth",
-            "sprites": ["avatar_null", "lipsShape18", "upperTeethShape3", null, "avatar_null"]
+            "sprites": ["avatar_null", "lipsShape18", "upperTeethShape3", null, "avatar_null"],
+            "name": "Form 23 (Z\u00e4hne, geschlossen)"
         },
         "Mouth_24": {
             "type": "Mouth",
-            "sprites": ["mouthShape14", "lipsShape14", null, "avatar_null", "avatar_null"]
+            "sprites": ["mouthShape14", "lipsShape14", null, "avatar_null", "avatar_null"],
+            "name": "Form 24"
         },
-        "Accessories_0": { "type": "Accessories", "sprites": [null, null, null] },
+        "Accessories_0": { "type": "Accessories", "sprites": [null, null, null], "name": "Keine" },
         "Accessories_summer_accessories_drink": {
             "type": "Accessories",
-            "sprites": [null, null, "summer_accessories_drink"]
+            "sprites": [null, null, "summer_accessories_drink"],
+            "name": "Summer Accessories Drink"
         },
         "Accessories_quinder_accessories_hands": {
             "type": "Accessories",
-            "sprites": [null, null, "quinder_accessories_hands"]
+            "sprites": [null, null, "quinder_accessories_hands"],
+            "name": "Quinder Accessories Hands"
         },
         "Accessories_Spring_Bunny_Nose": {
             "type": "Accessories",
-            "sprites": [null, null, "spring_accessories_bunny_nose"]
+            "sprites": [null, null, "spring_accessories_bunny_nose"],
+            "name": "Spring Bunny Nose"
         },
         "Accessories_1": {
             "type": "Accessories",
-            "sprites": [null, "doctorMask", null]
+            "sprites": [null, "doctorMask", null],
+            "name": "Arztmaske"
         },
         "Accessories_2": {
             "type": "Accessories",
-            "sprites": ["tattoo_1", null, null]
+            "sprites": ["tattoo_1", null, null],
+            "name": "Tattoo"
         },
         "Accessories_3": {
             "type": "Accessories",
-            "sprites": [null, null, "gasMask"]
+            "sprites": [null, null, "gasMask"],
+            "name": "Gasmaske"
         },
         "Accessories_4": {
             "type": "Accessories",
-            "sprites": [null, null, "swimmingGlasses"]
+            "sprites": [null, null, "swimmingGlasses"],
+            "name": "Schwimmbrille"
         },
         "accessories_questionstreak_moustache_flames": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_questionstreak_moustache_flames"]
+            "sprites": [null, null, "accessories_questionstreak_moustache_flames"],
+            "name": "Questionstreak Moustache Flames"
         },
         "Accessories_p4p_redpanda": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_p4p_redpanda"]
+            "sprites": [null, null, "accessories_p4p_redpanda"],
+            "name": "P4p Redpanda"
         },
         "Accessories_p4p_snowleopard": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_p4p_snowleopard"]
+            "sprites": [null, null, "accessories_p4p_snowleopard"],
+            "name": "P4p Snowleopard"
         },
         "Accessories_summer2024_drink_orange": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_summer2024_drink_orange"]
+            "sprites": [null, null, "accessories_summer2024_drink_orange"],
+            "name": "Summer 2024 Drink Orange"
         },
         "Accessories_mixed2024_musicalnotes": {
             "type": "Accessories",
@@ -905,759 +1054,940 @@
                         -59.8654
                     ]
                 ]
-            }
+            },
+            "name": "Mixed 2024 Musicalnotes"
         },
         "Accessories_accessories_prideflag": {
             "type": "Accessories",
-            "sprites": [null, null, "pride_accessories_progressprideflag"]
+            "sprites": [null, null, "pride_accessories_progressprideflag"],
+            "name": "Prideflag"
         },
         "Accessories_offer_catpaws": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_offer_catpaws"]
+            "sprites": [null, null, "accessories_offer_catpaws"],
+            "name": "Offer Catpaws"
         },
         "Accessories_gemstone_tnt": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_gemstone_TNT"]
+            "sprites": [null, null, "accessories_gemstone_TNT"],
+            "name": "Gemstone Tnt"
         },
         "Accessories_gemstone_gem": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_gemstone_gem"]
+            "sprites": [null, null, "accessories_gemstone_gem"],
+            "name": "Gemstone Gem"
         },
         "Accessories_autumn_muertos": {
             "type": "Accessories",
-            "sprites": [null, "accessories_autumn_muertosmask", null]
+            "sprites": [null, "accessories_autumn_muertosmask", null],
+            "name": "Autumn Muertos"
         },
         "Accessories_ftue_pacifier": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_ftue_pacifier"]
+            "sprites": [null, null, "accessories_ftue_pacifier"],
+            "name": "Ftue Pacifier"
         },
         "Accessories_winter_rudolfnose": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_winter_rudolfnose"]
+            "sprites": [null, null, "accessories_winter_rudolfnose"],
+            "name": "Winter Rudolfnose"
         },
         "Accessories_snow_mittens": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_snow_mittens"]
+            "sprites": [null, null, "accessories_snow_mittens"],
+            "name": "Snow Mittens"
         },
         "Accessories_snow_scarf": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_snow_scarf"]
+            "sprites": [null, null, "accessories_snow_scarf"],
+            "name": "Snow Scarf"
         },
         "Accessories_offer_mittens": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_offer_winter_mittens"]
+            "sprites": [null, null, "accessories_offer_winter_mittens"],
+            "name": "Offer Mittens"
         },
         "Accessories_valentine_heart_cheeks": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_valentine_heart_cheeks"]
+            "sprites": [null, null, "accessories_valentine_heart_cheeks"],
+            "name": "Valentine Heart Cheeks"
         },
         "Accessories_valentine_heart_lollipop": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_valentine_heart_lollipop"]
+            "sprites": [null, null, "accessories_valentine_heart_lollipop"],
+            "name": "Valentine Heart Lollipop"
         },
         "Accessories_spring2025_windmill": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_spring2025_windmill"]
+            "sprites": [null, null, "accessories_spring2025_windmill"],
+            "name": "Spring 2025 Windmill"
         },
         "Accessories_lucky2025_quoin": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_lucky2025_quoin"]
+            "sprites": [null, null, "accessories_lucky2025_quoin"],
+            "name": "Lucky 2025 Quoin"
         },
         "Accessories_offer_bunny": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_offer_bunny"]
+            "sprites": [null, null, "accessories_offer_bunny"],
+            "name": "Offer Bunny"
         },
         "Accessories_offer_frog": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_offer_frog"]
+            "sprites": [null, null, "accessories_offer_frog"],
+            "name": "Offer Frog"
         },
         "Accessories_gemstone2025_diamond": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_gemstone2025_diamond"]
+            "sprites": [null, null, "accessories_gemstone2025_diamond"],
+            "name": "Gemstone 2025 Diamond"
         },
         "Accessories_koala": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_koala"]
+            "sprites": [null, null, "accessories_koala"],
+            "name": "Koala"
         },
         "Accessories_skater_board": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_skater_board"]
+            "sprites": [null, null, "accessories_skater_board"],
+            "name": "Skater Board"
         },
         "Accessories_ninja": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_ninja"]
+            "sprites": [null, null, "accessories_ninja"],
+            "name": "Ninja"
         },
         "Accessories_robot": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_robot"]
+            "sprites": [null, null, "accessories_robot"],
+            "name": "Robot"
         },
         "Accessories_alien": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_alien"]
+            "sprites": [null, null, "accessories_alien"],
+            "name": "Alien"
         },
         "Accessories_snow2025_shovel": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_snow2025_shovel"]
+            "sprites": [null, null, "accessories_snow2025_shovel"],
+            "name": "Snow 2025 Shovel"
         },
         "Accessories_scout": {
             "type": "Accessories",
-            "sprites": [null, null, "accesories_scout"]
+            "sprites": [null, null, "accesories_scout"],
+            "name": "Scout"
         },
         "Accessories_winter2025_candy_cane": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_winter2025_candy_cane"]
+            "sprites": [null, null, "accessories_winter2025_candy_cane"],
+            "name": "Winter 2025 Candy Cane"
         },
         "Accessories_tomato": {
             "type": "Accessories",
-            "sprites": [null, null, "accesories_tomato"]
+            "sprites": [null, null, "accesories_tomato"],
+            "name": "Tomato"
         },
         "Accessories_sugarrush2026_chocobar": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_sugarrush2026_chocobar"]
+            "sprites": [null, null, "accessories_sugarrush2026_chocobar"],
+            "name": "Sugarrush 2026 Chocobar"
         },
         "Accessories_artist": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_artist"]
+            "sprites": [null, null, "accessories_artist"],
+            "name": "Artist"
         },
         "Accessories_viking": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_viking"]
+            "sprites": [null, null, "accessories_viking"],
+            "name": "Viking"
         },
         "accessories_spring2026_bee": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_spring2026_bee"]
+            "sprites": [null, null, "accessories_spring2026_bee"],
+            "name": "Spring 2026 Bee"
         },
         "Accessories_duck": {
             "type": "Accessories",
-            "sprites": [null, null, "accesories_duck"]
+            "sprites": [null, null, "accesories_duck"],
+            "name": "Duck"
         },
         "Accessories_easter_egg": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_easter_egg"]
+            "sprites": [null, null, "accessories_easter_egg"],
+            "name": "Easter Egg"
         },
         "accessories_summer2026_beachball": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_summer2026_beachball"]
+            "sprites": [null, null, "accessories_summer2026_beachball"],
+            "name": "Summer 2026 Beachball"
         },
         "Accessories_gemstone2026_peak": {
             "type": "Accessories",
-            "sprites": [null, null, "Accessories_gemstone2026_peak"]
+            "sprites": [null, null, "Accessories_gemstone2026_peak"],
+            "name": "Gemstone 2026 Peak"
         },
         "accessories_autumn2026_ghost": {
             "type": "Accessories",
-            "sprites": [null, null, "Accessories_autumn2026_ghost"]
+            "sprites": [null, null, "Accessories_autumn2026_ghost"],
+            "name": "Autumn 2026 Ghost"
         },
         "Accessories_cat_paws": {
             "type": "Accessories",
-            "sprites": [null, null, "accessories_cat_set"]
+            "sprites": [null, null, "accessories_cat_set"],
+            "name": "Cat Paws"
         },
         "Accessories_dog_collar": {
             "type": "Accessories",
-            "sprites": [null, "accessories_dog_collar", null]
+            "sprites": [null, "accessories_dog_collar", null],
+            "name": "Dog Collar"
         },
         "Accessories_football_facepaint": {
             "type": "Accessories",
-            "sprites": ["accessories_football_facepaint", null, null]
+            "sprites": ["accessories_football_facepaint", null, null],
+            "name": "Football Facepaint"
         },
-        "Beard_0": { "type": "Beard", "sprites": [null] },
-        "Beard_1": { "type": "Beard", "sprites": ["beard_1"] },
-        "Beard_2": { "type": "Beard", "sprites": ["beard_2"] },
-        "Beard_3": { "type": "Beard", "sprites": ["beard_3"] },
-        "Beard_4": { "type": "Beard", "sprites": ["beard_4"] },
-        "Beard_5": { "type": "Beard", "sprites": ["beard_5"] },
-        "Beard_6": { "type": "Beard", "sprites": ["beard_6"] },
-        "Beard_7": { "type": "Beard", "sprites": ["beard_7"] },
-        "Beard_8": { "type": "Beard", "sprites": ["beard_8"] },
-        "Eyewear_0": { "type": "Eyewear", "sprites": [null] },
-        "Eyewear_1": { "type": "Eyewear", "sprites": ["Eyewear_1"] },
-        "Eyewear_2": { "type": "Eyewear", "sprites": ["Eyewear_2"] },
-        "Eyewear_3": { "type": "Eyewear", "sprites": ["Eyewear_3"] },
-        "Eyewear_4": { "type": "Eyewear", "sprites": ["Eyewear_4"] },
-        "Eyewear_5": { "type": "Eyewear", "sprites": ["Eyewear_5"] },
-        "Eyewear_6": { "type": "Eyewear", "sprites": ["Eyewear_6"] },
-        "Eyewear_7": { "type": "Eyewear", "sprites": ["Eyewear_7"] },
-        "Eyewear_8": { "type": "Eyewear", "sprites": ["Eyewear_8"] },
-        "Eyewear_9": { "type": "Eyewear", "sprites": ["pirate"] },
+        "Beard_0": { "type": "Beard", "sprites": [null], "name": "Keine" },
+        "Beard_1": { "type": "Beard", "sprites": ["beard_1"], "name": "Form 1" },
+        "Beard_2": { "type": "Beard", "sprites": ["beard_2"], "name": "Form 2" },
+        "Beard_3": { "type": "Beard", "sprites": ["beard_3"], "name": "Form 3" },
+        "Beard_4": { "type": "Beard", "sprites": ["beard_4"], "name": "Form 4" },
+        "Beard_5": { "type": "Beard", "sprites": ["beard_5"], "name": "Form 5" },
+        "Beard_6": { "type": "Beard", "sprites": ["beard_6"], "name": "Form 6" },
+        "Beard_7": { "type": "Beard", "sprites": ["beard_7"], "name": "Form 7" },
+        "Beard_8": { "type": "Beard", "sprites": ["beard_8"], "name": "Form 8" },
+        "Eyewear_0": { "type": "Eyewear", "sprites": [null], "name": "Keine" },
+        "Eyewear_1": { "type": "Eyewear", "sprites": ["Eyewear_1"], "name": "Form 1" },
+        "Eyewear_2": { "type": "Eyewear", "sprites": ["Eyewear_2"], "name": "Form 2" },
+        "Eyewear_3": { "type": "Eyewear", "sprites": ["Eyewear_3"], "name": "Form 3" },
+        "Eyewear_4": { "type": "Eyewear", "sprites": ["Eyewear_4"], "name": "Form 4" },
+        "Eyewear_5": { "type": "Eyewear", "sprites": ["Eyewear_5"], "name": "Form 5" },
+        "Eyewear_6": { "type": "Eyewear", "sprites": ["Eyewear_6"], "name": "Form 6" },
+        "Eyewear_7": { "type": "Eyewear", "sprites": ["Eyewear_7"], "name": "Form 7" },
+        "Eyewear_8": { "type": "Eyewear", "sprites": ["Eyewear_8"], "name": "Form 8" },
+        "Eyewear_9": { "type": "Eyewear", "sprites": ["pirate"], "name": "Augenklappe" },
         "Eyewear_Fire_Sunglasses_1": {
             "type": "Eyewear",
-            "sprites": ["fire_sunglasses_1"]
+            "sprites": ["fire_sunglasses_1"],
+            "name": "Fire Sunglasses 1"
         },
         "Eyewear_summer_eyewear_pineapple": {
             "type": "Eyewear",
-            "sprites": ["summer_eyewear_pineapple"]
+            "sprites": ["summer_eyewear_pineapple"],
+            "name": "Summer Eyewear Pineapple"
         },
         "Eyewear_Winter_SkiGoggles_1": {
             "type": "Eyewear",
-            "sprites": ["Winter_SkiGoggles_1"]
+            "sprites": ["Winter_SkiGoggles_1"],
+            "name": "Winter Ski Goggles 1"
         },
         "Eyewear_Valentine_Glasses_Gold": {
             "type": "Eyewear",
-            "sprites": ["valentine_glasses_gold"]
+            "sprites": ["valentine_glasses_gold"],
+            "name": "Valentine Glasses Gold"
         },
         "Eyewear_Valentine_Glasses_Pink": {
             "type": "Eyewear",
-            "sprites": ["valentine_glasses_pink"]
+            "sprites": ["valentine_glasses_pink"],
+            "name": "Valentine Glasses Pink"
         },
         "Eyewear_Valentine_Glasses_White": {
             "type": "Eyewear",
-            "sprites": ["valentine_glasses_white"]
+            "sprites": ["valentine_glasses_white"],
+            "name": "Valentine Glasses White"
         },
         "Eyewear_quinder_arrow_goggles": {
             "type": "Eyewear",
-            "sprites": ["quinder_arrow_goggles"]
+            "sprites": ["quinder_arrow_goggles"],
+            "name": "Quinder Arrow Goggles"
         },
         "Eyewear_QuestionStreak_Flames": {
             "type": "Eyewear",
-            "sprites": ["eyewear_questionstreak_flames"]
+            "sprites": ["eyewear_questionstreak_flames"],
+            "name": "Question Streak Flames"
         },
         "eyewear_quinder_goggles": {
             "type": "Eyewear",
-            "sprites": ["eyewear_quinder_goggles"]
+            "sprites": ["eyewear_quinder_goggles"],
+            "name": "Quinder Goggles"
         },
         "Eyewear_Valentine_Choco_Glasses": {
             "type": "Eyewear",
-            "sprites": ["eyewear_valentine_choco_glasses"]
+            "sprites": ["eyewear_valentine_choco_glasses"],
+            "name": "Valentine Choco Glasses"
         },
         "Eyewear_mixed2025_glowstick": {
             "type": "Eyewear",
-            "sprites": ["eyewear_mixed2025_glowstick"]
+            "sprites": ["eyewear_mixed2025_glowstick"],
+            "name": "Mixed 2025 Glowstick"
         },
-        "Eyewear_koala": { "type": "Eyewear", "sprites": ["eyewear_koala"] },
+        "Eyewear_koala": { "type": "Eyewear", "sprites": ["eyewear_koala"], "name": "Koala" },
         "Eyewear_skater_glasses": {
             "type": "Eyewear",
-            "sprites": ["eyewear_skater_glasses"]
+            "sprites": ["eyewear_skater_glasses"],
+            "name": "Skater Glasses"
         },
-        "Eyewear_ninja": { "type": "Eyewear", "sprites": ["eyewear_ninja"] },
-        "Eyewear_robot": { "type": "Eyewear", "sprites": ["eyewear_robot"] },
-        "Eyewear_alien": { "type": "Eyewear", "sprites": ["eyewear_alien"] },
-        "Eyewear_scout": { "type": "Eyewear", "sprites": ["eyewear_scout"] },
-        "Eyewear_tomato": { "type": "Eyewear", "sprites": ["eyegear_tomato"] },
-        "Eyewear_artist": { "type": "Eyewear", "sprites": ["eyewear_artist"] },
-        "Eyewear_duck": { "type": "Eyewear", "sprites": ["eyegear_duck"] },
+        "Eyewear_ninja": { "type": "Eyewear", "sprites": ["eyewear_ninja"], "name": "Ninja" },
+        "Eyewear_robot": { "type": "Eyewear", "sprites": ["eyewear_robot"], "name": "Robot" },
+        "Eyewear_alien": { "type": "Eyewear", "sprites": ["eyewear_alien"], "name": "Alien" },
+        "Eyewear_scout": { "type": "Eyewear", "sprites": ["eyewear_scout"], "name": "Scout" },
+        "Eyewear_tomato": { "type": "Eyewear", "sprites": ["eyegear_tomato"], "name": "Tomato" },
+        "Eyewear_artist": { "type": "Eyewear", "sprites": ["eyewear_artist"], "name": "Artist" },
+        "Eyewear_duck": { "type": "Eyewear", "sprites": ["eyegear_duck"], "name": "Duck" },
         "Eyewear_easter_bunny": {
             "type": "Eyewear",
-            "sprites": ["eyewear_easter_bunny"]
+            "sprites": ["eyewear_easter_bunny"],
+            "name": "Easter Bunny"
         },
         "Eyewear_lucky2026_charm": {
             "type": "Eyewear",
-            "sprites": ["eyewear_lucky2026_charm"]
+            "sprites": ["eyewear_lucky2026_charm"],
+            "name": "Lucky 2026 Charm"
         },
         "eyewear_gemstone2026": {
             "type": "Eyewear",
-            "sprites": ["eyewear_gemstone2026"]
+            "sprites": ["eyewear_gemstone2026"],
+            "name": "Gemstone 2026"
         },
         "Eyewear_mixed2026_cyber": {
             "type": "Eyewear",
-            "sprites": ["eyewear_mixed2026_cyber"]
+            "sprites": ["eyewear_mixed2026_cyber"],
+            "name": "Mixed 2026 Cyber"
         },
         "Eyewear_dog_snout": {
             "type": "Eyewear",
-            "sprites": ["eyewear_dog_snout"]
+            "sprites": ["eyewear_dog_snout"],
+            "name": "Dog Snout"
         },
         "Eyewear_cat_snout": {
             "type": "Eyewear",
-            "sprites": ["eyewear_cat_set"]
+            "sprites": ["eyewear_cat_set"],
+            "name": "Cat Snout"
         },
         "eyewear_winter2026_mistletoe": {
             "type": "Eyewear",
-            "sprites": ["eyewear_winter2026_mistletoe"]
+            "sprites": ["eyewear_winter2026_mistletoe"],
+            "name": "Winter 2026 Mistletoe"
         },
-        "Headgear_0": { "type": "Headgear", "sprites": [null, null] },
+        "Headgear_0": { "type": "Headgear", "sprites": [null, null], "name": "Keine" },
         "Headgear_AutumnHat_1": {
             "type": "Headgear",
-            "sprites": [null, "Autumn_Hat_1"]
+            "sprites": [null, "Autumn_Hat_1"],
+            "name": "Autumn Hat 1"
         },
         "Headgear_AutumnHat_2": {
             "type": "Headgear",
-            "sprites": [null, "Autumn_Hat_2"]
+            "sprites": [null, "Autumn_Hat_2"],
+            "name": "Autumn Hat 2"
         },
         "Headgear_AutumnHat_3": {
             "type": "Headgear",
-            "sprites": [null, "Autumn_Hat_3"]
+            "sprites": [null, "Autumn_Hat_3"],
+            "name": "Autumn Hat 3"
         },
-        "Headgear_CapQ": { "type": "Headgear", "sprites": [null, "capQ"] },
+        "Headgear_CapQ": { "type": "Headgear", "sprites": [null, "capQ"], "name": "Cap Q" },
         "Headgear_Christmas_Crown1": {
             "type": "Headgear",
-            "sprites": [null, "Christmas_Crown1"]
+            "sprites": [null, "Christmas_Crown1"],
+            "name": "Christmas Crown 1"
         },
         "Headgear_Christmas_Crown2": {
             "type": "Headgear",
-            "sprites": [null, "Christmas_Crown2"]
+            "sprites": [null, "Christmas_Crown2"],
+            "name": "Christmas Crown 2"
         },
         "Headgear_Christmas_Crown3": {
             "type": "Headgear",
-            "sprites": [null, "Christmas_Crown3"]
+            "sprites": [null, "Christmas_Crown3"],
+            "name": "Christmas Crown 3"
         },
         "Headgear_Christmas_ElfHat": {
             "type": "Headgear",
-            "sprites": [null, "Christmas_ElfHat"]
+            "sprites": [null, "Christmas_ElfHat"],
+            "name": "Christmas Elf Hat"
         },
         "Headgear_Christmas_Lights": {
             "type": "Headgear",
-            "sprites": [null, "Christmas_Lights"]
+            "sprites": [null, "Christmas_Lights"],
+            "name": "Christmas Lights"
         },
         "Headgear_Christmas_Mistletoe": {
             "type": "Headgear",
-            "sprites": [null, "Christmas_Mistletoe"]
+            "sprites": [null, "Christmas_Mistletoe"],
+            "name": "Christmas Mistletoe"
         },
         "Headgear_Christmas_NightCap": {
             "type": "Headgear",
-            "sprites": [null, "Christmas_NightCap"]
+            "sprites": [null, "Christmas_NightCap"],
+            "name": "Christmas Night Cap"
         },
         "Headgear_Christmas_Reindeer": {
             "type": "Headgear",
-            "sprites": [null, "Christmas_Reindeer"]
+            "sprites": [null, "Christmas_Reindeer"],
+            "name": "Christmas Reindeer"
         },
         "Headgear_Christmas_Ribbon": {
             "type": "Headgear",
-            "sprites": [null, "Christmas_Ribbon"]
+            "sprites": [null, "Christmas_Ribbon"],
+            "name": "Christmas Ribbon"
         },
         "Headgear_Christmas_SantaHat": {
             "type": "Headgear",
-            "sprites": [null, "Christmas_SantaHat"]
+            "sprites": [null, "Christmas_SantaHat"],
+            "name": "Christmas Santa Hat"
         },
-        "Headgear_Crown": { "type": "Headgear", "sprites": [null, "crown"] },
+        "Headgear_Crown": { "type": "Headgear", "sprites": [null, "crown"], "name": "Crown" },
         "Headgear_quinder_cap": {
             "type": "Headgear",
-            "sprites": [null, "quinder_cap"]
+            "sprites": [null, "quinder_cap"],
+            "name": "Quinder Cap"
         },
         "Headgear_FireCap": {
             "type": "Headgear",
-            "sprites": [null, "Fire_Cap"]
+            "sprites": [null, "Fire_Cap"],
+            "name": "Fire Cap"
         },
         "Headgear_FireHat_1": {
             "type": "Headgear",
-            "sprites": [null, "fire_hat_1"]
+            "sprites": [null, "fire_hat_1"],
+            "name": "Fire Hat 1"
         },
         "Headgear_Headphones_1": {
             "type": "Headgear",
-            "sprites": [null, "headphones_1"]
+            "sprites": [null, "headphones_1"],
+            "name": "Headphones 1"
         },
         "Headgear_Party_1": {
             "type": "Headgear",
-            "sprites": [null, "Party_Hat_1"]
+            "sprites": [null, "Party_Hat_1"],
+            "name": "Party 1"
         },
         "Headgear_Party_2": {
             "type": "Headgear",
-            "sprites": [null, "Party_Hat_2"]
+            "sprites": [null, "Party_Hat_2"],
+            "name": "Party 2"
         },
         "Headgear_Party_3": {
             "type": "Headgear",
-            "sprites": [null, "Party_Hat_3"]
+            "sprites": [null, "Party_Hat_3"],
+            "name": "Party 3"
         },
         "Headgear_SoldierHelmet": {
             "type": "Headgear",
-            "sprites": [null, "soldierHelmet"]
+            "sprites": [null, "soldierHelmet"],
+            "name": "Soldier Helmet"
         },
         "Headgear_summer_headgear_flamingo": {
             "type": "Headgear",
-            "sprites": [null, "summer_headgear_flamingo"]
+            "sprites": [null, "summer_headgear_flamingo"],
+            "name": "Summer Headgear Flamingo"
         },
         "Headgear_summer_headgear_hat": {
             "type": "Headgear",
-            "sprites": [null, "summer_headgear_hat"]
+            "sprites": [null, "summer_headgear_hat"],
+            "name": "Summer Headgear Hat"
         },
         "Headgear_summer_headgear_starfish": {
             "type": "Headgear",
-            "sprites": [null, "summer_headgear_starfish"]
+            "sprites": [null, "summer_headgear_starfish"],
+            "name": "Summer Headgear Starfish"
         },
         "Headgear_Spring_Bunny_Ears": {
             "type": "Headgear",
-            "sprites": [null, "spring_headgear_bunny_ears"]
+            "sprites": [null, "spring_headgear_bunny_ears"],
+            "name": "Spring Bunny Ears"
         },
         "Headgear_Spring_Chick": {
             "type": "Headgear",
-            "sprites": [null, "spring_headgear_chick"]
+            "sprites": [null, "spring_headgear_chick"],
+            "name": "Spring Chick"
         },
         "Headgear_Spring_Egg_Shell": {
             "type": "Headgear",
-            "sprites": [null, "spring_accessories_egg_shell"]
+            "sprites": [null, "spring_accessories_egg_shell"],
+            "name": "Spring Egg Shell"
         },
         "Headgear_Spring_Tiara_Flowers": {
             "type": "Headgear",
-            "sprites": [null, "spring_headgear_tiara_flowers"]
+            "sprites": [null, "spring_headgear_tiara_flowers"],
+            "name": "Spring Tiara Flowers"
         },
         "Headgear_Valentine_CapHeart": {
             "type": "Headgear",
-            "sprites": [null, "valentine_cap_heart"]
+            "sprites": [null, "valentine_cap_heart"],
+            "name": "Valentine Cap Heart"
         },
         "Headgear_Valentine_Red": {
             "type": "Headgear",
-            "sprites": [null, "valentine_headgear_red"]
+            "sprites": [null, "valentine_headgear_red"],
+            "name": "Valentine Red"
         },
         "Headgear_Winter_BasicHat_1": {
             "type": "Headgear",
-            "sprites": [null, "Winter_BasicHat_1"]
+            "sprites": [null, "Winter_BasicHat_1"],
+            "name": "Winter Basic Hat 1"
         },
         "Headgear_Winter_EarFlapsHat_1": {
             "type": "Headgear",
-            "sprites": [null, "Winter_EarFlapsHat_1"]
+            "sprites": [null, "Winter_EarFlapsHat_1"],
+            "name": "Winter Ear Flaps Hat 1"
         },
         "Headgear_Winter_MooseHat_1": {
             "type": "Headgear",
-            "sprites": [null, "Winter_MooseHat_1"]
+            "sprites": [null, "Winter_MooseHat_1"],
+            "name": "Winter Moose Hat 1"
         },
         "Headgear_fire_cap_2": {
             "type": "Headgear",
-            "sprites": [null, "fire_cap_2"]
+            "sprites": [null, "fire_cap_2"],
+            "name": "Fire Cap 2"
         },
         "Headgear_capQ_red": {
             "type": "Headgear",
-            "sprites": [null, "capQ_red"]
+            "sprites": [null, "capQ_red"],
+            "name": "Cap Q Red"
         },
         "Headgear_autumn_headgear_grapes": {
             "type": "Headgear",
-            "sprites": [null, "autumn_headgear_grapes"]
+            "sprites": [null, "autumn_headgear_grapes"],
+            "name": "Autumn Headgear Grapes"
         },
         "Headgear_autumn_headgear_leaves": {
             "type": "Headgear",
-            "sprites": [null, "autumn_headgear_leaves"]
+            "sprites": [null, "autumn_headgear_leaves"],
+            "name": "Autumn Headgear Leaves"
         },
         "Headgear_autumn_headgear_pumpkin": {
             "type": "Headgear",
-            "sprites": [null, "autumn_headgear_pumpkin"]
+            "sprites": [null, "autumn_headgear_pumpkin"],
+            "name": "Autumn Headgear Pumpkin"
         },
         "Headgear_autumn_headgear_straw_hat": {
             "type": "Headgear",
-            "sprites": [null, "autumn_headgear_straw_hat"]
+            "sprites": [null, "autumn_headgear_straw_hat"],
+            "name": "Autumn Headgear Straw Hat"
         },
         "Headgear_autumn_headgear_wheat_crown": {
             "type": "Headgear",
-            "sprites": [null, "autumn_headgear_wheat_crown"]
+            "sprites": [null, "autumn_headgear_wheat_crown"],
+            "name": "Autumn Headgear Wheat Crown"
         },
         "Headgear_quinder_blue_hat": {
             "type": "Headgear",
-            "sprites": [null, "quinder_headgear_blue_hat"]
+            "sprites": [null, "quinder_headgear_blue_hat"],
+            "name": "Quinder Blue Hat"
         },
         "quinder_headgear_popnik": {
             "type": "Headgear",
-            "sprites": [null, "quinder_headgear_popnik"]
+            "sprites": [null, "quinder_headgear_popnik"],
+            "name": "Quinder Headgear Popnik"
         },
         "quinder_headgear_sombrero": {
             "type": "Headgear",
-            "sprites": [null, "quinder_headgear_sombrero"]
+            "sprites": [null, "quinder_headgear_sombrero"],
+            "name": "Quinder Headgear Sombrero"
         },
         "Headgear_polarBear": {
             "type": "Headgear",
-            "sprites": [null, "headgear_polarBear"]
+            "sprites": [null, "headgear_polarBear"],
+            "name": "Polar Bear"
         },
         "Headgear_penguin": {
             "type": "Headgear",
-            "sprites": [null, "headgear_penguin"]
+            "sprites": [null, "headgear_penguin"],
+            "name": "Penguin"
         },
         "Headgear_Winter_Headgear_Yeti": {
             "type": "Headgear",
-            "sprites": [null, "winter_headgear_yeti"]
+            "sprites": [null, "winter_headgear_yeti"],
+            "name": "Winter Headgear Yeti"
         },
         "Headgear_Winter_Snowman": {
             "type": "Headgear",
-            "sprites": [null, "winter_headgear_snowman"]
+            "sprites": [null, "winter_headgear_snowman"],
+            "name": "Winter Snowman"
         },
         "Headgear_QuestionStreak_Flames": {
             "type": "Headgear",
-            "sprites": [null, "headgear_questionstreak_flames"]
+            "sprites": [null, "headgear_questionstreak_flames"],
+            "name": "Question Streak Flames"
         },
         "Headgear_Valentine_Candy_Hat": {
             "type": "Headgear",
-            "sprites": [null, "headgear_valentine_candy_hat"]
+            "sprites": [null, "headgear_valentine_candy_hat"],
+            "name": "Valentine Candy Hat"
         },
         "Headgear_Valentine_Candy_Canes": {
             "type": "Headgear",
-            "sprites": [null, "headgear_valentine_candy_canes"]
+            "sprites": [null, "headgear_valentine_candy_canes"],
+            "name": "Valentine Candy Canes"
         },
         "headgear_quinder_tophat_arrows": {
             "type": "Headgear",
-            "sprites": [null, "headgear_quinder_tophat_arrows"]
+            "sprites": [null, "headgear_quinder_tophat_arrows"],
+            "name": "Quinder Tophat Arrows"
         },
         "headgear_questionstreak_tophat_flames": {
             "type": "Headgear",
-            "sprites": [null, "headgear_questionstreak_tophat_flames"]
+            "sprites": [null, "headgear_questionstreak_tophat_flames"],
+            "name": "Questionstreak Tophat Flames"
         },
         "Headgear_Spring_Hat_Grass": {
             "type": "Headgear",
-            "sprites": [null, "headgear_spring_hat_grass"]
+            "sprites": [null, "headgear_spring_hat_grass"],
+            "name": "Spring Hat Grass"
         },
         "Headgear_Spring_Tiara_Flowers_2": {
             "type": "Headgear",
-            "sprites": [null, "headgear_spring_tiara_flowers_2"]
+            "sprites": [null, "headgear_spring_tiara_flowers_2"],
+            "name": "Spring Tiara Flowers 2"
         },
         "Headgear_RainbowHat": {
             "type": "Headgear",
-            "sprites": [null, "rainbow_hat"]
+            "sprites": [null, "rainbow_hat"],
+            "name": "Rainbow Hat"
         },
         "Headgear_Summer2023_Tiara_Flowers": {
             "type": "Headgear",
-            "sprites": [null, "headgear_summer2023_tiara_flowers"]
+            "sprites": [null, "headgear_summer2023_tiara_flowers"],
+            "name": "Summer 2023 Tiara Flowers"
         },
         "Headgear_Summer2023_Octopus": {
             "type": "Headgear",
-            "sprites": [null, "headgear_summer2023_octopus"]
+            "sprites": [null, "headgear_summer2023_octopus"],
+            "name": "Summer 2023 Octopus"
         },
         "Headgear_mixed_headgear_cloud": {
             "type": "Headgear",
-            "sprites": [null, "mixed_headgear_cloud"]
+            "sprites": [null, "mixed_headgear_cloud"],
+            "name": "Mixed Headgear Cloud"
         },
         "Headgear_mixed_headgear_parasol": {
             "type": "Headgear",
-            "sprites": [null, "mixed_headgear_parasol"]
+            "sprites": [null, "mixed_headgear_parasol"],
+            "name": "Mixed Headgear Parasol"
         },
         "Headgear_autumn_headgear_pumpkinhead": {
             "type": "Headgear",
-            "sprites": [null, "autumn_headgear_pumpkinhead"]
+            "sprites": [null, "autumn_headgear_pumpkinhead"],
+            "name": "Autumn Headgear Pumpkinhead"
         },
         "Headgear_autumn_headgear_leaveshair": {
             "type": "Headgear",
-            "sprites": [null, "autumn_headgear_leaveshair"]
+            "sprites": [null, "autumn_headgear_leaveshair"],
+            "name": "Autumn Headgear Leaveshair"
         },
         "Headgear_Winter_Baubles": {
             "type": "Headgear",
-            "sprites": [null, "headgear_winter_baubles"]
+            "sprites": [null, "headgear_winter_baubles"],
+            "name": "Winter Baubles"
         },
         "Headgear_Winter_Gingerbread": {
             "type": "Headgear",
-            "sprites": [null, "headgear_winter_gingerbread"]
+            "sprites": [null, "headgear_winter_gingerbread"],
+            "name": "Winter Gingerbread"
         },
         "Headgear_Snow_Headband": {
             "type": "Headgear",
-            "sprites": [null, "headgear_snow_headband"]
+            "sprites": [null, "headgear_snow_headband"],
+            "name": "Snow Headband"
         },
         "Headgear_Snow_Crown": {
             "type": "Headgear",
-            "sprites": [null, "headgear_snow_crown"]
+            "sprites": [null, "headgear_snow_crown"],
+            "name": "Snow Crown"
         },
         "Headgear_Valentine_Ice_Cream_Cone": {
             "type": "Headgear",
-            "sprites": [null, "headgear_valentine_ice_cream_cone"]
+            "sprites": [null, "headgear_valentine_ice_cream_cone"],
+            "name": "Valentine Ice Cream Cone"
         },
         "Headgear_Spring_Easter_Egg_Wreath": {
             "type": "Headgear",
-            "sprites": [null, "headgear_spring_easter_egg_wreath"]
+            "sprites": [null, "headgear_spring_easter_egg_wreath"],
+            "name": "Spring Easter Egg Wreath"
         },
         "Headgear_Spring_Bunny_Ears_Black": {
             "type": "Headgear",
-            "sprites": [null, "headgear_spring_bunny_ears_black"]
+            "sprites": [null, "headgear_spring_bunny_ears_black"],
+            "name": "Spring Bunny Ears Black"
         },
         "Headgear_lucky_rainbow": {
             "type": "Headgear",
-            "sprites": [null, "headgear_lucky_rainbow"]
+            "sprites": [null, "headgear_lucky_rainbow"],
+            "name": "Lucky Rainbow"
         },
         "Headgear_lucky_sequin_tophat": {
             "type": "Headgear",
-            "sprites": [null, "headgear_lucky_sequin_tophat"]
+            "sprites": [null, "headgear_lucky_sequin_tophat"],
+            "name": "Lucky Sequin Tophat"
         },
         "Headgear_alpine_flowers": {
             "type": "Headgear",
-            "sprites": [null, "headgear_alpine_flowers"]
+            "sprites": [null, "headgear_alpine_flowers"],
+            "name": "Alpine Flowers"
         },
         "Headgear_alpine_wool_hat": {
             "type": "Headgear",
-            "sprites": [null, "headgear_alpine_wool_hat"]
+            "sprites": [null, "headgear_alpine_wool_hat"],
+            "name": "Alpine Wool Hat"
         },
         "Headgear_Summer2024_Floatie": {
             "type": "Headgear",
-            "sprites": [null, "headgear_summer2024_floatie"]
+            "sprites": [null, "headgear_summer2024_floatie"],
+            "name": "Summer 2024 Floatie"
         },
         "Headgear_mixed2024_headphones": {
             "type": "Headgear",
-            "sprites": [null, "headgear_mixed2024_headphones"]
+            "sprites": [null, "headgear_mixed2024_headphones"],
+            "name": "Mixed 2024 Headphones"
         },
         "Headgear_autumn_muertos": {
             "type": "Headgear",
-            "sprites": [null, "headgear_autumn_muertoshat"]
+            "sprites": [null, "headgear_autumn_muertoshat"],
+            "name": "Autumn Muertos"
         },
         "Headgear_ftue_leafsprout": {
             "type": "Headgear",
-            "sprites": [null, "headgear_ftue_leafsprout"]
+            "sprites": [null, "headgear_ftue_leafsprout"],
+            "name": "Ftue Leafsprout"
         },
         "Headgear_foodfestival_chefshat": {
             "type": "Headgear",
-            "sprites": [null, "headgear_foodfestival_chefshat"]
+            "sprites": [null, "headgear_foodfestival_chefshat"],
+            "name": "Foodfestival Chefshat"
         },
         "headgear_winter_christmaslights": {
             "type": "Headgear",
-            "sprites": [null, "headgear_winter_christmaslights"]
+            "sprites": [null, "headgear_winter_christmaslights"],
+            "name": "Winter Christmaslights"
         },
         "Headgear_spring2025_headgear_chick": {
             "type": "Headgear",
-            "sprites": [null, "headgear_spring2025_chick"]
+            "sprites": [null, "headgear_spring2025_chick"],
+            "name": "Spring 2025 Headgear Chick"
         },
         "Headgear_alpine2025_leaves": {
             "type": "Headgear",
-            "sprites": [null, "headgear_alpine2025_leaves"]
+            "sprites": [null, "headgear_alpine2025_leaves"],
+            "name": "Alpine 2025 Leaves"
         },
         "Headgear_alpine2025_sheep": {
             "type": "Headgear",
-            "sprites": [null, "headgear_alpine2025_sheep"]
+            "sprites": [null, "headgear_alpine2025_sheep"],
+            "name": "Alpine 2025 Sheep"
         },
         "Headgear_Summer2025_hat": {
             "type": "Headgear",
-            "sprites": [null, "headgear_summer2025_hat"]
+            "sprites": [null, "headgear_summer2025_hat"],
+            "name": "Summer 2025 Hat"
         },
         "Headgear_Summer2025_pineapple": {
             "type": "Headgear",
-            "sprites": [null, "headgear_summer2025_pineapple"]
+            "sprites": [null, "headgear_summer2025_pineapple"],
+            "name": "Summer 2025 Pineapple"
         },
         "Headgear_mixed2025_headphones": {
             "type": "Headgear",
-            "sprites": [null, "headgear_mixed2025_headphones"]
+            "sprites": [null, "headgear_mixed2025_headphones"],
+            "name": "Mixed 2025 Headphones"
         },
         "Headgear_gemstone2025_miner": {
             "type": "Headgear",
-            "sprites": [null, "headgear_gemstone2025_miner"]
+            "sprites": [null, "headgear_gemstone2025_miner"],
+            "name": "Gemstone 2025 Miner"
         },
         "Headgear_autumn2025_horns": {
             "type": "Headgear",
-            "sprites": [null, "headgear_autumn2025_horns"]
+            "sprites": [null, "headgear_autumn2025_horns"],
+            "name": "Autumn 2025 Horns"
         },
         "Headgear_autumn2025_witchhat": {
             "type": "Headgear",
-            "sprites": [null, "headgear_autumn2025_witchhat"]
+            "sprites": [null, "headgear_autumn2025_witchhat"],
+            "name": "Autumn 2025 Witchhat"
         },
         "Headgear_koala": {
             "type": "Headgear",
-            "sprites": [null, "headgear_koala"]
+            "sprites": [null, "headgear_koala"],
+            "name": "Koala"
         },
         "Headgear_skater_helmet": {
             "type": "Headgear",
-            "sprites": [null, "headgear_skater_helmet"]
+            "sprites": [null, "headgear_skater_helmet"],
+            "name": "Skater Helmet"
         },
         "Headgear_ninja": {
             "type": "Headgear",
-            "sprites": [null, "headgear_ninja"]
+            "sprites": [null, "headgear_ninja"],
+            "name": "Ninja"
         },
         "Headgear_golden_cap": {
             "type": "Headgear",
-            "sprites": [null, "headgear_golden_cap"]
+            "sprites": [null, "headgear_golden_cap"],
+            "name": "Golden Cap"
         },
         "Headgear_robot": {
             "type": "Headgear",
-            "sprites": [null, "headgear_robot"]
+            "sprites": [null, "headgear_robot"],
+            "name": "Robot"
         },
         "Headgear_alien": {
             "type": "Headgear",
-            "sprites": [null, "headgear_alien"]
+            "sprites": [null, "headgear_alien"],
+            "name": "Alien"
         },
         "Headgear_snow2025_hockey": {
             "type": "Headgear",
-            "sprites": [null, "headgear_snow2025_hockey"]
+            "sprites": [null, "headgear_snow2025_hockey"],
+            "name": "Snow 2025 Hockey"
         },
         "Headgear_scout": {
             "type": "Headgear",
-            "sprites": [null, "headgear_scout"]
+            "sprites": [null, "headgear_scout"],
+            "name": "Scout"
         },
         "Headgear_winter2025_santahat_green": {
             "type": "Headgear",
-            "sprites": [null, "headgear_winter2025_santahat_green"]
+            "sprites": [null, "headgear_winter2025_santahat_green"],
+            "name": "Winter 2025 Santahat Green"
         },
         "Headgear_tomato": {
             "type": "Headgear",
-            "sprites": [null, "headgear_tomato"]
+            "sprites": [null, "headgear_tomato"],
+            "name": "Tomato"
         },
         "Headgear_sugarrush2026_pancake": {
             "type": "Headgear",
-            "sprites": [null, "headgear_sugarrush2026_pancake"]
+            "sprites": [null, "headgear_sugarrush2026_pancake"],
+            "name": "Sugarrush 2026 Pancake"
         },
         "Headgear_artist": {
             "type": "Headgear",
-            "sprites": [null, "headgear_artist"]
+            "sprites": [null, "headgear_artist"],
+            "name": "Artist"
         },
         "Headgear_viking": {
             "type": "Headgear",
-            "sprites": [null, "headgear_viking"]
+            "sprites": [null, "headgear_viking"],
+            "name": "Viking"
         },
         "Headgear_spring2026_sunflower": {
             "type": "Headgear",
-            "sprites": [null, "headgear_spring2026_sunflower"]
+            "sprites": [null, "headgear_spring2026_sunflower"],
+            "name": "Spring 2026 Sunflower"
         },
-        "Headgear_duck": { "type": "Headgear", "sprites": [null, "headgear_duck"] },
+        "Headgear_duck": { "type": "Headgear", "sprites": [null, "headgear_duck"], "name": "Duck" },
         "Headgear_easter_carrot": {
             "type": "Headgear",
-            "sprites": [null, "headgear_easter_carrot"]
+            "sprites": [null, "headgear_easter_carrot"],
+            "name": "Easter Carrot"
         },
         "Headgear_lucky2026_charm": {
             "type": "Headgear",
-            "sprites": [null, "headgear_lucky2026_charm"]
+            "sprites": [null, "headgear_lucky2026_charm"],
+            "name": "Lucky 2026 Charm"
         },
         "Headgear_alpine2026_mountain": {
             "type": "Headgear",
-            "sprites": [null, "Headgear_alpine2026_mountain"]
+            "sprites": [null, "Headgear_alpine2026_mountain"],
+            "name": "Alpine 2026 Mountain"
         },
         "Headgear_alpine2026_cow": {
             "type": "Headgear",
-            "sprites": [null, "Headgear_alpine2026_cow"]
+            "sprites": [null, "Headgear_alpine2026_cow"],
+            "name": "Alpine 2026 Cow"
         },
         "Headgear_summer2026_crabhat": {
             "type": "Headgear",
-            "sprites": [null, "Headgear_summer2026_crabhat"]
+            "sprites": [null, "Headgear_summer2026_crabhat"],
+            "name": "Summer 2026 Crabhat"
         },
         "headgear_mixed2026_holographic": {
             "type": "Headgear",
-            "sprites": [null, "headgear_mixed2026_holographic"]
+            "sprites": [null, "headgear_mixed2026_holographic"],
+            "name": "Mixed 2026 Holographic"
         },
         "Headgear_autumn2026_mummy": {
             "type": "Headgear",
-            "sprites": [null, "headgear_autumn2026_mummy"]
+            "sprites": [null, "headgear_autumn2026_mummy"],
+            "name": "Autumn 2026 Mummy"
         },
         "Headgear_Cat_set": {
             "type": "Headgear",
-            "sprites": [null, "headgear_cat_set"]
+            "sprites": [null, "headgear_cat_set"],
+            "name": "Cat Set"
         },
         "Headgear_dog_set": {
             "type": "Headgear",
-            "sprites": [null, "headgear_dog_set"]
+            "sprites": [null, "headgear_dog_set"],
+            "name": "Dog Set"
         },
         "headgear_winter2026_present_hat": {
             "type": "Headgear",
-            "sprites": [null, "headgear_winter2026_present_hat"]
+            "sprites": [null, "headgear_winter2026_present_hat"],
+            "name": "Winter 2026 Present Hat"
         },
         "headgear_snow2027_snowhelmetblue": {
             "type": "Headgear",
-            "sprites": [null, "headgear_snow2027_snowhelmetblue"]
+            "sprites": [null, "headgear_snow2027_snowhelmetblue"],
+            "name": "Snow 2027 Snowhelmetblue"
         },
         "headgear_snow2027_fox": {
             "type": "Headgear",
-            "sprites": [null, "headgear_snow2027_fox"]
+            "sprites": [null, "headgear_snow2027_fox"],
+            "name": "Snow 2027 Fox"
         },
-        "Frame_0": { "type": "Frame", "sprites": [null] },
+        "Frame_0": { "type": "Frame", "sprites": [null], "name": "Keine" },
         "Progression_Frame_Wood": {
             "type": "Frame",
-            "sprites": ["progression_frame_wood"]
+            "sprites": ["progression_frame_wood"],
+            "name": "Wood"
         },
         "Progression_Frame_Stone": {
             "type": "Frame",
-            "sprites": ["progression_frame_stone"]
+            "sprites": ["progression_frame_stone"],
+            "name": "Stone"
         },
         "Progression_Frame_Bronze": {
             "type": "Frame",
-            "sprites": ["progression_frame_bronze"]
+            "sprites": ["progression_frame_bronze"],
+            "name": "Bronze"
         },
         "Progression_Frame_Silver": {
             "type": "Frame",
-            "sprites": ["progression_frame_silver"]
+            "sprites": ["progression_frame_silver"],
+            "name": "Silver"
         },
         "Progression_Frame_Gold": {
             "type": "Frame",
-            "sprites": ["progression_frame_gold"]
+            "sprites": ["progression_frame_gold"],
+            "name": "Gold"
         },
         "Progression_Frame_Ruby": {
             "type": "Frame",
-            "sprites": ["progression_frame_ruby"]
+            "sprites": ["progression_frame_ruby"],
+            "name": "Ruby"
         },
         "Progression_Frame_Diamond": {
             "type": "Frame",
-            "sprites": ["progression_frame_diamond"]
+            "sprites": ["progression_frame_diamond"],
+            "name": "Diamond"
         },
         "Progression_Frame_Platinum": {
             "type": "Frame",
-            "sprites": ["progression_frame_platinum"]
+            "sprites": ["progression_frame_platinum"],
+            "name": "Platinum"
         },
         "Progression_Frame_violet": {
             "type": "Frame",
-            "sprites": ["progression_frame_violet"]
+            "sprites": ["progression_frame_violet"],
+            "name": "Violet"
         },
         "Progression_Frame_Emerald": {
             "type": "Frame",
-            "sprites": ["progression_frame_emerald"]
+            "sprites": ["progression_frame_emerald"],
+            "name": "Emerald"
         },
         "Frame_Hearts": {
             "type": "Frame",
@@ -1721,7 +2051,8 @@
                         52.2
                     ]
                 ]
-            }
+            },
+            "name": "Hearts"
         },
         "Frame_Stars": {
             "type": "Frame",
@@ -1772,7 +2103,8 @@
                         33.4882
                     ]
                 ]
-            }
+            },
+            "name": "Stars"
         },
         "Frame_Candy": {
             "type": "Frame",
@@ -1808,7 +2140,8 @@
                         -121.5373
                     ]
                 ]
-            }
+            },
+            "name": "Candy"
         },
         "FrameFlowers": {
             "type": "Frame",
@@ -1998,7 +2331,8 @@
                         21.15
                     ]
                 ]
-            }
+            },
+            "name": "Flowers"
         },
         "Frame_Fairy": {
             "type": "Frame",
@@ -2328,7 +2662,8 @@
                         27.0
                     ]
                 ]
-            }
+            },
+            "name": "Fairy"
         },
         "FrameRaven": {
             "type": "Frame",
@@ -2648,7 +2983,8 @@
                         74.8985
                     ]
                 ]
-            }
+            },
+            "name": "Raven"
         },
         "FrameDove": {
             "type": "Frame",
@@ -2940,7 +3276,8 @@
                         51.7006
                     ]
                 ]
-            }
+            },
+            "name": "Dove"
         },
         "Frame_1": {
             "type": "Frame",
@@ -2976,7 +3313,8 @@
                         -121.5
                     ]
                 ]
-            }
+            },
+            "name": "Form 1"
         },
         "Frame_2": {
             "type": "Frame",
@@ -3012,7 +3350,8 @@
                         -121.5
                     ]
                 ]
-            }
+            },
+            "name": "Form 2"
         },
         "Frame_3": {
             "type": "Frame",
@@ -3048,7 +3387,8 @@
                         -121.5
                     ]
                 ]
-            }
+            },
+            "name": "Form 3"
         },
         "Frame_4": {
             "type": "Frame",
@@ -3084,7 +3424,8 @@
                         -121.5
                     ]
                 ]
-            }
+            },
+            "name": "Form 4"
         },
         "Frame_5": {
             "type": "Frame",
@@ -3120,7 +3461,8 @@
                         -121.5
                     ]
                 ]
-            }
+            },
+            "name": "Form 5"
         },
         "Frame_6": {
             "type": "Frame",
@@ -3156,7 +3498,8 @@
                         -121.5
                     ]
                 ]
-            }
+            },
+            "name": "Form 6"
         },
         "Frame_7": {
             "type": "Frame",
@@ -3192,7 +3535,8 @@
                         -121.5
                     ]
                 ]
-            }
+            },
+            "name": "Form 7"
         },
         "Frame_8": {
             "type": "Frame",
@@ -3228,7 +3572,8 @@
                         -121.5
                     ]
                 ]
-            }
+            },
+            "name": "Form 8"
         },
         "FrameFire": {
             "type": "Frame",
@@ -3250,7 +3595,8 @@
                         -121.5
                     ]
                 ]
-            }
+            },
+            "name": "Fire"
         }
     },
     "colors": {

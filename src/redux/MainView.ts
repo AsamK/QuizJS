@@ -7,4 +7,5 @@ export const enum MainView {
     QUIZ_INTERROGATION,
     SELECT_CATEGORY,
     PROFILE,
+    AVATAR_EDITOR,
 }

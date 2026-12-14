@@ -1,7 +1,7 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 
-import { showProfile } from '../redux/actions/ui.actions';
+import { showAvatarEditor, showProfile } from '../redux/actions/ui.actions';
 import { friendsSelector, userSelector } from '../redux/selectors/entities.selectors';
 import { useThunkDispatch } from '../redux/store';
 import { updateUser } from '../redux/thunks';
@@ -50,6 +50,7 @@ function Profile(): React.ReactElement | null {
             <div className="qd-profile_user-id">Benutzer ID: {user.user_id}</div>
             <div className="qd-profile_avatar">
                 Avatar: <Avatar avatarCode={user.avatar_code} avatarParts={user.avatar_parts} />
+                <Button onClick={() => dispatch(showAvatarEditor())}>Bearbeiten</Button>
             </div>
             {updatePassword ? (
                 <form

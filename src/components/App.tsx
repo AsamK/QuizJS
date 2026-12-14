@@ -18,6 +18,7 @@ import GameInterrogation from './GameInterrogation';
 import Login from './Login';
 import NewGame from './NewGame';
 import Profile from './Profile';
+import AvatarEditor from './AvatarEditor';
 import QuizGame from './QuizGame';
 import QuizInterrogation from './QuizInterrogation';
 import Start from './Start';
@@ -102,6 +103,8 @@ function renderContent(mainView: MainView): React.ReactNode {
             return <NewGame />;
         case MainView.PROFILE:
             return <Profile />;
+        case MainView.AVATAR_EDITOR:
+            return <AvatarEditor />;
         case MainView.START:
             return <Start />;
         case MainView.GAME:

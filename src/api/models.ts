@@ -51,6 +51,15 @@ export interface IMagPublicUserState {
     readWriteState?: string;
 }
 
+/** `userstate/readUserState2` / `userstate/writeUserState2`. */
+export interface IMagUserStateResponse {
+    requestedUserId: string;
+    userStateType: string;
+    userStateNamespace?: string | null;
+    /** The serialized state; absent if the user has none of this type yet. */
+    userStateData?: string;
+}
+
 export interface IMagUser {
     userId: string;
     username: string;

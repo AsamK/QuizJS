@@ -25,6 +25,7 @@ import {
     SELECT_QUIZ,
     SET_SHOW_ALL_QUIZZES,
     SHOW_CREATE_NEW_GAME,
+    SHOW_AVATAR_EDITOR,
     SHOW_PROFILE,
     START_PLAYING,
     START_PLAYING_QUIZ,
@@ -65,6 +66,17 @@ export function showProfile(state = false, action: AppAction): typeof state {
     switch (action.type) {
         case SHOW_PROFILE:
             return action.show;
+        default:
+            return state;
+    }
+}
+
+export function showAvatarEditor(state = false, action: AppAction): typeof state {
+    switch (action.type) {
+        case SHOW_AVATAR_EDITOR:
+            return action.show;
+        case SHOW_PROFILE:
+            return false;
         default:
             return state;
     }

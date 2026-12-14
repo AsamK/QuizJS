@@ -1,3 +1,4 @@
+import type { IApiAvatarPart } from '../../api/IApiAvatarPart';
 import type { IApiBooleanResult } from '../../api/IApiBooleanResult';
 import type { IApiGameResponse } from '../../api/IApiGameResponse';
 import type { IApiGamesResponse } from '../../api/IApiGamesResponse';
@@ -36,6 +37,14 @@ export const updateUserAction = new ActionType<
     { user: IApiUser },
     IApiPopup
 >('UPDATE_USER_REQUEST', 'UPDATE_USER_RESPONSE', 'UPDATE_USER_ERROR');
+
+export const updateAvatarAction = new ActionType<
+    'UPDATE_AVATAR_REQUEST',
+    'UPDATE_AVATAR_RESPONSE',
+    'UPDATE_AVATAR_ERROR',
+    { avatar_parts: IApiAvatarPart[] | null },
+    IApiPopup
+>('UPDATE_AVATAR_REQUEST', 'UPDATE_AVATAR_RESPONSE', 'UPDATE_AVATAR_ERROR');
 
 export const loginAction = new ActionType<
     'LOGIN_REQUEST',

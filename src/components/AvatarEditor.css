@@ -1,0 +1,53 @@
+.qd-avatar-editor_preview {
+    font-size: 64px;
+    margin: 10px 0;
+    text-align: center;
+}
+
+.qd-avatar-editor_parts {
+    display: grid;
+    gap: 6px 10px;
+    grid-template-columns: max-content 1fr;
+}
+
+.qd-avatar-editor_part {
+    display: contents;
+}
+
+.qd-avatar-editor_label {
+    align-self: center;
+}
+
+.qd-avatar-editor_part > .qd-avatar-editor_stepper:nth-child(3) {
+    grid-column: 2;
+}
+
+.qd-avatar-editor_stepper {
+    align-items: center;
+    display: flex;
+    gap: 4px;
+}
+
+.qd-avatar-editor_stepper > select {
+    flex: 1;
+    height: 30px;
+    min-width: 0;
+}
+
+.qd-avatar-editor_step {
+    width: 30px;
+}
+
+.qd-avatar-editor_actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.qd-avatar-editor_status {
+    margin-top: 10px;
+}
+
+.qd-avatar-editor_status_error {
+    color: red;
+}

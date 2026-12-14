@@ -34,6 +34,7 @@ import type {
     IMagUpdateUserFields,
     IMagUserListResponse,
     IMagUserResponse,
+    IMagUserStateResponse,
 } from './models';
 
 export const MAG_HOST = 'api.prod.magbackend.se';
@@ -51,6 +52,9 @@ const MAG_CLASSIC_MATCHMAKING_TEMPLATE = 'qd_classic_game_matchmaking_template';
 const MAG_CLASSIC_RANKING_TEMPLATE = 'qd_classic_game_elo';
 // The `gameType` of classic 1v1 rooms.
 const MAG_CLASSIC_GAME_TYPE = 'nqd_engine_v2';
+// User state type of the public profile (level, cosmetics incl. the composed
+// avatar, …) that other players see as `publicUserState` / `publicWriteState`.
+const MAG_PUBLIC_USER_STATE_TYPE = 'public_client_read_write_type';
 // Percentage of image questions requested for a new game.
 const MAG_IMAGE_QUESTION_PERCENT = '20';
 
@@ -340,6 +344,76 @@ export async function magRegisterPushId(
     return magAuthedCall<IMagSessionUser>(fetchRaw, auth, 'user/registerPushId', {
         user: { firebaseToken, deviceToken },
     });
+}
+
+// ---------------------------------------------------------------------------
+// Public profile  (userstate/readUserState2, userstate/writeUserState2)
+// ---------------------------------------------------------------------------
+
+/** The own public profile as a JSON string, `null` if none was written yet. */
+export async function magReadPublicUserState(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+): Promise<string | null> {
+    const res = await magAuthedCall<IMagUserStateResponse>(
+        fetchRaw,
+        auth,
+        'userstate/readUserState2',
+        { userStateType: MAG_PUBLIC_USER_STATE_TYPE, userStateNamespace: null },
+    );
+    return res.userStateData || null;
+}
+
+/**
+ * Replace the own public profile with `state` (a JSON string). The backend
+ * stores it as given, so callers must keep the fields they do not change.
+ * Resolves to the stored state.
+ */
+export async function magWritePublicUserState(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    state: string,
+): Promise<string | null> {
+    const res = await magAuthedCall<IMagUserStateResponse>(
+        fetchRaw,
+        auth,
+        'userstate/writeUserState2',
+        {
+            userStateType: MAG_PUBLIC_USER_STATE_TYPE,
+            userStateNamespace: null,
+            userStateData: state,
+        },
+    );
+    return res.userStateData || null;
+}
+
+/**
+ * Set the composed avatar in the own public profile, keeping its other fields.
+ * An empty list removes the composed avatar. Resolves to the stored avatar.
+ */
+export async function magUpdateAvatarComponents(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    components: IMagAvatarComponent[],
+): Promise<IMagAvatarComponent[] | null> {
+    const current = await magReadPublicUserState(fetchRaw, auth);
+    let state: Record<string, unknown> = {};
+    if (current) {
+        const parsed = JSON.parse(current) as unknown;
+        if (typeof parsed !== 'object' || parsed == null || Array.isArray(parsed)) {
+            throw new Error('Unexpected public profile format');
+        }
+        state = parsed as Record<string, unknown>;
+    }
+    const cosmetics = (state.CosmeticsPublicData ?? {}) as Record<string, unknown>;
+    state.CosmeticsPublicData = {
+        ...cosmetics,
+        AvatarData: {
+            ...((cosmetics.AvatarData ?? {}) as Record<string, unknown>),
+            Components: components.map(c => ({ tID: c.tID, iID: c.iID, cID: c.cID ?? '' })),
+        },
+    };
+    return magAvatarParts(await magWritePublicUserState(fetchRaw, auth, JSON.stringify(state)));
 }
 
 // ---------------------------------------------------------------------------

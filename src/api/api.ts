@@ -7,6 +7,8 @@ import {
     magAddFriend,
     magAsList as asList,
     magAvatarParts,
+    magReadPublicUserState,
+    magUpdateAvatarComponents,
     magAuthFromSessionUser,
     magClassicGameRooms,
     magDeclineRoomInvite,
@@ -38,6 +40,7 @@ import {
     magUpdateUser,
     magUploadQuizAnswers,
 } from './api-mag';
+import type { IApiAvatarPart } from './IApiAvatarPart';
 import type { IApiBooleanResult } from './IApiBooleanResult';
 import type { IApiCategory } from './IApiCategory';
 import type { IApiCoins } from './IApiCoins';
@@ -596,19 +599,21 @@ async function buildStateResponse(
     self: { name: string; email: string; avatarCode: string | null } | undefined,
     onlyActiveQuizzes = false,
 ): Promise<IApiStateResponse> {
-    const [refresh, quizzesRes, friendsRes] = await Promise.all([
+    const [refresh, quizzesRes, friendsRes, ownAvatarParts] = await Promise.all([
         magRefreshGames(getMagFetch(), auth),
         magGetQuizzes(getMagFetch(), auth, onlyActiveQuizzes).catch(() => ({
             apiQuizzes: [] as IMagQuiz[],
         })),
         magGetFriends(getMagFetch(), auth).catch(() => ({ apiUserList: [] as IMagUser[] })),
+        magReadPublicUserState(getMagFetch(), auth).then(magAvatarParts, () => null),
     ]);
     const games = mapRefreshToGames(refresh, auth.userId);
     await attachChatHistory(auth, games);
     const quizzes = asList(quizzesRes.apiQuizzes).map(mapMagQuiz);
     const friends = asList(friendsRes.apiUserList).map(magUserToApiUser);
-    // Our own player entry in a room carries the composed avatar (which the
-    // session user lacks) and, on a reload, also our name and avatar code.
+    // The session user lacks the composed avatar; it comes from our public
+    // profile, or else our own player entry in a room. That entry also gives
+    // our name and avatar code on a reload.
     const mine = magClassicGameRooms(refresh)
         .map(({ room }) => magRoomPlayers(room, auth.userId).me)
         .find(player => player != null);
@@ -619,7 +624,7 @@ async function buildStateResponse(
             : { name: 'Spieler', email: '', avatarCode: null });
     const user: IApiUser = {
         avatar_code: me.avatarCode,
-        avatar_parts: mine?.avatarParts ?? null,
+        avatar_parts: ownAvatarParts ?? mine?.avatarParts ?? null,
         avatar: null,
         blocked: null,
         board_game_player: false,
@@ -751,6 +756,18 @@ export async function apiUpdateUser(
 export async function apiUpdateAvatar(avatarCode: string): Promise<IApiBooleanResult> {
     await magUpdateUser(getMagFetch(), getAuth(), { avatarCode });
     return { t: true };
+}
+
+/**
+ * Set the own composed avatar; an empty list removes it (the avatar code is
+ * shown again). Resolves to the stored avatar.
+ */
+export async function apiUpdateAvatarParts(
+    parts: IApiAvatarPart[],
+): Promise<{ avatar_parts: IApiAvatarPart[] | null }> {
+    return {
+        avatar_parts: await magUpdateAvatarComponents(getMagFetch(), getAuth(), parts),
+    };
 }
 
 export async function apiAddDeviceTokenAndroid(

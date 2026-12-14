@@ -46,6 +46,7 @@ export const loggedInSelector = createSelector(uiSelector, ui => ui.loggedIn);
 export const showCreateNewGameSelector = createSelector(uiSelector, ui => ui.showCreateNewGame);
 
 export const showProfileSelector = createSelector(uiSelector, ui => ui.showProfile);
+export const showAvatarEditorSelector = createSelector(uiSelector, ui => ui.showAvatarEditor);
 
 export const showAllQuizzesSelector = createSelector(uiSelector, ui => ui.showAllQuizzes);
 
@@ -549,9 +550,13 @@ export const mainViewSelector = createSelector(
     selectedQuizSelector,
     showCreateNewGameSelector,
     showProfileSelector,
-    (isPlaying, categoryIndex, game, quiz, showCreateNewGame, showProfile) => {
+    showAvatarEditorSelector,
+    (isPlaying, categoryIndex, game, quiz, showCreateNewGame, showProfile, showAvatarEditor) => {
         if (showCreateNewGame) {
             return MainView.CREATE_GAME;
+        }
+        if (showProfile && showAvatarEditor) {
+            return MainView.AVATAR_EDITOR;
         }
         if (showProfile) {
             return MainView.PROFILE;

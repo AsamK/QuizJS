@@ -21,6 +21,7 @@ import {
     loginAction,
     removeFriendAction,
     sendGameMessageAction,
+    updateAvatarAction,
     updateUserAction,
     uploadQuizRoundAction,
     uploadRoundAction,
@@ -67,6 +68,8 @@ export function user(state: IUser | null = null, action: AppAction): typeof stat
                 email: action.response.user.email,
                 name: action.response.user.name,
             };
+        case updateAvatarAction.RESPONSE:
+            return state && { ...state, avatar_parts: action.response.avatar_parts };
         default:
             return state;
     }
