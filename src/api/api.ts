@@ -3,8 +3,11 @@ import { createMagFetch, QD_SERVER } from '../settings';
 
 import type { MagRandomOpponent, MagRawFetch } from './api-mag';
 import {
+    magAcceptRoomInvite,
     magAddFriend,
+    magAsList as asList,
     magAuthFromSessionUser,
+    magClassicGameRooms,
     magDeclineRoomInvite,
     MagError,
     magFindUser,
@@ -18,7 +21,6 @@ import {
     magGetQuizzes,
     magGlobalTopList,
     magInviteFriendToGame,
-    magJoinRoom,
     magLeaveRoom,
     magLogin,
     magPlayRounds,
@@ -27,6 +29,7 @@ import {
     magRegister,
     magRegisterPushId,
     magRemoveFriend,
+    magRoomPlayers,
     magStartChatThread,
     magGetChatThread,
     magGetAllMyChatThreads,
@@ -60,6 +63,7 @@ import type {
     IMagChatThread,
     IMagChatThreadMessage,
     IMagChatThreadStripped,
+    IMagClassicGameRoom,
     IMagGameCategory,
     IMagGameQuestion,
     IMagMultiplayerRefreshResponse,
@@ -149,22 +153,6 @@ export function magRoomIdForGameId(gameId: number): string | undefined {
     return roomIdByGameId.get(gameId);
 }
 
-function asList<T>(value: T | T[] | null | undefined): T[] {
-    if (value == null) {
-        return [];
-    }
-    return Array.isArray(value) ? value : [value];
-}
-
-function participantName(p: IMagRoomParticipant): string {
-    const fromMeta = p.metadata?.find(m => m.key === 'username')?.value;
-    return fromMeta ?? p.usernameForTag ?? p.username ?? 'Gegner';
-}
-
-function participantAvatar(p: IMagRoomParticipant): string {
-    return p.metadata?.find(m => m.key === 'avatarCode')?.value ?? '';
-}
-
 // --- Conversion of the parsed engine state into legacy shapes --------------
 
 function pct(count: number | undefined, total: number): number {
@@ -212,19 +200,14 @@ function mapRoomToGame(
     myUserId: string,
     inviter?: IMagRoomParticipant,
 ): IApiGame {
-    const everyone = [...asList(room.participants), ...asList(room.participantHistory)];
-    const opponentP = inviter ?? everyone.find(p => String(p.userId) !== String(myUserId));
+    const { opponent: opponentPlayer } = magRoomPlayers(room, myUserId, inviter);
     // A random-matchmaking room the server opened for us alone: no human has
     // been matched into it yet. We play the first round, the opponent joins later.
-    const awaitingRandomOpponent = inviter == null && opponentP == null;
+    const awaitingRandomOpponent = opponentPlayer == null;
     const opponent: IApiOpponent = {
-        user_id: opponentP?.userId ?? '',
-        name: opponentP
-            ? participantName(opponentP)
-            : awaitingRandomOpponent
-              ? 'Zufälliger Gegner'
-              : 'Gegner',
-        avatar_code: opponentP ? participantAvatar(opponentP) : '',
+        user_id: opponentPlayer?.userId ?? '',
+        name: opponentPlayer ? opponentPlayer.name : 'Zufälliger Gegner',
+        avatar_code: opponentPlayer?.avatarCode ?? '',
         rating: 0,
         n_approved_questions: 0,
     };
@@ -232,7 +215,8 @@ function mapRoomToGame(
     // The engine state (categories, answers, who played what) is digested by the
     // MAG client; here we only translate it into the legacy shapes.
     const play = magReadGamePlayState(room, myUserId);
-    const resignedBy = play.resignedByUserId;
+    // A declined invite is shown like a game the decliner gave up.
+    const resignedBy = play.resignedByUserId ?? play.declinedByUserId;
 
     const questions: IApiQuestion[] = [];
     const catChoices: number[] = [];
@@ -261,17 +245,12 @@ function mapRoomToGame(
 
     const myRoundsDone = play.myAnswersByRound.size;
     const opponentRoundsDone = play.opponentAnswersByRound.size;
-    const opponentActive = everyone.some(
-        p => String(p.userId) === opponent.user_id && p.type !== 'inactive',
-    );
-    // Room lifecycle: `roomStatus` is `finished` only when the game has ended
-    // normally; `closed` just marks a private 2-player room (invite_only) and is
-    // the normal status for an in-progress classic game, so it is NOT an "ended"
-    // signal. An entry from `receivedInvites` is a pending invitation we have not
+    const opponentActive = opponentPlayer?.active ?? false;
+    // A received invite (`inviter` set) is a pending invitation we have not
     // accepted yet. Everything else is inferred from the play record.
     const gameOver =
         resignedBy != null ||
-        room.roomStatus === 'finished' ||
+        play.roomFinished ||
         (myRoundsDone >= play.totalRounds && opponentRoundsDone >= play.totalRounds);
 
     let state: GameState;
@@ -355,26 +334,18 @@ function gameResponse(
     return { game: mapRoomToGame(room, myUserId, inviter), coins: DEFAULT_COINS, popup: null };
 }
 
-/** Fetch the room for a legacy game id via a refresh. */
-async function findRoom(
-    auth: IMagAuth,
-    gameId: number,
-): Promise<{ room: IMagMultiplayerRoom; isInvite: boolean; inviter?: IMagRoomParticipant }> {
+/**
+ * Fetch the room for a legacy game id via a refresh. A received invite comes
+ * back with its `inviter` (the invitee-first turn logic and the accept/decline
+ * calls need it).
+ */
+async function findRoom(auth: IMagAuth, gameId: number): Promise<IMagClassicGameRoom> {
     const refresh = await magRefreshGames(getMagFetch(), auth);
-    // Check invites FIRST: a received invite's room is also delivered in `rooms`,
-    // so matching `rooms` first would mask the invite and lose the inviter (whom
-    // the invitee-first turn logic needs) and the pending-accept step.
-    const invite = asList(refresh.receivedInvites).find(
-        i => i.room && roomToGameId(i.room.id) === gameId,
-    );
-    if (invite) {
-        return { room: invite.room, isInvite: true, inviter: invite.inviter };
+    const found = magClassicGameRooms(refresh).find(g => roomToGameId(g.room.id) === gameId);
+    if (!found) {
+        throw new Error(`Game ${gameId} not found`);
     }
-    const room = asList(refresh.rooms).find(r => roomToGameId(r.id) === gameId);
-    if (room) {
-        return { room, isInvite: false };
-    }
-    throw new Error(`Game ${gameId} not found`);
+    return found;
 }
 
 // --- Quiz mapping ----------------------------------------------------------
@@ -534,11 +505,6 @@ function threadMessages(thread: IMagChatThread): IApiMessage[] {
     return asList(thread.messages).map(m => mapThreadMessage(m, members));
 }
 
-function opponentUserId(room: IMagMultiplayerRoom, myUserId: string): string | undefined {
-    const everyone = [...asList(room.participants), ...asList(room.participantHistory)];
-    return everyone.find(p => String(p.userId) !== String(myUserId))?.userId;
-}
-
 /** A minimal, static approximation of the legacy `settings` blob. */
 const DEFAULT_SETTINGS: IApiSettings = {
     wiq_enabled: false,
@@ -623,11 +589,14 @@ async function attachChatHistory(auth: IMagAuth, games: IApiGame[]): Promise<voi
 
 async function buildStateResponse(
     auth: IMagAuth,
-    self?: { name: string; email: string; avatarCode: string | null },
+    self: { name: string; email: string; avatarCode: string | null } | undefined,
+    onlyActiveQuizzes = false,
 ): Promise<IApiStateResponse> {
     const [refresh, quizzesRes, friendsRes] = await Promise.all([
         magRefreshGames(getMagFetch(), auth),
-        magGetQuizzes(getMagFetch(), auth).catch(() => ({ apiQuizzes: [] as IMagQuiz[] })),
+        magGetQuizzes(getMagFetch(), auth, onlyActiveQuizzes).catch(() => ({
+            apiQuizzes: [] as IMagQuiz[],
+        })),
         magGetFriends(getMagFetch(), auth).catch(() => ({ apiUserList: [] as IMagUser[] })),
     ]);
     const games = mapRefreshToGames(refresh, auth.userId);
@@ -635,21 +604,14 @@ async function buildStateResponse(
     const quizzes = asList(quizzesRes.apiQuizzes).map(mapMagQuiz);
     const friends = asList(friendsRes.apiUserList).map(magUserToApiUser);
     // On a reload we have no session user; recover name/avatar from our own
-    // participant entry in one of the rooms, otherwise fall back.
+    // player entry in one of the rooms, otherwise fall back.
     const me =
         self ??
         (() => {
-            for (const room of asList(refresh.rooms)) {
-                const mine = [
-                    ...asList(room.participants),
-                    ...asList(room.participantHistory),
-                ].find(p => String(p.userId) === String(auth.userId));
+            for (const { room } of magClassicGameRooms(refresh)) {
+                const mine = magRoomPlayers(room, auth.userId).me;
                 if (mine) {
-                    return {
-                        name: participantName(mine),
-                        email: '',
-                        avatarCode: participantAvatar(mine) || null,
-                    };
+                    return { name: mine.name, email: '', avatarCode: mine.avatarCode || null };
                 }
             }
             return { name: 'Spieler', email: '', avatarCode: null };
@@ -678,19 +640,10 @@ async function buildStateResponse(
 }
 
 function mapRefreshToGames(refresh: IMagMultiplayerRefreshResponse, myUserId: string): IApiGame[] {
-    // A received invite's room is also delivered in `rooms`. Map invites first
-    // (they carry the inviter, so the invitee is correctly shown as first mover)
-    // and drop the duplicate plain-room copy, otherwise the same game appears
-    // twice (once as "Anfrage", once wrongly as "Warte auf Annahme").
-    const invites = asList(refresh.receivedInvites).filter(
-        invite => invite.room?.gameType === 'nqd_engine_v2',
+    // Received invites keep their inviter, so the invitee is shown as first mover.
+    return magClassicGameRooms(refresh).map(({ room, inviter }) =>
+        mapRoomToGame(room, myUserId, inviter),
     );
-    const invitedRoomIds = new Set(invites.map(invite => invite.room.id));
-    const games = asList(refresh.rooms)
-        .filter(room => room.gameType === 'nqd_engine_v2' && !invitedRoomIds.has(room.id))
-        .map(room => mapRoomToGame(room, myUserId));
-    const inviteGames = invites.map(invite => mapRoomToGame(invite.room, myUserId, invite.inviter));
-    return [...games, ...inviteGames];
 }
 
 /**
@@ -710,6 +663,7 @@ function magErrorToPopup(error: unknown, title: string): IApiPopup {
 export async function apiLogin(
     userName: string,
     password: string,
+    onlyActiveQuizzes = false,
 ): Promise<IApiPopup | { cookie: string; body: IApiStateResponse }> {
     let sessionUser: IMagSessionUser;
     try {
@@ -723,7 +677,7 @@ export async function apiLogin(
         email: sessionUser.email ?? '',
         avatarCode: sessionUser.avatarCode ?? null,
     };
-    const body = await buildStateResponse(currentAuth, currentSelf);
+    const body = await buildStateResponse(currentAuth, currentSelf, onlyActiveQuizzes);
     // The cookie carries the MAG auth plus the own profile (incl. email, which no
     // other endpoint returns); the thunks persist it in localStorage and
     // getAuth() restores both after a reload.
@@ -734,6 +688,7 @@ export async function apiCreateUser(
     userName: string,
     email: string,
     password: string,
+    onlyActiveQuizzes = false,
 ): Promise<IApiPopup | { cookie: string; body: IApiStateResponse }> {
     let sessionUser: IMagSessionUser;
     try {
@@ -754,7 +709,7 @@ export async function apiCreateUser(
         email: sessionUser.email ?? '',
         avatarCode: sessionUser.avatarCode ?? null,
     };
-    const body = await buildStateResponse(currentAuth, currentSelf);
+    const body = await buildStateResponse(currentAuth, currentSelf, onlyActiveQuizzes);
     return { cookie: serializeCookie(currentAuth, currentSelf), body };
 }
 
@@ -804,11 +759,11 @@ export async function apiAddDeviceTokenAndroid(
     return { t: true };
 }
 
-export async function apiRequestState(): Promise<IApiStateResponse> {
+export async function apiRequestState(onlyActiveQuizzes = false): Promise<IApiStateResponse> {
     // getAuth() also restores the persisted own profile (incl. email) into
     // currentSelf; pass it so a reload keeps the Profile screen populated.
     const auth = getAuth();
-    return buildStateResponse(auth, currentSelf);
+    return buildStateResponse(auth, currentSelf, onlyActiveQuizzes);
 }
 
 export async function apiRequestGames(gameIds: number[]): Promise<IApiGamesResponse> {
@@ -852,28 +807,31 @@ export type RandomOpponent = MagRandomOpponent;
 
 export async function apiCreateRandomGame(
     opponent: RandomOpponent = 'human',
-): Promise<IApiGameResponse> {
+): Promise<IApiGameResponse | IApiPopup> {
     const auth = getAuth();
     const res = await magStartRandomGame(getMagFetch(), auth, opponent);
     const room = asList(res.updatedRooms)[0];
     if (room) {
         return gameResponse(room, auth.userId);
     }
-    // No room yet (still matchmaking): surface a popup the UI can show.
+    // No room (matchmaking still running or failed): tell the user instead.
     return {
-        game: null as unknown as IApiGame,
-        coins: DEFAULT_COINS,
-        popup: { popup_title: 'Suche Gegner', popup_mess: res.status ?? 'Matchmaking läuft…' },
+        popup_title: 'Kein Gegner gefunden',
+        popup_mess:
+            res.status === 'failed'
+                ? 'Die Gegnersuche ist fehlgeschlagen. Bitte versuche es erneut.'
+                : 'Gerade wurde kein Gegner gefunden. Bitte versuche es gleich noch einmal.',
+        skip: true,
     };
 }
 
 export async function apiDeclineGame(gameId: number): Promise<IApiBooleanResult> {
     const auth = getAuth();
-    const { room } = await findRoom(auth, gameId);
-    const opponent = [...asList(room.participants), ...asList(room.participantHistory)].find(
-        p => String(p.userId) !== String(auth.userId),
-    );
-    await magDeclineRoomInvite(getMagFetch(), auth, room.id, opponent?.userId ?? '');
+    const { room, inviter } = await findRoom(auth, gameId);
+    if (inviter?.userId == null) {
+        throw new Error(`Game ${gameId} is not a pending invite`);
+    }
+    await magDeclineRoomInvite(getMagFetch(), auth, room.id, inviter.userId);
     return { t: true };
 }
 
@@ -897,16 +855,16 @@ export async function apiSendMessage(
     text: string,
 ): Promise<IApiSendMessageResponse> {
     const auth = getAuth();
-    const { room } = await findRoom(auth, gameId);
-    const opponentId = opponentUserId(room, auth.userId);
-    if (opponentId == null) {
+    const { room, inviter } = await findRoom(auth, gameId);
+    const opponentId = magRoomPlayers(room, auth.userId, inviter).opponent?.userId;
+    if (!opponentId) {
         throw new Error(`No opponent to chat with for game ${gameId}`);
     }
     // Chat is a per-opponent thread (chatthread service), not per room. Posting
     // via startNewChatThread with tryFindExistingThread reuses the existing 1:1
     // thread (or creates it) and returns the whole history, which the reducer
     // dedupes by id.
-    const thread = await magStartChatThread(getMagFetch(), auth, [Number(opponentId)], text);
+    const thread = await magStartChatThread(getMagFetch(), auth, [opponentId], text);
     return { m: threadMessages(thread) };
 }
 
@@ -940,12 +898,13 @@ export async function apiRequestUploadRound(
     _questionTypes: number[],
 ): Promise<IApiGameResponse> {
     const auth = getAuth();
-    const { room, isInvite } = await findRoom(auth, gameId);
+    const found = await findRoom(auth, gameId);
     // Accept a pending invite before playing its first round: the invitee must
-    // join the room before the engine will take their commands.
-    if (isInvite) {
-        await magJoinRoom(getMagFetch(), auth, room.id);
-    }
+    // join the room before the engine will take their commands. Continue with the
+    // room the accept returns, which already records our join.
+    const room = found.inviter
+        ? (await magAcceptRoomInvite(getMagFetch(), auth, found.room.id)).room
+        : found.room;
     // `answers` is the cumulative legacy answer list and `catChoice` the chosen
     // category index for the new round; the MAG client turns that into the
     // engine commands for every round not yet submitted.

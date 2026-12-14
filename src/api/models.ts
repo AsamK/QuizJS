@@ -433,6 +433,33 @@ export interface IMagMultiplayerRefreshResponse {
 }
 
 /**
+ * A classic 1v1 game room from a refresh, together with the inviter when it is
+ * a received invite we have not accepted yet.
+ */
+export interface IMagClassicGameRoom {
+    room: IMagMultiplayerRoom;
+    inviter?: IMagRoomParticipant;
+}
+
+/** A player of a room, with the display name and avatar already resolved. */
+export interface IMagPlayer {
+    userId: string;
+    name: string;
+    avatarCode: string;
+    /** False for an opponent who never joined (an inactive account). */
+    active: boolean;
+}
+
+/**
+ * The two sides of a room from the caller's point of view. `opponent` is absent
+ * in a random-matchmaking room nobody has been matched into yet.
+ */
+export interface IMagRoomPlayers {
+    me?: IMagPlayer;
+    opponent?: IMagPlayer;
+}
+
+/**
  * A single engine command in an `multiplayer/invokeEngineCommands` /
  * `joinRoom` / `leaveRoom` / etc. call. On the wire the payload is split into
  * `dictionaryPayload` (a serialized JSON string, for structured commands like

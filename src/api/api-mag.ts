@@ -12,6 +12,7 @@ import type {
     IMagAuth,
     IMagChatThread,
     IMagChatThreadsResponse,
+    IMagClassicGameRoom,
     IMagEngineCommand,
     IMagForgotPasswordResponse,
     IMagFriendStatisticsResponse,
@@ -20,9 +21,12 @@ import type {
     IMagMultiplayerRefreshResponse,
     IMagMultiplayerRoom,
     IMagParsedGameState,
+    IMagPlayer,
     IMagPlayerStatistics,
     IMagQuizAnswerInput,
     IMagQuizzesResponse,
+    IMagRoomParticipant,
+    IMagRoomPlayers,
     IMagRoomResponse,
     IMagSessionUser,
     IMagUpdateUserFields,
@@ -43,6 +47,10 @@ const MAG_VERSION = '1.73.04';
 const MAG_CLASSIC_ROOM_TEMPLATE = 'qd_classic_game_template';
 const MAG_CLASSIC_MATCHMAKING_TEMPLATE = 'qd_classic_game_matchmaking_template';
 const MAG_CLASSIC_RANKING_TEMPLATE = 'qd_classic_game_elo';
+// The `gameType` of classic 1v1 rooms.
+const MAG_CLASSIC_GAME_TYPE = 'nqd_engine_v2';
+// Percentage of image questions requested for a new game.
+const MAG_IMAGE_QUESTION_PERCENT = '20';
 
 // ---------------------------------------------------------------------------
 // Low-level crypto / codec helpers (Web Crypto + CompressionStream)
@@ -216,8 +224,8 @@ function magBaseEnvelope(locale: string): Record<string, unknown> {
 }
 
 /**
- * ticket = sha1_hex_lowercase(salt + version + lastUriSegment + session + timestamp)
- * (from `Davinci.SignRequest`). The same timestamp is placed in the envelope.
+ * ticket = sha1_hex_lowercase(salt + version + lastUriSegment + session + timestamp).
+ * The same timestamp is placed in the envelope.
  */
 async function magTicket(uri: string, session: string, timestamp: string): Promise<string> {
     const lastSegment = uri.slice(uri.lastIndexOf('/') + 1);
@@ -291,8 +299,8 @@ export async function magRegister(
 
 /**
  * Request a password reset (`user/quizduel/forgotPassword`, no login). The
- * backend emails a new password to `email` (which must belong to an account in
- * `quizDuelLocale`'s region) and answers with the user's id/token.
+ * backend sends a password-reset email to `email` (which must belong to an
+ * account in `quizDuelLocale`'s region) and answers with the user's id/token.
  */
 export async function magForgotPassword(
     fetchRaw: MagRawFetch,
@@ -429,12 +437,20 @@ export async function magGetFriendStatistics(
 // Quizzes — the modern async "game" unit  (user/quizduel/*)
 // ---------------------------------------------------------------------------
 
-/** List the player's available/active quizzes (the modern game list). */
+/**
+ * List the player's quizzes. With `onlyActiveQuizzes` the server returns only
+ * quizzes that are currently running (relative to `clientTime`); without it,
+ * past ones are included as well.
+ */
 export async function magGetQuizzes(
     fetchRaw: MagRawFetch,
     auth: IMagAuth,
+    onlyActiveQuizzes: boolean,
 ): Promise<IMagQuizzesResponse> {
-    return magAuthedCall<IMagQuizzesResponse>(fetchRaw, auth, 'user/quizduel/getQuizzes');
+    return magAuthedCall<IMagQuizzesResponse>(fetchRaw, auth, 'user/quizduel/getQuizzes', {
+        onlyActiveQuizzes,
+        clientTime: new Date().toISOString(),
+    });
 }
 
 /** Fetch a single quiz by id. The response reuses the `apiQuizzes` list shape. */
@@ -473,13 +489,13 @@ export async function magUploadQuizAnswers(
 export async function magStartChatThread(
     fetchRaw: MagRawFetch,
     auth: IMagAuth,
-    recipientUserIds: number[],
+    recipientUserIds: string[],
     message: string,
     system = false,
 ): Promise<IMagChatThread> {
     return magAuthedCall<IMagChatThread>(fetchRaw, auth, 'chatthread/startNewChatThread', {
         message,
-        recipientUserIds,
+        recipientUserIds: recipientUserIds.map(Number),
         tryFindExistingThread: true,
         system,
     });
@@ -488,10 +504,10 @@ export async function magStartChatThread(
 export async function magGetChatThread(
     fetchRaw: MagRawFetch,
     auth: IMagAuth,
-    chatThreadId: string | number,
+    chatThreadId: string,
 ): Promise<IMagChatThread> {
     return magAuthedCall<IMagChatThread>(fetchRaw, auth, 'chatthread/getChatThread', {
-        chatThreadId,
+        chatThreadId: Number(chatThreadId),
     });
 }
 
@@ -523,6 +539,65 @@ export async function magGetAllMyChatThreads(
 // (`xx_XX`), otherwise the backend rejects with "ranking namespace must be set
 // to 'xx_XX' locale in QD".
 
+/** Normalize a single-or-array response field into an array. */
+export function magAsList<T>(value: T | T[] | null | undefined): T[] {
+    if (value == null) {
+        return [];
+    }
+    return Array.isArray(value) ? value : [value];
+}
+
+/**
+ * The classic 1v1 game rooms of a refresh. A received invite's room is also
+ * delivered in `rooms`; it is returned once, as the invite (with its inviter),
+ * so callers always see who invited them.
+ */
+export function magClassicGameRooms(
+    refresh: IMagMultiplayerRefreshResponse,
+): IMagClassicGameRoom[] {
+    const invites = magAsList(refresh.receivedInvites)
+        .filter(invite => invite.room?.gameType === MAG_CLASSIC_GAME_TYPE)
+        .map(invite => ({ room: invite.room, inviter: invite.inviter }));
+    const invitedRoomIds = new Set(invites.map(invite => invite.room.id));
+    const rooms = magAsList(refresh.rooms)
+        .filter(room => room.gameType === MAG_CLASSIC_GAME_TYPE && !invitedRoomIds.has(room.id))
+        .map(room => ({ room }));
+    return [...rooms, ...invites];
+}
+
+function magPlayer(p: IMagRoomParticipant): IMagPlayer {
+    const meta = (key: string): string | undefined => p.metadata?.find(m => m.key === key)?.value;
+    return {
+        userId: String(p.userId ?? ''),
+        // `metadata.username` is the full display name (incl. emoji);
+        // `usernameForTag`/`username` are the plain / digit-tagged variants.
+        name: meta('username') ?? p.usernameForTag ?? p.username ?? '',
+        avatarCode: meta('avatarCode') ?? '',
+        active: p.type !== 'inactive',
+    };
+}
+
+/**
+ * Resolve both sides of a room. For a received invite pass its `inviter`: that
+ * is the opponent even before they show up among the room's participants.
+ */
+export function magRoomPlayers(
+    room: IMagMultiplayerRoom,
+    myUserId: string,
+    inviter?: IMagRoomParticipant,
+): IMagRoomPlayers {
+    const everyone = [...magAsList(room.participants), ...magAsList(room.participantHistory)];
+    const mine = everyone.find(p => String(p.userId) === String(myUserId));
+    const other = inviter ?? everyone.find(p => String(p.userId) !== String(myUserId));
+    const opponent = other ? magPlayer(other) : undefined;
+    if (opponent && inviter) {
+        // The inviter entry may lack the `type`; take it from the room if present.
+        const inRoom = everyone.find(p => String(p.userId) === opponent.userId);
+        opponent.active = inRoom ? inRoom.type !== 'inactive' : true;
+    }
+    return { me: mine ? magPlayer(mine) : undefined, opponent };
+}
+
 /**
  * Parse a room's `gameState.json` (a serialized JSON string) into the typed
  * engine state. Returns an empty object if absent or unparseable.
@@ -539,22 +614,39 @@ export function magParseGameState(room: IMagMultiplayerRoom): IMagParsedGameStat
     }
 }
 
-/** Engine-command `command` names. */
-export const MAG_CMD_JOIN_GAME = 'join_game';
-export const MAG_CMD_SELECT_CATEGORY = 'select_category';
-export const MAG_CMD_SUBMIT_ANSWERS = 'submit_answers';
-export const MAG_CMD_RESIGN = 'resign';
+// Engine-command `command` names.
+const MAG_CMD_JOIN_GAME = 'join_game';
+const MAG_CMD_INVITE = 'invite_to_game';
+const MAG_CMD_DECLINE_INVITE = 'decline_invite';
+const MAG_CMD_SELECT_CATEGORY = 'select_category';
+const MAG_CMD_SUBMIT_ANSWERS = 'submit_answers';
+const MAG_CMD_RESIGN = 'resign';
 
-function magClassicClientParameters(locale: string): { key: string; value: string }[] {
+/** An engine command with a structured payload (sent as a JSON string). */
+function magCommand(command: string, payload?: Record<string, unknown>): IMagEngineCommand {
+    return payload == null ? { command } : { command, dictionaryPayload: JSON.stringify(payload) };
+}
+
+/**
+ * The game client parameters of a friend game. `rankingNamespace`, `poolId` and
+ * `locale` are all the account's QuizDuel locale.
+ */
+function magClassicInviteClientParameters(locale: string): { key: string; value: string }[] {
     return [
-        { key: 'rankingNamespace', value: locale },
+        { key: 'difficultyMin', value: '0' },
+        { key: 'difficultyMax', value: '100' },
         { key: 'locale', value: locale },
+        { key: 'imageQuestionsPercentage', value: MAG_IMAGE_QUESTION_PERCENT },
+        { key: 'rankingNamespace', value: locale },
+        { key: 'poolId', value: locale },
     ];
 }
 
 /**
  * Invite a friend to a new classic 1v1 game (`multiplayer/createRoom`).
- * `friendUserId` is the opponent's MAG user id. Returns the created room.
+ * `friendUserId` is the opponent's MAG user id. The inviter joins the engine and
+ * records the invite (`join_game` + `invite_to_game`) in the same call. Returns
+ * the created room.
  */
 export async function magInviteFriendToGame(
     fetchRaw: MagRawFetch,
@@ -565,8 +657,11 @@ export async function magInviteFriendToGame(
         participantId: Number(auth.userId),
         roomTemplateName: MAG_CLASSIC_ROOM_TEMPLATE,
         invitees: [Number(friendUserId)],
-        initEngineParameters: { clientParameters: magClassicClientParameters(auth.locale) },
-        commands: [],
+        initEngineParameters: { clientParameters: magClassicInviteClientParameters(auth.locale) },
+        commands: [
+            magCommand(MAG_CMD_JOIN_GAME),
+            magCommand(MAG_CMD_INVITE, { invitee: Number(friendUserId) }),
+        ],
         matchAlreadyInvited: false,
     });
 }
@@ -591,7 +686,7 @@ function magClassicMatchmakingClientParameters(
         { key: 'difficultyMin', value: '0' },
         { key: 'difficultyMax', value: '100' },
         { key: 'locale', value: locale },
-        { key: 'chanceToGetImageQuestion', value: '20' },
+        { key: 'chanceToGetImageQuestion', value: MAG_IMAGE_QUESTION_PERCENT },
         { key: 'rankingNamespace', value: locale },
         { key: 'poolId', value: locale },
         { key: 'rankingTemplateName', value: MAG_CLASSIC_RANKING_TEMPLATE },
@@ -629,7 +724,7 @@ export async function magStartRandomGame(
         matchmakerTemplateName: MAG_CLASSIC_MATCHMAKING_TEMPLATE,
         matchmakerParameters: {
             clientParameters: magClassicMatchmakingClientParameters(auth.locale, opponent),
-            commands: [{ command: MAG_CMD_JOIN_GAME }],
+            commands: [magCommand(MAG_CMD_JOIN_GAME)],
         },
     });
 }
@@ -649,34 +744,34 @@ export async function magRefreshGames(
 }
 
 /**
- * Accept a game invite / join a room (`multiplayer/joinRoom`).
- * NOTE: this REST call is typically followed by a `join_game` engine command
- * via {@link magInvokeEngineCommands}.
+ * Accept a received game invite (`multiplayer/joinRoom`). Joins the room and the
+ * engine (`join_game`) in one call. Returns the updated room.
  */
-export async function magJoinRoom(
+export async function magAcceptRoomInvite(
     fetchRaw: MagRawFetch,
     auth: IMagAuth,
     roomId: string,
-    commands: IMagEngineCommand[] = [],
 ): Promise<IMagRoomResponse> {
     return magAuthedCall<IMagRoomResponse>(fetchRaw, auth, 'multiplayer/joinRoom', {
         roomId,
-        commands,
+        commands: [magCommand(MAG_CMD_JOIN_GAME)],
     });
 }
 
-/** Decline a received game invite (`multiplayer/declineRoomInvite`). */
+/**
+ * Decline a received game invite (`multiplayer/declineRoomInvite`), recording
+ * the decline in the engine (`decline_invite`).
+ */
 export async function magDeclineRoomInvite(
     fetchRaw: MagRawFetch,
     auth: IMagAuth,
     roomId: string,
     inviterUserId: string,
-    commands: IMagEngineCommand[] = [],
 ): Promise<IMagRoomResponse> {
     return magAuthedCall<IMagRoomResponse>(fetchRaw, auth, 'multiplayer/declineRoomInvite', {
         roomId,
         inviterUserId: Number(inviterUserId),
-        commands,
+        commands: [magCommand(MAG_CMD_DECLINE_INVITE)],
     });
 }
 
@@ -690,20 +785,18 @@ export async function magLeaveRoom(
     fetchRaw: MagRawFetch,
     auth: IMagAuth,
     roomId: string,
-    commands: IMagEngineCommand[] = [],
 ): Promise<IMagRoomResponse> {
     return magAuthedCall<IMagRoomResponse>(fetchRaw, auth, 'multiplayer/leaveRoom', {
         roomId,
-        commands,
+        commands: [],
     });
 }
 
 /**
- * Low-level: invoke one or more engine commands on a room
- * (`multiplayer/invokeEngineCommands`). Returns the updated room. Prefer the
- * typed gameplay helpers below.
+ * Invoke one or more engine commands on a room
+ * (`multiplayer/invokeEngineCommands`). Returns the updated room.
  */
-export async function magInvokeEngineCommands(
+async function magInvokeEngineCommands(
     fetchRaw: MagRawFetch,
     auth: IMagAuth,
     roomId: string,
@@ -744,6 +837,10 @@ export interface IMagGamePlayState {
     firstMoverUserId: string | null;
     /** The user id that resigned, if any. */
     resignedByUserId: string | null;
+    /** The user id that declined the invite, if any. */
+    declinedByUserId: string | null;
+    /** The room has ended (finished normally, resigned or timed out). */
+    roomFinished: boolean;
 }
 
 /**
@@ -770,6 +867,7 @@ export function magReadGamePlayState(
     let iJoined = false;
     let firstMoverUserId: string | null = null;
     let resignedByUserId: string | null = null;
+    let declinedByUserId: string | null = null;
 
     for (const inv of invocations) {
         const mine = String(inv.participantUserId) === String(myUserId);
@@ -800,6 +898,9 @@ export function magReadGamePlayState(
             case MAG_CMD_RESIGN:
                 resignedByUserId = String(inv.participantUserId);
                 break;
+            case MAG_CMD_DECLINE_INVITE:
+                declinedByUserId = String(inv.participantUserId);
+                break;
         }
     }
 
@@ -813,6 +914,10 @@ export function magReadGamePlayState(
         iJoined,
         firstMoverUserId,
         resignedByUserId,
+        declinedByUserId,
+        // `closed` only marks a private 2-player room and is the normal status
+        // of an in-progress game; `finished` is the only end status.
+        roomFinished: room.roomStatus === 'finished',
     };
 }
 
@@ -837,7 +942,7 @@ export async function magPlayRounds(
 
     const commands: IMagEngineCommand[] = [];
     if (!state.iJoined) {
-        commands.push({ command: MAG_CMD_JOIN_GAME });
+        commands.push(magCommand(MAG_CMD_JOIN_GAME));
     }
 
     for (let roundIndex = firstRound; roundIndex < playedRounds; roundIndex++) {
@@ -859,22 +964,17 @@ export async function magPlayRounds(
         const questionIds = category.questions.slice(0, state.questionsPerRound).map(q => q.id);
 
         if (existingCategoryId == null) {
-            commands.push({
-                command: MAG_CMD_SELECT_CATEGORY,
-                dictionaryPayload: JSON.stringify({ roundIndex, categoryId, isReady: true }),
-            });
+            commands.push(magCommand(MAG_CMD_SELECT_CATEGORY, { roundIndex, categoryId }));
         }
-        commands.push({
-            command: MAG_CMD_SUBMIT_ANSWERS,
-            dictionaryPayload: JSON.stringify({
+        commands.push(
+            magCommand(MAG_CMD_SUBMIT_ANSWERS, {
                 roundIndex,
                 answers: roundAnswers.map((answer, i) => ({
                     answer,
                     questionRevisionId: questionIds[i],
                 })),
-                isReady: true,
             }),
-        });
+        );
     }
 
     return magInvokeEngineCommands(fetchRaw, auth, room.id, commands);
@@ -886,5 +986,5 @@ export async function magGameResign(
     auth: IMagAuth,
     roomId: string,
 ): Promise<IMagRoomResponse> {
-    return magInvokeEngineCommands(fetchRaw, auth, roomId, [{ command: MAG_CMD_RESIGN }]);
+    return magInvokeEngineCommands(fetchRaw, auth, roomId, [magCommand(MAG_CMD_RESIGN)]);
 }
