@@ -39,7 +39,11 @@ export const userSelector = createSelector(entitiesSelector, entities => entitie
 
 export const foundUserSelector = createSelector(entitiesSelector, entities => entities.foundUser);
 
-export const gamesSelector = createSelector(entitiesSelector, entities => entities.games);
+export const gamesSelector = createSelector(entitiesSelector, entities =>
+    [...entities.games].sort(
+        (a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0) || b.game_id - a.game_id,
+    ),
+);
 
 export const friendsSelector = createSelector(entitiesSelector, entities => entities.friends);
 
