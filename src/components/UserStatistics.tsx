@@ -60,7 +60,7 @@ export function UserStatistics(): React.ReactElement {
             <div className="qd-user-statistics_categories">
                 <h4>Kategorien:</h4>
                 {catStats.map(cat => (
-                    <div className="qd-user-statistics_category">
+                    <div key={cat.cat_name} className="qd-user-statistics_category">
                         {cat.cat_name}: {formatPercentage(cat.percentCorrect)}
                     </div>
                 ))}
