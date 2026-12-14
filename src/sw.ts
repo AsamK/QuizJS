@@ -2,6 +2,7 @@
 /// <reference lib="webworker" />
 declare var self: ServiceWorkerGlobalScope;
 import {} from '.';
+import { NOTIFICATION_CLICK_MESSAGE } from './notifications';
 
 type ManifestEntry = {
     url: string;
@@ -54,6 +55,26 @@ self.addEventListener('fetch', event => {
     if (event.request.mode === 'navigate') {
         event.respondWith(fromCacheFallbackNetwork(NAVIGATE_TARGET));
     }
+});
+
+// Opens the app on a clicked game notification.
+self.addEventListener('notificationclick', event => {
+    event.notification.close();
+    const data = event.notification.data as { gameId?: number } | null;
+    event.waitUntil(
+        (async () => {
+            const windows = await self.clients.matchAll({
+                type: 'window',
+                includeUncontrolled: true,
+            });
+            const client = windows[0] ?? (await self.clients.openWindow(NAVIGATE_TARGET));
+            if (client == null) {
+                return;
+            }
+            await client.focus();
+            client.postMessage({ type: NOTIFICATION_CLICK_MESSAGE, gameId: data?.gameId });
+        })(),
+    );
 });
 
 async function precache(): Promise<void> {

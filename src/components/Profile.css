@@ -25,3 +25,12 @@
 .qd-profile_form > label {
     margin-bottom: 10px;
 }
+
+.qd-profile_notifications {
+    margin-top: 1em;
+}
+
+.qd-profile_notifications-hint {
+    color: gray;
+    font-size: 0.8em;
+}

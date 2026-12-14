@@ -11,8 +11,10 @@ import { Button } from './Button';
 import { FriendStatistics } from './FriendStatistics';
 import './Profile.css';
 import { UserStatistics } from './UserStatistics';
+import { useNotificationsEnabled } from './useGameNotifications';
 import { useRefresh } from './utils';
 import { STORAGE_KEY_COOKIE } from '../consts';
+import { notificationsSupported, setNotificationsEnabled } from '../notifications';
 
 function Profile(): React.ReactElement | null {
     const friends = useSelector(friendsSelector);
@@ -30,6 +32,14 @@ function Profile(): React.ReactElement | null {
     const [password, setPassword] = React.useState<string | null>(null);
     const [password2, setPassword2] = React.useState<string | null>(null);
     const [updatePassword, setUpdatePassword] = React.useState(false);
+    const notificationsEnabled = useNotificationsEnabled();
+    const [notificationsDenied, setNotificationsDenied] = React.useState(false);
+
+    function handleNotificationsChange(enabled: boolean) {
+        void setNotificationsEnabled(enabled).then(result =>
+            setNotificationsDenied(enabled && !result),
+        );
+    }
 
     function handleLogout() {
         localStorage.removeItem(STORAGE_KEY_COOKIE);
@@ -124,6 +134,22 @@ function Profile(): React.ReactElement | null {
                     <Button onClick={handleLogout}>Abmelden</Button>
                 </>
             )}
+            <div className="qd-profile_notifications">
+                <label>
+                    <input
+                        type="checkbox"
+                        checked={notificationsEnabled}
+                        disabled={!notificationsSupported()}
+                        onChange={e => handleNotificationsChange(e.target.checked)}
+                    />
+                    Benachrichtigungen, wenn ein Gegner gespielt oder dich herausgefordert hat
+                </label>
+                {notificationsDenied ? (
+                    <div className="qd-profile_notifications-hint">
+                        Benachrichtigungen sind im Browser blockiert.
+                    </div>
+                ) : null}
+            </div>
             <h3>Freunde:</h3>
             <div className="qd-profile_friends">{friendElements}</div>
             <h3>Deine Statistiken:</h3>

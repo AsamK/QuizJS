@@ -22,6 +22,7 @@ import AvatarEditor from './AvatarEditor';
 import QuizGame from './QuizGame';
 import QuizInterrogation from './QuizInterrogation';
 import Start from './Start';
+import { useGameNotifications } from './useGameNotifications';
 
 function App(): React.ReactElement {
     const isRefreshing = useSelector(refreshLoadingSelector);
@@ -31,6 +32,8 @@ function App(): React.ReactElement {
     const dispatch = useThunkDispatch();
 
     const [createNewAccount, setCreateNewAccount] = React.useState(false);
+
+    useGameNotifications(loggedIn);
 
     React.useEffect(() => {
         const cookie = localStorage.getItem(STORAGE_KEY_COOKIE);
