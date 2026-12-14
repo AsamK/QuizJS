@@ -49,6 +49,14 @@ interface IAvatarType {
     inherits?: number[];
     /** Slots that take this type's color when they have none of their own. */
     inheritsIfMissing?: number[];
+    /** Colors a component of this type can take; empty if it keeps its own colors. */
+    palette: string[];
+    /** Chance that a random avatar gets a random component of this type instead of the first. */
+    randomProbability: number;
+    /** Component and color of this type in the starter avatar. */
+    starter: [string | null, string | null];
+    /** Types whose color follows this type's color when editing. */
+    editorInherits?: string[];
 }
 
 /**
@@ -77,6 +85,13 @@ interface IAvatarItem {
     sprites: (string | null)[];
     /** Display name. */
     name?: string;
+    /** Kept for older avatars; not picked for new or random avatars. */
+    legacy?: boolean;
+    /**
+     * Conditions to own this component: 0 free, 1 VIP, 2 arena level, 3 purchase,
+     * 4 unlock. Missing means free.
+     */
+    requirements?: number[];
     /** Per slot part index: layers that replace the part's sprite. */
     rigs?: Record<string, RigLayer[]>;
 }
@@ -107,6 +122,8 @@ interface IAvatarData {
     items: Record<string, IAvatarItem>;
     /** [r1, g1, b1, r2, g2, b2, grey1, grey2], channels 0–1. */
     colors: Record<string, number[]>;
+    /** Colors only VIP users can choose. */
+    vipColors: string[];
     sprites: Record<string, IAvatarSprite>;
     /** Per legacy part, per index: [component, color] pairs. */
     legacy: [string, string | null][][][];
@@ -401,44 +418,95 @@ const EDITOR_TYPE_ORDER = [
     'Frame',
 ];
 
-/** Name prefixes of the colors offered per type; types not listed keep their own colors. */
-const EDITOR_COLOR_GROUPS: Record<string, string[]> = {
-    Face: ['Skin_', 'Colour'],
-    Mouth: ['Skin_', 'Colour'],
-    EyeIris: ['Eyes_', 'VIP_', 'Colour'],
-    Hair: ['Hair_', 'VIP_', 'Colour'],
-    Eyebrows: ['Hair_', 'VIP_', 'Colour'],
-    Moustache: ['Hair_', 'VIP_', 'Colour'],
-    Beard: ['Hair_', 'VIP_', 'Colour'],
-};
-
 export interface IAvatarCatalogType {
     tID: string;
     /** Components of this type. */
-    items: { iID: string; name: string }[];
+    items: { iID: string; name: string; legacy: boolean }[];
     /** Colors a component of this type can take; empty if it keeps its own colors. */
     colors: string[];
     /** Color used when a component has none. */
     fallbackColor: string | null;
+    /** Types whose color follows this type's color. */
+    editorInherits: string[];
 }
 
 /** The component types with their components and colors, for editing an avatar. */
 export async function loadAvatarCatalog(): Promise<IAvatarCatalogType[]> {
     const data = await loadAssets();
-    const colorNames = Object.keys(data.colors);
     return EDITOR_TYPE_ORDER.filter(tID => data.types[tID] != null).map(tID => ({
         tID,
         items: Object.entries(data.items)
             .filter(([, item]) => item.type === tID)
-            .map(([iID, item]) => ({ iID, name: item.name ?? iID })),
-        colors: (EDITOR_COLOR_GROUPS[tID] ?? []).flatMap(prefix =>
-            colorNames.filter(name => name.startsWith(prefix)),
-        ),
+            .map(([iID, item]) => ({ iID, name: item.name ?? iID, legacy: item.legacy ?? false })),
+        colors: data.types[tID].palette,
         fallbackColor: data.types[tID].fallbackColor,
+        editorInherits: data.types[tID].editorInherits ?? [],
     }));
 }
 
 /** The parts a composed, 10-digit-code or default avatar is drawn from. */
 export async function renderableAvatarParts(avatar: RenderableAvatar): Promise<IApiAvatarPart[]> {
     return avatarParts(await loadAssets(), avatar);
+}
+
+/**
+ * Give the types that follow another type's color (lips, beard, …) that color,
+ * if it is one of their own colors.
+ */
+function applyEditorInheritedColors(data: IAvatarData, parts: IApiAvatarPart[]): IApiAvatarPart[] {
+    const byType = new Map(parts.map(part => [part.tID, part]));
+    return parts.map(part => {
+        const parent = Object.entries(data.types).find(
+            ([tID, type]) => type.editorInherits?.includes(part.tID) && byType.has(tID),
+        );
+        const color = parent && byType.get(parent[0])?.cID;
+        return color && data.types[part.tID]?.palette.includes(color)
+            ? { ...part, cID: color }
+            : part;
+    });
+}
+
+/**
+ * The starter avatar: per type its starter component (often "none") and color.
+ * It replaces an empty or default avatar when saving.
+ */
+export async function createStarterAvatar(): Promise<IApiAvatarPart[]> {
+    const data = await loadAssets();
+    const parts = Object.entries(data.types).flatMap(([tID, type]) => {
+        const [iID, cID] = type.starter;
+        return iID != null && data.items[iID] != null ? [{ tID, iID, cID: cID ?? '' }] : [];
+    });
+    return applyEditorInheritedColors(data, parts);
+}
+
+function randomEntry<T>(values: T[]): T {
+    return values[Math.floor(Math.random() * values.length)];
+}
+
+/**
+ * A random avatar from the components and colors a user without VIP or
+ * purchases owns. Per type, with the type's random probability a random
+ * component, otherwise the type's first one (often "none").
+ */
+export async function createRandomAvatar(): Promise<IApiAvatarPart[]> {
+    const data = await loadAssets();
+    const vipColors = new Set(data.vipColors);
+    const parts = Object.entries(data.types).flatMap(([tID, type]) => {
+        const candidates = Object.entries(data.items)
+            .filter(
+                ([, item]) =>
+                    item.type === tID &&
+                    !item.legacy &&
+                    (item.requirements ?? []).every(condition => condition === 0),
+            )
+            .map(([candidate]) => candidate);
+        if (candidates.length === 0) {
+            return [];
+        }
+        const iID =
+            Math.random() <= type.randomProbability ? randomEntry(candidates) : candidates[0];
+        const colors = type.palette.filter(color => !vipColors.has(color));
+        return [{ tID, iID, cID: colors.length > 0 ? randomEntry(colors) : '' }];
+    });
+    return applyEditorInheritedColors(data, parts);
 }

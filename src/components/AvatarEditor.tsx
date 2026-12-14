@@ -6,12 +6,18 @@ import { showAvatarEditor } from '../redux/actions/ui.actions';
 import { userSelector } from '../redux/selectors/entities.selectors';
 import { useThunkDispatch } from '../redux/store';
 import { updateAvatar } from '../redux/thunks';
+import type { IAvatar } from '../utils/avatar';
 import { resolveAvatar } from '../utils/avatar';
 
 import Avatar from './Avatar';
 import './AvatarEditor.css';
 import type { IAvatarCatalogType } from './avatarRenderer';
-import { loadAvatarCatalog, renderableAvatarParts } from './avatarRenderer';
+import {
+    createRandomAvatar,
+    createStarterAvatar,
+    loadAvatarCatalog,
+    renderableAvatarParts,
+} from './avatarRenderer';
 import { Button } from './Button';
 
 const TYPE_LABELS: Record<string, string> = {
@@ -116,6 +122,13 @@ function Stepper({ label, value, options, onChange }: IStepperProps): React.Reac
     );
 }
 
+/** The parts of an avatar; image, flag and default avatars have none. */
+function partsOf(avatar: IAvatar): Promise<IApiAvatarPart[]> {
+    return avatar.kind === 'parts' || avatar.kind === 'legacy'
+        ? renderableAvatarParts(avatar)
+        : Promise.resolve([]);
+}
+
 function AvatarEditor(): React.ReactElement {
     const user = useSelector(userSelector);
     const dispatch = useThunkDispatch();
@@ -130,13 +143,11 @@ function AvatarEditor(): React.ReactElement {
             return;
         }
         let current = true;
-        const avatar = resolveAvatar(user.avatar_code, user.avatar_parts);
-        // Start from the current avatar; image and flag avatars have no parts.
-        const initialParts =
-            avatar.kind === 'parts' || avatar.kind === 'legacy'
-                ? renderableAvatarParts(avatar)
-                : Promise.resolve([]);
-        Promise.all([loadAvatarCatalog(), initialParts]).then(
+        // Start from the current avatar.
+        Promise.all([
+            loadAvatarCatalog(),
+            partsOf(resolveAvatar(user.avatar_code, user.avatar_parts)),
+        ]).then(
             ([loadedCatalog, initial]) => {
                 if (current) {
                     setCatalog(loadedCatalog);
@@ -163,16 +174,58 @@ function AvatarEditor(): React.ReactElement {
             const next = { ...previous };
             if (iID === '') {
                 delete next[type.tID];
-            } else {
-                const color =
-                    type.colors.length === 0
-                        ? ''
-                        : (cID ?? previous?.[type.tID]?.cID) ||
-                          type.fallbackColor ||
-                          type.colors[0];
-                next[type.tID] = { iID, cID: color };
+                return next;
+            }
+            // A type that follows another type's color (beard → hair) starts with that color.
+            const parent = catalog?.find(t => t.editorInherits.includes(type.tID));
+            const parentColor = parent && previous?.[parent.tID]?.cID;
+            const color =
+                type.colors.length === 0
+                    ? ''
+                    : (cID ?? previous?.[type.tID]?.cID) ||
+                      (parentColor && type.colors.includes(parentColor) ? parentColor : '') ||
+                      type.fallbackColor ||
+                      type.colors[0];
+            next[type.tID] = { iID, cID: color };
+            // Changing a color changes the types that follow it.
+            if (cID != null) {
+                for (const child of catalog ?? []) {
+                    const current = next[child.tID];
+                    if (
+                        type.editorInherits.includes(child.tID) &&
+                        current &&
+                        child.colors.includes(cID)
+                    ) {
+                        next[child.tID] = { ...current, cID };
+                    }
+                }
             }
             return next;
+        });
+    }
+
+    function replaceWith(create: () => Promise<IApiAvatarPart[]>) {
+        create().then(
+            created => {
+                setSaveState('idle');
+                setSelection(toSelection(created));
+            },
+            () => setSaveState('error'),
+        );
+    }
+
+    /**
+     * Resets to the avatar from the avatar code; if that is already shown,
+     * removes all parts.
+     */
+    function clear() {
+        replaceWith(async () => {
+            const codeParts = await partsOf(resolveAvatar(user?.avatar_code, null));
+            const codeSelection = toSelection(codeParts);
+            const isShown =
+                catalog != null &&
+                JSON.stringify(toParts(catalog, codeSelection)) === JSON.stringify(parts);
+            return isShown ? [] : codeParts;
         });
     }
 
@@ -206,7 +259,9 @@ function AvatarEditor(): React.ReactElement {
                                         { value: '', label: '—' },
                                         ...type.items.map(item => ({
                                             value: item.iID,
-                                            label: item.name,
+                                            label: item.legacy
+                                                ? `${item.name} (Legacy)`
+                                                : item.name,
                                         })),
                                     ]}
                                     onChange={iID => change(type, iID)}
@@ -230,15 +285,14 @@ function AvatarEditor(): React.ReactElement {
                 <div>Lade…</div>
             ) : null}
             <div className="qd-avatar-editor_actions">
-                <Button
-                    dangerous
-                    disabled={!selection}
-                    onClick={() => {
-                        setSaveState('idle');
-                        setSelection({});
-                    }}
-                >
+                <Button dangerous disabled={!selection} onClick={clear}>
                     Leeren
+                </Button>
+                <Button disabled={!selection} onClick={() => replaceWith(createStarterAvatar)}>
+                    Standard
+                </Button>
+                <Button disabled={!selection} onClick={() => replaceWith(createRandomAvatar)}>
+                    Zufall
                 </Button>
                 <Button
                     highlighted
