@@ -24,17 +24,17 @@ export function createAppStore(): Store<IAppStore, AppAction> {
         reduxMiddlewares.push(freeze);
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+    // oxlint-disable-next-line @typescript-eslint/no-unsafe-assignment
     const composeEnhancers =
         (process.env.NODE_ENV !== 'production' &&
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any
+            // oxlint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any
             (window as any).__REDUX_DEVTOOLS_EXTENSION_COMPOSE__) ||
         compose;
 
     return createStore(
         rootReducer,
         undefined,
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument , @typescript-eslint/no-unsafe-call
+        // oxlint-disable-next-line @typescript-eslint/no-unsafe-argument , @typescript-eslint/no-unsafe-call
         composeEnhancers(applyMiddleware(...reduxMiddlewares)),
     );
 }

@@ -107,7 +107,7 @@ export function Interrogation({
         updateElapsedSeconds,
     ]);
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
     const answerOrder = React.useMemo(() => getRandomOrder(4), [question]);
 
     const answerElements = answers.map((answer, i) => (

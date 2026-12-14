@@ -161,7 +161,7 @@ function AvatarEditor(): React.ReactElement {
         };
         // Start once the user is known; later changes of the stored avatar (e.g.
         // after saving) must not reset the editor.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // oxlint-disable-next-line react-hooks/exhaustive-deps
     }, [userLoaded]);
 
     const onBack = React.useCallback(() => dispatch(showAvatarEditor(false)), [dispatch]);

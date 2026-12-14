@@ -9,8 +9,8 @@
  * Distributed under the BSD License
  * See http://pajhome.org.uk/crypt/md5 for more info.
  */
-/* eslint-disable no-bitwise */
-/* eslint-disable @typescript-eslint/no-unused-expressions */
+/* oxlint-disable no-bitwise */
+/* oxlint-disable @typescript-eslint/no-unused-expressions */
 
 export function MD5(d: string): string {
     const result = M(V(Y(X(d), 8 * d.length)));

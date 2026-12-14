@@ -44,7 +44,7 @@ function Avatar({ avatarCode, avatarParts }: IAvatarProps): React.ReactElement<I
             current = false;
         };
         // The key identifies the avatar; the object itself is recreated every render.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // oxlint-disable-next-line react-hooks/exhaustive-deps
     }, [key]);
 
     let content: React.ReactElement;

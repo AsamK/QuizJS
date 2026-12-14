@@ -126,7 +126,7 @@ function Game(): React.ReactElement {
     const [showPlayAgain, setShowPlayAgain] = React.useState(true);
 
     if (!game) {
-        return <div>'Loading game...'</div>;
+        return <div>Loading game...</div>;
     }
     const yourCorrectAnswers = gameRound.reduce(
         (sum, r) => sum + r.yourAnswers.filter(a => a === AnswerType.CORRECT).length,

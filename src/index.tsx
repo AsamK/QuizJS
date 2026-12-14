@@ -39,7 +39,7 @@ if (process.env.NODE_ENV === 'production') {
 
         document.addEventListener('visibilitychange', async () => {
             if (serviceWorkerRegistered && !document.hidden) {
-                (await navigator.serviceWorker.getRegistration())?.update();
+                void (await navigator.serviceWorker.getRegistration())?.update();
             }
         });
     }

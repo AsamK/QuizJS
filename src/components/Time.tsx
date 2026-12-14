@@ -32,6 +32,8 @@ export function Time(props: ITimeProps): React.ReactElement<ITimeProps> {
     }, [timerInterval]);
 
     const { showSeconds, showDays, timestamp } = props;
+    // The component re-renders on a timer precisely to show the current time.
+    // oxlint-disable-next-line react/purity
     let diff = new Date().valueOf() - new Date(timestamp).valueOf();
     if (diff < 0) {
         // Future date shouldn't happen

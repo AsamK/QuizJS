@@ -184,7 +184,8 @@ async function magCall<T>(
     let parsed: (T & { exception?: string; message?: string; description?: string }) | null;
     try {
         parsed = JSON.parse(text) as
-            (T & { exception?: string; message?: string; description?: string }) | null;
+            | (T & { exception?: string; message?: string; description?: string })
+            | null;
     } catch {
         throw new MagError(status, text.trim() || 'Davinci error', text);
     }
