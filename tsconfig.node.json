@@ -2,7 +2,9 @@
     "extends": "./tsconfig.json",
     "compilerOptions": {
         "lib": ["ES2023"],
-        "types": ["node"]
+        "types": ["node"],
+        // vite-plugin-pwa's declarations need DOM/WebWorker types and an uninstalled optional package.
+        "skipLibCheck": true
     },
     "include": ["vite.config.ts"],
     "exclude": []

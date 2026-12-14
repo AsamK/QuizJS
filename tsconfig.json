@@ -19,7 +19,6 @@
         "noFallthroughCasesInSwitch": true,
         "forceConsistentCasingInFileNames": true,
         "esModuleInterop": true,
-        "skipLibCheck": true,
         "paths": {
             "*": ["./typings/*"]
         }

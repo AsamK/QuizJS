@@ -1,9 +1,9 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 
+import { NOTIFICATION_CLICK_MESSAGE } from '../consts';
 import {
     gameNotifications,
-    NOTIFICATION_CLICK_MESSAGE,
     notificationsEnabled,
     showGameNotification,
     subscribeNotificationsEnabled,

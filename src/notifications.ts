@@ -2,9 +2,6 @@ import { GameState } from './api/IApiGame';
 import { STORAGE_KEY_NOTIFICATIONS } from './consts';
 import type { IGame } from './redux/interfaces/IGame';
 
-/** Message posted by the service worker when one of its notifications is clicked. */
-export const NOTIFICATION_CLICK_MESSAGE = 'qd-notification-click';
-
 export interface IGameNotification {
     gameId: number;
     title: string;
