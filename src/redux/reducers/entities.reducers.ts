@@ -92,6 +92,7 @@ export function friends(state: IUser[] = [], action: AppAction): typeof state {
                 ...state,
                 {
                     avatar_code: null,
+                    avatar_parts: null,
                     blocked: null,
                     board_game_player: false,
                     email: null,

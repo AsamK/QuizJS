@@ -1,5 +1,8 @@
+import type { IApiAvatarPart } from '../../api/IApiAvatarPart';
+
 export interface IUser {
     avatar_code: string | null;
+    avatar_parts: IApiAvatarPart[] | null;
     blocked: null;
     board_game_player: boolean;
     email: string | null;

@@ -35,7 +35,7 @@ export function FriendStatistics(): React.ReactElement {
         <div className="qd-friend-statistics">
             {friendStats.map(friend => (
                 <div className="qd-friend-statistics_friend">
-                    <Avatar avatarCode={friend.avatar_code} />
+                    <Avatar avatarCode={friend.avatar_code} avatarParts={friend.avatar_parts} />
                     <div className="qd-friend-statistics_name">{friend.name}</div>
                     <div className="qd-friend-statistics_stats">
                         <div className="qd-friend-statistics_won">{friend.n_games_won}</div>

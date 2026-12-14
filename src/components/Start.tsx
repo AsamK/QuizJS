@@ -41,7 +41,10 @@ function StartElement({
     return (
         <div className="qd-start_entry" onClick={() => onGameSelected(game.game_id)}>
             <div className="qd-start_entry_opponent">
-                <Avatar avatarCode={game.opponent.avatar_code} />
+                <Avatar
+                    avatarCode={game.opponent.avatar_code}
+                    avatarParts={game.opponent.avatar_parts}
+                />
                 {game.opponent.name}
                 <div className="qd-start_entry_info">
                     {game.state === GameState.ELAPSED
@@ -184,7 +187,9 @@ function Start(): React.ReactElement {
         <div className="qd-start">
             Eingeloggt als:{' '}
             <span onClick={onShowProfile}>
-                {user == null ? null : <Avatar avatarCode={user.avatar_code} />}
+                {user == null ? null : (
+                    <Avatar avatarCode={user.avatar_code} avatarParts={user.avatar_parts} />
+                )}
                 {!user ? 'Unbekannt' : user.name}
             </span>
             <div className="qd-start_new-game">

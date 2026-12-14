@@ -1,3 +1,4 @@
+import type { IApiAvatarPart } from './IApiAvatarPart';
 import type { IApiCoins } from './IApiCoins';
 import type { IApiDeviceToken } from './IApiDeviceToken';
 import type { IApiGame } from './IApiGame';
@@ -5,6 +6,7 @@ import type { IApiQuiz } from './IApiQuiz';
 
 export interface IApiUser {
     avatar_code: string | null;
+    avatar_parts: IApiAvatarPart[] | null;
     avatar: null;
     blocked: null;
     board_game_player: boolean;

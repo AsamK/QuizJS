@@ -125,13 +125,20 @@ function Game(): React.ReactElement {
             <Button onClick={onBack}> Zurück</Button>
             <div className="qd-game_header">
                 <div className="qd-game_user">
-                    <Avatar avatarCode={user ? user.avatar_code : null} /> Ich
+                    <Avatar
+                        avatarCode={user ? user.avatar_code : null}
+                        avatarParts={user?.avatar_parts}
+                    />{' '}
+                    Ich
                 </div>
                 <div className="qd-game_points">
                     {yourCorrectAnswers} - {opponentCorrectAnswers}
                 </div>
                 <div className="qd-game_user">
-                    <Avatar avatarCode={game.opponent.avatar_code} />
+                    <Avatar
+                        avatarCode={game.opponent.avatar_code}
+                        avatarParts={game.opponent.avatar_parts}
+                    />
                     {game.opponent.name}
                 </div>
             </div>

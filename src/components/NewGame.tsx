@@ -46,7 +46,8 @@ function NewGame(): React.ReactElement {
                     className="qd-new-game_friend"
                     onClick={() => onCreateGame(friend.user_id)}
                 >
-                    <Avatar avatarCode={friend.avatar_code} /> {friend.name}
+                    <Avatar avatarCode={friend.avatar_code} avatarParts={friend.avatar_parts} />{' '}
+                    {friend.name}
                     <span className="qd-new-game_friend-email">{friend.email}</span>
                 </div>
             )),
@@ -70,7 +71,11 @@ function NewGame(): React.ReactElement {
                         className="qd-new-game_user"
                         onClick={() => onCreateGame(foundUser.user_id)}
                     >
-                        <Avatar avatarCode={foundUser.avatar_code} /> {foundUser.name}
+                        <Avatar
+                            avatarCode={foundUser.avatar_code}
+                            avatarParts={foundUser.avatar_parts}
+                        />{' '}
+                        {foundUser.name}
                     </div>
                 )}
             </div>

@@ -51,7 +51,11 @@ function QuizGame(): React.ReactElement {
             <Button onClick={onBack}>Zurück</Button>
             <div className="qd-quiz-game_header">
                 <div className="qd-quiz-game_user">
-                    <Avatar avatarCode={user ? user.avatar_code : null} /> Ich
+                    <Avatar
+                        avatarCode={user ? user.avatar_code : null}
+                        avatarParts={user?.avatar_parts}
+                    />{' '}
+                    Ich
                 </div>
                 <div className="qd-quiz-game_points">
                     {yourCorrectAnswers} - {opponentCorrectAnswers}

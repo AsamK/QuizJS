@@ -10,6 +10,7 @@
 
 import type {
     IMagAuth,
+    IMagAvatarComponent,
     IMagChatThread,
     IMagChatThreadsResponse,
     IMagClassicGameRoom,
@@ -23,6 +24,7 @@ import type {
     IMagParsedGameState,
     IMagPlayer,
     IMagPlayerStatistics,
+    IMagPublicUserState,
     IMagQuizAnswerInput,
     IMagQuizzesResponse,
     IMagRoomParticipant,
@@ -565,6 +567,31 @@ export function magClassicGameRooms(
     return [...rooms, ...invites];
 }
 
+/**
+ * The composed avatar from a public profile: a user's `publicUserState` or a
+ * room participant's `publicWriteState` (both carry the serialized profile with
+ * `CosmeticsPublicData.AvatarData.Components`). `null` if there is none.
+ */
+export function magAvatarParts(
+    state: IMagPublicUserState | string | null | undefined,
+): IMagAvatarComponent[] | null {
+    const json = typeof state === 'object' && state != null ? state.readWriteState : state;
+    if (!json || !json.startsWith('{')) {
+        return null;
+    }
+    try {
+        const profile = JSON.parse(json) as {
+            CosmeticsPublicData?: {
+                AvatarData?: { Components?: IMagAvatarComponent[] } | null;
+            } | null;
+        };
+        const components = profile.CosmeticsPublicData?.AvatarData?.Components;
+        return components && components.length > 0 ? components : null;
+    } catch {
+        return null;
+    }
+}
+
 function magPlayer(p: IMagRoomParticipant): IMagPlayer {
     const meta = (key: string): string | undefined => p.metadata?.find(m => m.key === key)?.value;
     return {
@@ -573,6 +600,7 @@ function magPlayer(p: IMagRoomParticipant): IMagPlayer {
         // `usernameForTag`/`username` are the plain / digit-tagged variants.
         name: meta('username') ?? p.usernameForTag ?? p.username ?? '',
         avatarCode: meta('avatarCode') ?? '',
+        avatarParts: magAvatarParts(p.publicWriteState),
         active: p.type !== 'inactive',
     };
 }

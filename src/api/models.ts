@@ -38,6 +38,19 @@ export interface IMagSessionUser {
 // Users
 // ---------------------------------------------------------------------------
 
+/** One part of a composed avatar: component type, component and color names. */
+export interface IMagAvatarComponent {
+    tID: string;
+    iID: string;
+    /** Empty or `null` when the part keeps its own colors. */
+    cID: string | null;
+}
+
+/** `publicUserState` of a user: `readWriteState` is the serialized public profile. */
+export interface IMagPublicUserState {
+    readWriteState?: string;
+}
+
 export interface IMagUser {
     userId: string;
     username: string;
@@ -46,7 +59,7 @@ export interface IMagUser {
     avatarCode?: string;
     email?: string;
     locale?: string;
-    publicUserState: unknown;
+    publicUserState: IMagPublicUserState | string | null;
 }
 
 /** `getFriends`, `globalTopList`, `friendsTopList`. */
@@ -112,7 +125,7 @@ export interface IMagFriendStatistics {
     gamesLost: string;
     /** Spelled `gamestied` (lower-case t) on the wire. */
     gamestied: string;
-    publicUserState: unknown;
+    publicUserState: IMagPublicUserState | string | null;
 }
 
 /** `user/quizduel/getFriendStatistics`. */
@@ -282,6 +295,8 @@ export interface IMagRoomParticipant {
     avatarId?: string;
     /** `{ key, value }` pairs; carries `username` and `avatarCode`. */
     metadata?: { key: string; value: string }[];
+    /** Serialized public profile (same content as a user's `readWriteState`). */
+    publicWriteState?: string;
     [key: string]: unknown;
 }
 
@@ -446,6 +461,8 @@ export interface IMagPlayer {
     userId: string;
     name: string;
     avatarCode: string;
+    /** The composed avatar, if the player has one. */
+    avatarParts: IMagAvatarComponent[] | null;
     /** False for an opponent who never joined (an inactive account). */
     active: boolean;
 }

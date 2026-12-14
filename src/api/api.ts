@@ -6,6 +6,7 @@ import {
     magAcceptRoomInvite,
     magAddFriend,
     magAsList as asList,
+    magAvatarParts,
     magAuthFromSessionUser,
     magClassicGameRooms,
     magDeclineRoomInvite,
@@ -208,6 +209,7 @@ function mapRoomToGame(
         user_id: opponentPlayer?.userId ?? '',
         name: opponentPlayer ? opponentPlayer.name : 'Zufälliger Gegner',
         avatar_code: opponentPlayer?.avatarCode ?? '',
+        avatar_parts: opponentPlayer?.avatarParts ?? null,
         rating: 0,
         n_approved_questions: 0,
     };
@@ -452,6 +454,7 @@ function mapMagQuiz(q: IMagQuiz): IApiQuiz {
 function magUserToApiUser(u: IMagUser): IApiUser {
     return {
         avatar_code: u.avatarCode ?? null,
+        avatar_parts: magAvatarParts(u.publicUserState),
         avatar: null,
         blocked: null,
         board_game_player: false,
@@ -477,6 +480,7 @@ function magUserToOpponent(u: IMagUser): IApiOpponent {
         user_id: u.userId,
         name: u.username,
         avatar_code: u.avatarCode ?? '',
+        avatar_parts: magAvatarParts(u.publicUserState),
         rating: Number(u.rating) || 0,
         n_approved_questions: 0,
     };
@@ -603,21 +607,19 @@ async function buildStateResponse(
     await attachChatHistory(auth, games);
     const quizzes = asList(quizzesRes.apiQuizzes).map(mapMagQuiz);
     const friends = asList(friendsRes.apiUserList).map(magUserToApiUser);
-    // On a reload we have no session user; recover name/avatar from our own
-    // player entry in one of the rooms, otherwise fall back.
+    // Our own player entry in a room carries the composed avatar (which the
+    // session user lacks) and, on a reload, also our name and avatar code.
+    const mine = magClassicGameRooms(refresh)
+        .map(({ room }) => magRoomPlayers(room, auth.userId).me)
+        .find(player => player != null);
     const me =
         self ??
-        (() => {
-            for (const { room } of magClassicGameRooms(refresh)) {
-                const mine = magRoomPlayers(room, auth.userId).me;
-                if (mine) {
-                    return { name: mine.name, email: '', avatarCode: mine.avatarCode || null };
-                }
-            }
-            return { name: 'Spieler', email: '', avatarCode: null };
-        })();
+        (mine
+            ? { name: mine.name, email: '', avatarCode: mine.avatarCode || null }
+            : { name: 'Spieler', email: '', avatarCode: null });
     const user: IApiUser = {
         avatar_code: me.avatarCode,
+        avatar_parts: mine?.avatarParts ?? null,
         avatar: null,
         blocked: null,
         board_game_player: false,
@@ -1042,6 +1044,7 @@ export async function apiRequestGameStats(): Promise<IApiGameStats> {
             user_id: f.userId,
             name: f.username,
             avatar_code: f.avatarCode ?? null,
+            avatar_parts: magAvatarParts(f.publicUserState),
             n_games_won: Number(f.gamesWon) || 0,
             n_games_lost: Number(f.gamesLost) || 0,
             n_games_tied: Number(f.gamestied) || 0,

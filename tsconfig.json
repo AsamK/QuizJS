@@ -9,6 +9,7 @@
         "importHelpers": true,
         "esModuleInterop": true,
         "allowSyntheticDefaultImports": true,
+        "resolveJsonModule": true,
         "module": "esNext",
         "moduleResolution": "bundler",
         "target": "es2015",

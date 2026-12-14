@@ -1,8 +1,19 @@
 .qd-avatar {
-    margin: 5px;
+    display: inline-block;
+    margin: 0 5px;
+    vertical-align: middle;
 }
 
-.qd-avatar_code {
-    color: gray;
-    font-size: 0.5rem;
+.qd-avatar_image {
+    display: block;
+    height: 2em;
+    width: 2em;
+}
+
+.qd-avatar_flag {
+    font-size: 1.4em;
+    height: auto;
+    line-height: 1.25;
+    text-align: center;
+    width: 1.25em;
 }
