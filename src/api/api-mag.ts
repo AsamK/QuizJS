@@ -34,15 +34,12 @@ export const MAG_HOST = 'api.prod.magbackend.se';
 
 const MAG_SERVER_KEY_HEX = 'F19318F90AEDB74DFCDFF1EAA582F2E7AA3488EE8A645E18B50CBBA3511AAFDB';
 const MAG_TICKET_SALT = 'n7wk93';
-const MAG_APPLICATION_ID = 14;
+// The `quizduel_2` application, used for every call.
+const MAG_APPLICATION_ID = 27;
 const MAG_APPLICATION_KEY = '7mj63q1afcd5';
 const MAG_VERSION = '1.73.04';
 
-// The modern classic 1v1 game runs on the `quizduel_2` application (id 27) and
-// its multiplayer engine, not the `applicationId` used for login/social calls.
-// The user's login session is valid across these application ids.
-const MAG_QUIZDUEL2_APP_ID = 27;
-// Multiplayer templates for the classic game (from `MultiplayerConstants`).
+// Multiplayer templates for the classic game.
 const MAG_CLASSIC_ROOM_TEMPLATE = 'qd_classic_game_template';
 const MAG_CLASSIC_MATCHMAKING_TEMPLATE = 'qd_classic_game_matchmaking_template';
 const MAG_CLASSIC_RANKING_TEMPLATE = 'qd_classic_game_elo';
@@ -514,8 +511,7 @@ export async function magGetAllMyChatThreads(
 // Multiplayer games — matchmaking, rooms and play (nqd_engine_v2)
 // ---------------------------------------------------------------------------
 //
-// The modern classic 1v1 game runs on the `quizduel_2` application (id 27) and
-// its multiplayer engine. Lifecycle:
+// The classic 1v1 game runs on the multiplayer engine. Lifecycle:
 //   createRoom (friend) / startMatchmaking (random)  -> a room
 //   joinRoom / declineRoomInvite                     -> accept or decline
 //   invokeEngineCommands                             -> play (join_game ->
@@ -556,19 +552,6 @@ function magClassicClientParameters(locale: string): { key: string; value: strin
     ];
 }
 
-/** Authenticated call on the `quizduel_2` (id 27) multiplayer application. */
-async function magMultiplayerCall<T>(
-    fetchRaw: MagRawFetch,
-    auth: IMagAuth,
-    uri: string,
-    extraFields: Record<string, unknown> = {},
-): Promise<T> {
-    return magAuthedCall<T>(fetchRaw, auth, uri, {
-        applicationId: MAG_QUIZDUEL2_APP_ID,
-        ...extraFields,
-    });
-}
-
 /**
  * Invite a friend to a new classic 1v1 game (`multiplayer/createRoom`).
  * `friendUserId` is the opponent's MAG user id. Returns the created room.
@@ -578,7 +561,7 @@ export async function magInviteFriendToGame(
     auth: IMagAuth,
     friendUserId: string,
 ): Promise<IMagRoomResponse> {
-    return magMultiplayerCall<IMagRoomResponse>(fetchRaw, auth, 'multiplayer/createRoom', {
+    return magAuthedCall<IMagRoomResponse>(fetchRaw, auth, 'multiplayer/createRoom', {
         participantId: Number(auth.userId),
         roomTemplateName: MAG_CLASSIC_ROOM_TEMPLATE,
         invitees: [Number(friendUserId)],
@@ -641,19 +624,14 @@ export async function magStartRandomGame(
     auth: IMagAuth,
     opponent: MagRandomOpponent,
 ): Promise<IMagMatchmakingResponse> {
-    return magMultiplayerCall<IMagMatchmakingResponse>(
-        fetchRaw,
-        auth,
-        'multiplayer/startMatchmaking',
-        {
-            participantId: Number(auth.userId),
-            matchmakerTemplateName: MAG_CLASSIC_MATCHMAKING_TEMPLATE,
-            matchmakerParameters: {
-                clientParameters: magClassicMatchmakingClientParameters(auth.locale, opponent),
-                commands: [{ command: MAG_CMD_JOIN_GAME }],
-            },
+    return magAuthedCall<IMagMatchmakingResponse>(fetchRaw, auth, 'multiplayer/startMatchmaking', {
+        participantId: Number(auth.userId),
+        matchmakerTemplateName: MAG_CLASSIC_MATCHMAKING_TEMPLATE,
+        matchmakerParameters: {
+            clientParameters: magClassicMatchmakingClientParameters(auth.locale, opponent),
+            commands: [{ command: MAG_CMD_JOIN_GAME }],
         },
-    );
+    });
 }
 
 /**
@@ -664,15 +642,10 @@ export async function magRefreshGames(
     fetchRaw: MagRawFetch,
     auth: IMagAuth,
 ): Promise<IMagMultiplayerRefreshResponse> {
-    return magMultiplayerCall<IMagMultiplayerRefreshResponse>(
-        fetchRaw,
-        auth,
-        'multiplayer/refresh',
-        {
-            roomCacheEntries: [],
-            clanIds: [],
-        },
-    );
+    return magAuthedCall<IMagMultiplayerRefreshResponse>(fetchRaw, auth, 'multiplayer/refresh', {
+        roomCacheEntries: [],
+        clanIds: [],
+    });
 }
 
 /**
@@ -686,7 +659,7 @@ export async function magJoinRoom(
     roomId: string,
     commands: IMagEngineCommand[] = [],
 ): Promise<IMagRoomResponse> {
-    return magMultiplayerCall<IMagRoomResponse>(fetchRaw, auth, 'multiplayer/joinRoom', {
+    return magAuthedCall<IMagRoomResponse>(fetchRaw, auth, 'multiplayer/joinRoom', {
         roomId,
         commands,
     });
@@ -700,7 +673,7 @@ export async function magDeclineRoomInvite(
     inviterUserId: string,
     commands: IMagEngineCommand[] = [],
 ): Promise<IMagRoomResponse> {
-    return magMultiplayerCall<IMagRoomResponse>(fetchRaw, auth, 'multiplayer/declineRoomInvite', {
+    return magAuthedCall<IMagRoomResponse>(fetchRaw, auth, 'multiplayer/declineRoomInvite', {
         roomId,
         inviterUserId: Number(inviterUserId),
         commands,
@@ -719,7 +692,7 @@ export async function magLeaveRoom(
     roomId: string,
     commands: IMagEngineCommand[] = [],
 ): Promise<IMagRoomResponse> {
-    return magMultiplayerCall<IMagRoomResponse>(fetchRaw, auth, 'multiplayer/leaveRoom', {
+    return magAuthedCall<IMagRoomResponse>(fetchRaw, auth, 'multiplayer/leaveRoom', {
         roomId,
         commands,
     });
@@ -736,17 +709,12 @@ export async function magInvokeEngineCommands(
     roomId: string,
     commands: IMagEngineCommand[],
 ): Promise<IMagRoomResponse> {
-    return magMultiplayerCall<IMagRoomResponse>(
-        fetchRaw,
-        auth,
-        'multiplayer/invokeEngineCommands',
-        {
-            participantId: Number(auth.userId),
-            userId: Number(auth.userId),
-            roomId,
-            commands,
-        },
-    );
+    return magAuthedCall<IMagRoomResponse>(fetchRaw, auth, 'multiplayer/invokeEngineCommands', {
+        participantId: Number(auth.userId),
+        userId: Number(auth.userId),
+        roomId,
+        commands,
+    });
 }
 
 // --- Gameplay command helpers ----------------------------------------------
