@@ -57,8 +57,6 @@ import type { IApiQuiz, IApiQuizAnswer } from './IApiQuiz';
 import type { IApiQuizQuestion } from './IApiQuizQuestion';
 import type { IApiQuizResponse } from './IApiQuizResponse';
 import type { IApiSendMessageResponse } from './IApiSendMessageResponse';
-import type { IApiSettings } from './IApiSettings';
-import type { IApiStateResponse } from './IApiStateResponse';
 import type { IApiStats } from './IApiStats';
 import type { IApiUser } from './IApiUser';
 import type { IApiUserSearchResponse } from './IApiUserSearchResponse';
@@ -66,7 +64,6 @@ import type {
     IMagAuth,
     IMagChatThread,
     IMagChatThreadMessage,
-    IMagChatThreadStripped,
     IMagClassicGameRoom,
     IMagGameCategory,
     IMagGameQuestion,
@@ -126,7 +123,7 @@ function getAuth(): IMagAuth {
                 locale: parsed.locale,
             };
             // Older cookies hold only the auth (no `self`); the profile then
-            // falls back to the participant recovery in buildStateResponse.
+            // falls back to the participant recovery in buildOwnUser.
             if (parsed.self) {
                 currentSelf = parsed.self;
             }
@@ -512,117 +509,52 @@ function threadMessages(thread: IMagChatThread): IApiMessage[] {
     return asList(thread.messages).map(m => mapThreadMessage(m, members));
 }
 
-/** A minimal, static approximation of the legacy `settings` blob. */
-const DEFAULT_SETTINGS: IApiSettings = {
-    wiq_enabled: false,
-    ppf: 0,
-    feos: 0,
-    n_image_question_retries: 0,
-    facebook_events_enabled: false,
-    free_coin_generation_time: 0,
-    admob_med_id: '',
-    splash_freq: 0,
-    refresh_table_freq: 0,
-    lifelines_enabled: false,
-    lifelines: {},
-    max_free_games: 0,
-    check_limbo_games: false,
-    coin_bundles: {
-        coins_bundle_1: { color: '', text: '', coins: 0, coins_str: '' },
-        coins_bundle_2: { color: '', text: '', coins: 0, coins_str: '' },
-        coins_bundle_3: { color: '', text: '', coins: 0, coins_str: '' },
-        coins_bundle_4: { color: '', text: '', coins: 0, coins_str: '' },
-        coins_bundle_5: { color: '', text: '', coins: 0, coins_str: '' },
-    },
-    fulmium: false,
-    feo: false,
-    recommended_opponents_enabled: false,
-    n_free_coins_per_generation: 0,
-    cqm_enabled: false,
-    give_up_point_loss: 0,
-    override: { QUIZZES_MENU_NAME: 'Quizze' },
-    n_starting_coins: 0,
-    email_if_no_push_token: false,
-    refresh_frequency: 0,
-    monthly_quiz_enabled: false,
-    is_davinci: true,
-};
-
 /**
- * Best-effort: load each chat thread and attach its messages to ONE game whose
- * opponent is a member. Chat is per-opponent, so a thread can match several
- * games vs that opponent — but the message store is global and the UI filters it
- * by opponent, so attaching to a single game suffices. We must NOT attach to
- * every match: the legacy messages reducer dedupes new entries against the
- * pre-action state (not the in-progress one), so the same message id arriving on
- * N games in one response is pushed N times. Failures are swallowed so a chat
- * hiccup never blocks the game list.
+ * Load the chat history with one opponent. Chat is a per-opponent 1:1 thread
+ * (not per room), so find the thread that has the opponent as a member and load
+ * only that one. No thread yet means no messages.
  */
-async function attachChatHistory(auth: IMagAuth, games: IApiGame[]): Promise<void> {
-    if (games.length === 0) {
-        return;
-    }
-    let stripped: IMagChatThreadStripped[];
-    try {
-        const res = await magGetAllMyChatThreads(getMagFetch(), auth);
-        stripped = asList(res.chatThreadsStripped);
-    } catch {
-        return;
-    }
-    if (stripped.length === 0) {
-        return;
-    }
-    const threads = await Promise.all(
-        stripped.map(s => magGetChatThread(getMagFetch(), auth, s.chatThreadId).catch(() => null)),
+async function loadChatWith(auth: IMagAuth, opponentUserId: string): Promise<IApiMessage[]> {
+    const res = await magGetAllMyChatThreads(getMagFetch(), auth);
+    const stripped = asList(res.chatThreadsStripped).find(t =>
+        asList(t.threadMemberUserIds).map(String).includes(opponentUserId),
     );
-    for (const thread of threads) {
-        if (thread == null) {
-            continue;
-        }
-        const members = asList(thread.members).map(String);
-        const msgs = threadMessages(thread);
-        if (msgs.length === 0) {
-            continue;
-        }
-        const game = games.find(g => {
-            const oppId = String(g.opponent.user_id);
-            return oppId !== '' && members.includes(oppId);
-        });
-        if (game) {
-            game.messages = [...game.messages, ...msgs];
-        }
+    if (!stripped) {
+        return [];
     }
+    return threadMessages(await magGetChatThread(getMagFetch(), auth, stripped.chatThreadId));
 }
 
-async function buildStateResponse(
+/**
+ * The own account as a legacy {@link IApiUser}, without games, quizzes or
+ * friends (those are loaded separately). The session user lacks the composed
+ * avatar; it comes from our public profile. Without a persisted own profile
+ * (older cookies) name and avatar code are recovered from our player entry in
+ * a room.
+ */
+async function buildOwnUser(
     auth: IMagAuth,
-    self: { name: string; email: string; avatarCode: string | null } | undefined,
-    onlyActiveQuizzes = false,
-): Promise<IApiStateResponse> {
-    const [refresh, quizzesRes, friendsRes, ownAvatarParts] = await Promise.all([
-        magRefreshGames(getMagFetch(), auth),
-        magGetQuizzes(getMagFetch(), auth, onlyActiveQuizzes).catch(() => ({
-            apiQuizzes: [] as IMagQuiz[],
-        })),
-        magGetFriends(getMagFetch(), auth).catch(() => ({ apiUserList: [] as IMagUser[] })),
-        magReadPublicUserState(getMagFetch(), auth).then(magAvatarParts, () => null),
+    self: SelfProfile | undefined,
+    withAvatarParts: boolean,
+): Promise<IApiUser> {
+    const [ownAvatarParts, mine] = await Promise.all([
+        withAvatarParts
+            ? magReadPublicUserState(getMagFetch(), auth).then(magAvatarParts, () => null)
+            : null,
+        self
+            ? undefined
+            : magRefreshGames(getMagFetch(), auth).then(refresh =>
+                  magClassicGameRooms(refresh)
+                      .map(({ room }) => magRoomPlayers(room, auth.userId).me)
+                      .find(player => player != null),
+              ),
     ]);
-    const games = mapRefreshToGames(refresh, auth.userId);
-    await attachChatHistory(auth, games);
-    const quizzes = asList(quizzesRes.apiQuizzes).map(mapMagQuiz);
-    const friends = asList(friendsRes.apiUserList).map(magUserToApiUser);
-    // The session user lacks the composed avatar; it comes from our public
-    // profile, or else our own player entry in a room. That entry also gives
-    // our name and avatar code on a reload.
-    const mine = magClassicGameRooms(refresh)
-        .map(({ room }) => magRoomPlayers(room, auth.userId).me)
-        .find(player => player != null);
     const me =
         self ??
         (mine
             ? { name: mine.name, email: '', avatarCode: mine.avatarCode || null }
             : { name: 'Spieler', email: '', avatarCode: null });
-    const user: IApiUser = {
+    return {
         avatar_code: me.avatarCode,
         avatar_parts: ownAvatarParts ?? mine?.avatarParts ?? null,
         avatar: null,
@@ -633,17 +565,16 @@ async function buildStateResponse(
         email: me.email,
         enough_questions: true,
         facebook_id: null,
-        friends,
-        games,
+        friends: null,
+        games: [],
         name: me.name,
         only_chat_with_friends: false,
         q_reviewer: 0,
         qc: false,
-        quizzes,
+        quizzes: [],
         show_gift: false,
         user_id: auth.userId,
     };
-    return { fullscreen_promos: [], logged_in: true, user, settings: DEFAULT_SETTINGS };
 }
 
 function mapRefreshToGames(refresh: IMagMultiplayerRefreshResponse, myUserId: string): IApiGame[] {
@@ -670,8 +601,7 @@ function magErrorToPopup(error: unknown, title: string): IApiPopup {
 export async function apiLogin(
     userName: string,
     password: string,
-    onlyActiveQuizzes = false,
-): Promise<IApiPopup | { cookie: string; body: IApiStateResponse }> {
+): Promise<IApiPopup | { cookie: string; body: { user: IApiUser } }> {
     let sessionUser: IMagSessionUser;
     try {
         sessionUser = await magLogin(getMagFetch(), userName, password, QD_SERVER.locale);
@@ -684,7 +614,9 @@ export async function apiLogin(
         email: sessionUser.email ?? '',
         avatarCode: sessionUser.avatarCode ?? null,
     };
-    const body = await buildStateResponse(currentAuth, currentSelf, onlyActiveQuizzes);
+    // Only the own account: each screen loads the rest it shows. The avatar parts
+    // are loaded with the start screen's user refresh.
+    const body = { user: await buildOwnUser(currentAuth, currentSelf, false) };
     // The cookie carries the MAG auth plus the own profile (incl. email, which no
     // other endpoint returns); the thunks persist it in localStorage and
     // getAuth() restores both after a reload.
@@ -695,8 +627,7 @@ export async function apiCreateUser(
     userName: string,
     email: string,
     password: string,
-    onlyActiveQuizzes = false,
-): Promise<IApiPopup | { cookie: string; body: IApiStateResponse }> {
+): Promise<IApiPopup | { cookie: string; body: { user: IApiUser } }> {
     let sessionUser: IMagSessionUser;
     try {
         sessionUser = await magRegister(
@@ -716,7 +647,7 @@ export async function apiCreateUser(
         email: sessionUser.email ?? '',
         avatarCode: sessionUser.avatarCode ?? null,
     };
-    const body = await buildStateResponse(currentAuth, currentSelf, onlyActiveQuizzes);
+    const body = { user: await buildOwnUser(currentAuth, currentSelf, false) };
     return { cookie: serializeCookie(currentAuth, currentSelf), body };
 }
 
@@ -778,27 +709,51 @@ export async function apiAddDeviceTokenAndroid(
     return { t: true };
 }
 
-export async function apiRequestState(onlyActiveQuizzes = false): Promise<IApiStateResponse> {
+/** The own account (name, email, avatar), without games, quizzes or friends. */
+export async function apiRequestUser(): Promise<{ user: IApiUser }> {
     // getAuth() also restores the persisted own profile (incl. email) into
     // currentSelf; pass it so a reload keeps the Profile screen populated.
     const auth = getAuth();
-    return buildStateResponse(auth, currentSelf, onlyActiveQuizzes);
+    return { user: await buildOwnUser(auth, currentSelf, true) };
 }
 
+/** All games of the own account, without chat messages. */
+export async function apiRequestGameList(): Promise<IApiGamesResponse> {
+    const auth = getAuth();
+    const refresh = await magRefreshGames(getMagFetch(), auth);
+    return { games: mapRefreshToGames(refresh, auth.userId), coins: DEFAULT_COINS };
+}
+
+/** Only the given games, without chat messages. */
 export async function apiRequestGames(gameIds: number[]): Promise<IApiGamesResponse> {
     const auth = getAuth();
     const refresh = await magRefreshGames(getMagFetch(), auth);
     const ids = new Set(gameIds);
-    // Use the same mapping as the full-state build so received invites keep their
+    // Use the same mapping as the full game list so received invites keep their
     // inviter context (invitee-first turn logic) and the room/invite duplicate is
     // de-duped; re-mapping `rooms` alone dropped the invite context and wrongly
     // flipped the invitee's `your_turn` to false on refresh (play button disabled).
     const games = mapRefreshToGames(refresh, auth.userId).filter(game => ids.has(game.game_id));
-    // The Game view refreshes itself via loadGame -> apiRequestGames (not
-    // loadData), so chat history must be attached here too or an open game never
-    // shows new incoming messages.
-    await attachChatHistory(auth, games);
     return { games, coins: DEFAULT_COINS };
+}
+
+export async function apiRequestQuizzes(
+    onlyActiveQuizzes = false,
+): Promise<{ quizzes: IApiQuiz[] }> {
+    const res = await magGetQuizzes(getMagFetch(), getAuth(), onlyActiveQuizzes);
+    return { quizzes: asList(res.apiQuizzes).map(mapMagQuiz) };
+}
+
+export async function apiRequestFriends(): Promise<{ friends: IApiUser[] }> {
+    const res = await magGetFriends(getMagFetch(), getAuth());
+    return { friends: asList(res.apiUserList).map(magUserToApiUser) };
+}
+
+/** The chat history with one opponent (chat is per opponent, not per game). */
+export async function apiRequestChatMessages(
+    opponentUserId: string,
+): Promise<IApiSendMessageResponse> {
+    return { m: await loadChatWith(getAuth(), opponentUserId) };
 }
 
 export async function apiRequestGame(gameId: number): Promise<IApiGameResponse> {

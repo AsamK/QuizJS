@@ -4,18 +4,23 @@ import { useSelector } from 'react-redux';
 import { showCreateNewGame } from '../redux/actions/ui.actions';
 import { foundUserSelector, friendsSelector } from '../redux/selectors/entities.selectors';
 import { useThunkDispatch } from '../redux/store';
-import { createGame, createRandomGame, searchUser } from '../redux/thunks';
+import { createGame, createRandomGame, loadFriends, searchUser } from '../redux/thunks';
 import { debounce } from '../utils/utils';
 
 import Avatar from './Avatar';
 import { Button } from './Button';
 import './NewGame.css';
+import { useRefresh } from './utils';
 
 function NewGame(): React.ReactElement {
     const foundUser = useSelector(foundUserSelector);
     const friends = useSelector(friendsSelector);
 
     const dispatch = useThunkDispatch();
+
+    useRefresh(() => {
+        dispatch(loadFriends());
+    }, []);
 
     const onBack = React.useCallback(() => dispatch(showCreateNewGame(false)), [dispatch]);
     const onCreateGame = React.useCallback(

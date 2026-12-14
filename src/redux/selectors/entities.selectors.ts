@@ -1,6 +1,14 @@
 import { createSelector } from 'reselect';
 
-import { appDataAction } from '../actions/entities.actions';
+import {
+    loadChatAction,
+    loadFriendsAction,
+    loadGameListAction,
+    loadGamesAction,
+    loadQuizAction,
+    loadQuizzesAction,
+    loadUserAction,
+} from '../actions/entities.actions';
 import { LoadingState } from '../actions/requests.utils';
 import type { IAppStore } from '../interfaces/IAppStore';
 
@@ -8,9 +16,23 @@ const entitiesSelector = (state: IAppStore) => state.entities;
 
 export const loadingSelector = createSelector(entitiesSelector, entities => entities.loadingStates);
 
-export const refreshLoadingSelector = createSelector(
-    loadingSelector,
-    loadingStates => appDataAction.getLoadingState(loadingStates) === LoadingState.LOADING,
+/** Request id prefixes of the loads the refresh button triggers. */
+const REFRESH_REQUEST_PREFIXES = [
+    loadUserAction,
+    loadGameListAction,
+    loadGamesAction,
+    loadQuizzesAction,
+    loadQuizAction,
+    loadFriendsAction,
+    loadChatAction,
+].map(a => a.REQUEST);
+
+export const refreshLoadingSelector = createSelector(loadingSelector, loadingStates =>
+    Object.entries(loadingStates).some(
+        ([requestId, state]) =>
+            state === LoadingState.LOADING &&
+            REFRESH_REQUEST_PREFIXES.some(prefix => requestId.startsWith(prefix)),
+    ),
 );
 
 export const userSelector = createSelector(entitiesSelector, entities => entities.user);

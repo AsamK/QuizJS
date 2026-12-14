@@ -4,9 +4,9 @@ import type { IApiGameResponse } from '../../api/IApiGameResponse';
 import type { IApiGamesResponse } from '../../api/IApiGamesResponse';
 import type { IApiGameStats } from '../../api/IApiGameStats';
 import type { IApiPopup } from '../../api/IApiPopup';
+import type { IApiQuiz } from '../../api/IApiQuiz';
 import type { IApiQuizResponse } from '../../api/IApiQuizResponse';
 import type { IApiSendMessageResponse } from '../../api/IApiSendMessageResponse';
-import type { IApiStateResponse } from '../../api/IApiStateResponse';
 import type { IApiStats } from '../../api/IApiStats';
 import type { IApiUser } from '../../api/IApiUser';
 import type { IApiUserSearchResponse } from '../../api/IApiUserSearchResponse';
@@ -26,7 +26,7 @@ export const createUserAction = new ActionType<
     'CREATE_USER_REQUEST',
     'CREATE_USER_RESPONSE',
     'CREATE_USER_ERROR',
-    IApiStateResponse,
+    { user: IApiUser },
     IApiPopup
 >('CREATE_USER_REQUEST', 'CREATE_USER_RESPONSE', 'CREATE_USER_ERROR');
 
@@ -50,17 +50,51 @@ export const loginAction = new ActionType<
     'LOGIN_REQUEST',
     'LOGIN_RESPONSE',
     'LOGIN_ERROR',
-    IApiStateResponse,
+    { user: IApiUser },
     IApiPopup
 >('LOGIN_REQUEST', 'LOGIN_RESPONSE', 'LOGIN_ERROR');
 
-export const appDataAction = new ActionType<
-    'APP_DATA_REQUEST',
-    'APP_DATA_RESPONSE',
-    'APP_DATA_ERROR',
-    IApiStateResponse,
+export const loadUserAction = new ActionType<
+    'LOAD_USER_REQUEST',
+    'LOAD_USER_RESPONSE',
+    'LOAD_USER_ERROR',
+    { user: IApiUser },
     IApiPopup
->('APP_DATA_REQUEST', 'APP_DATA_RESPONSE', 'APP_DATA_ERROR');
+>('LOAD_USER_REQUEST', 'LOAD_USER_RESPONSE', 'LOAD_USER_ERROR');
+
+export const loadGameListAction = new ActionType<
+    'LOAD_GAME_LIST_REQUEST',
+    'LOAD_GAME_LIST_RESPONSE',
+    'LOAD_GAME_LIST_ERROR',
+    IApiGamesResponse,
+    IApiPopup
+>('LOAD_GAME_LIST_REQUEST', 'LOAD_GAME_LIST_RESPONSE', 'LOAD_GAME_LIST_ERROR');
+
+export const loadQuizzesAction = new ActionType<
+    'LOAD_QUIZZES_REQUEST',
+    'LOAD_QUIZZES_RESPONSE',
+    'LOAD_QUIZZES_ERROR',
+    { quizzes: IApiQuiz[] },
+    IApiPopup
+>('LOAD_QUIZZES_REQUEST', 'LOAD_QUIZZES_RESPONSE', 'LOAD_QUIZZES_ERROR');
+
+export const loadFriendsAction = new ActionType<
+    'LOAD_FRIENDS_REQUEST',
+    'LOAD_FRIENDS_RESPONSE',
+    'LOAD_FRIENDS_ERROR',
+    { friends: IApiUser[] },
+    IApiPopup
+>('LOAD_FRIENDS_REQUEST', 'LOAD_FRIENDS_RESPONSE', 'LOAD_FRIENDS_ERROR');
+
+/** Chat history with one opponent; `id` is the opponent's user id. */
+export const loadChatAction = new ActionType<
+    'LOAD_CHAT_REQUEST',
+    'LOAD_CHAT_RESPONSE',
+    'LOAD_CHAT_ERROR',
+    IApiSendMessageResponse,
+    IApiPopup,
+    { id: string }
+>('LOAD_CHAT_REQUEST', 'LOAD_CHAT_RESPONSE', 'LOAD_CHAT_ERROR');
 
 export const createGameAction = new ActionType<
     'CREATE_GAME_REQUEST',

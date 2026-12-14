@@ -29,6 +29,8 @@ import {
     createGame,
     declineGame,
     giveUpGame,
+    loadChat,
+    loadFriends,
     loadGame,
     removeFriend,
     sendMessageForGame,
@@ -44,6 +46,7 @@ import { Messaging } from './Messaging';
 import { Modal } from './modals/Modal';
 import { ModalDialog } from './modals/ModalDialog';
 import { ModalDialogOptions } from './modals/ModalDialogOptions';
+import { useRefresh } from './utils';
 
 function Game(): React.ReactElement {
     const againButtonDisabled = useSelector(selectedGameExistsRunningGameWithPlayer);
@@ -105,6 +108,19 @@ function Game(): React.ReactElement {
             requestGame(currentGameId);
         }
     }, [currentGameId, isUploading, requestGame]);
+
+    // Chat is per opponent: load only this opponent's messages.
+    const opponentId = game?.opponent.user_id;
+    useRefresh(() => {
+        if (opponentId) {
+            dispatch(loadChat(opponentId));
+        }
+    }, [opponentId]);
+
+    // The friends decide between the add and remove friend button.
+    useRefresh(() => {
+        dispatch(loadFriends());
+    }, []);
 
     const [showQuestion, setShowQuestion] = React.useState<[number, number] | null>(null);
     const [showPlayAgain, setShowPlayAgain] = React.useState(true);

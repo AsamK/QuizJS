@@ -7,17 +7,22 @@ import type { IApiQuizQuestion } from '../../api/IApiQuizQuestion';
 import type { IApiStats } from '../../api/IApiStats';
 import {
     addFriendAction,
-    appDataAction,
     createGameAction,
+    createUserAction,
     declineGameAction,
     findUserAction,
     giveUpGameAction,
     INITIAL_MESSAGES,
+    loadChatAction,
+    loadFriendsAction,
     loadGameAction,
+    loadGameListAction,
     loadGamesAction,
     loadGameStatsAction,
     loadQuizAction,
+    loadQuizzesAction,
     loadStatsAction,
+    loadUserAction,
     loginAction,
     removeFriendAction,
     sendGameMessageAction,
@@ -56,8 +61,9 @@ export function loadingStates(
 
 export function user(state: IUser | null = null, action: AppAction): typeof state {
     switch (action.type) {
-        case appDataAction.RESPONSE:
+        case loadUserAction.RESPONSE:
         case loginAction.RESPONSE:
+        case createUserAction.RESPONSE:
             return action.response.user;
         case updateUserAction.RESPONSE:
             if (!state) {
@@ -77,15 +83,8 @@ export function user(state: IUser | null = null, action: AppAction): typeof stat
 
 export function friends(state: IUser[] = [], action: AppAction): typeof state {
     switch (action.type) {
-        case appDataAction.RESPONSE:
-        case loginAction.RESPONSE: {
-            const userFriends = action.response.user.friends;
-            if (!userFriends) {
-                return state;
-            }
-
-            return userFriends;
-        }
+        case loadFriendsAction.RESPONSE:
+            return action.response.friends;
         case addFriendAction.RESPONSE: {
             if (state.find(f => f.user_id === action.requestInfo.id)) {
                 // Prevent dupliate entry
@@ -152,10 +151,8 @@ const mapApiGameToGame = (game: IApiGame): IGame => ({
 
 export function games(state: IGame[] = [], action: AppAction): typeof state {
     switch (action.type) {
-        case appDataAction.RESPONSE:
-        case loginAction.RESPONSE: {
-            return action.response.user.games.map(mapApiGameToGame);
-        }
+        case loadGameListAction.RESPONSE:
+            return action.response.games.map(mapApiGameToGame);
         case createGameAction.RESPONSE:
         case loadGameAction.RESPONSE:
         case giveUpGameAction.RESPONSE:
@@ -197,22 +194,6 @@ export function gameQuestions(
     action: AppAction,
 ): typeof state {
     switch (action.type) {
-        case appDataAction.RESPONSE: {
-            let result: typeof state | undefined;
-            action.response.user.games.forEach(game => {
-                if (game.questions.length === 0) {
-                    return;
-                }
-                if (!result) {
-                    result = new Map(state);
-                }
-                result.set(
-                    game.game_id,
-                    game.questions.map(q => q.q_id),
-                );
-            });
-            return result || state;
-        }
         case createGameAction.RESPONSE:
         case loadGameAction.RESPONSE:
         case uploadRoundAction.RESPONSE: {
@@ -227,6 +208,7 @@ export function gameQuestions(
             );
             return result;
         }
+        case loadGameListAction.RESPONSE:
         case loadGamesAction.RESPONSE: {
             let result: typeof state | undefined;
             action.response.games.forEach(game => {
@@ -253,25 +235,6 @@ export function gameImageQuestions(
     action: AppAction,
 ): typeof state {
     switch (action.type) {
-        case appDataAction.RESPONSE: {
-            let result: typeof state | undefined;
-            action.response.user.games.forEach(game => {
-                if (game.image_questions.length === 0) {
-                    return;
-                }
-                if (!result) {
-                    result = new Map(state);
-                }
-                result.set(
-                    game.game_id,
-                    game.image_questions.reduce(
-                        (map, q) => map.set(q.index, q.question.q_id),
-                        new Map<number, number>(),
-                    ),
-                );
-            });
-            return result || state;
-        }
         case createGameAction.RESPONSE:
         case loadGameAction.RESPONSE:
         case uploadRoundAction.RESPONSE: {
@@ -289,6 +252,7 @@ export function gameImageQuestions(
             );
             return result;
         }
+        case loadGameListAction.RESPONSE:
         case loadGamesAction.RESPONSE: {
             let result: typeof state | undefined;
             action.response.games.forEach(game => {
@@ -332,20 +296,6 @@ export function questions(
     action: AppAction,
 ): typeof state {
     switch (action.type) {
-        case appDataAction.RESPONSE: {
-            let result: typeof state | undefined;
-            const questionHandlerFn = (question: IApiQuestion) => {
-                if (!result) {
-                    result = new Map(state);
-                }
-                result.set(question.q_id, mapApiQuestionToQuestion(question));
-            };
-            action.response.user.games.forEach(game => {
-                game.questions.forEach(questionHandlerFn);
-                game.image_questions.forEach(q => questionHandlerFn(q.question));
-            });
-            return result || state;
-        }
         case createGameAction.RESPONSE:
         case loadGameAction.RESPONSE:
         case uploadRoundAction.RESPONSE: {
@@ -363,6 +313,7 @@ export function questions(
             });
             return result;
         }
+        case loadGameListAction.RESPONSE:
         case loadGamesAction.RESPONSE: {
             let result: typeof state | undefined;
             action.response.games.forEach(game => {
@@ -387,22 +338,6 @@ export function categories(
     action: AppAction,
 ): typeof state {
     switch (action.type) {
-        case appDataAction.RESPONSE: {
-            let result: typeof state | undefined;
-            action.response.user.games.forEach(game => {
-                game.questions.forEach(question => {
-                    if (state.has(question.cat_id) || (result && result.has(question.cat_id))) {
-                        // Categories don't change, so we don't have to update here
-                        return;
-                    }
-                    if (!result) {
-                        result = new Map(state);
-                    }
-                    result.set(question.cat_id, question.category);
-                });
-            });
-            return result || state;
-        }
         case createGameAction.RESPONSE:
         case loadGameAction.RESPONSE:
         case uploadRoundAction.RESPONSE: {
@@ -423,6 +358,7 @@ export function categories(
             });
             return result || state;
         }
+        case loadGameListAction.RESPONSE:
         case loadGamesAction.RESPONSE: {
             let result: typeof state | undefined;
             action.response.games.forEach(game => {
@@ -467,10 +403,8 @@ const mapApiQuizToQuiz = (quiz: IApiQuiz): IQuiz => ({
 
 export function quizzes(state: IQuiz[] = [], action: AppAction): typeof state {
     switch (action.type) {
-        case appDataAction.RESPONSE:
-        case loginAction.RESPONSE: {
-            return action.response.user.quizzes.map(mapApiQuizToQuiz);
-        }
+        case loadQuizzesAction.RESPONSE:
+            return action.response.quizzes.map(mapApiQuizToQuiz);
         case uploadQuizRoundAction.RESPONSE:
         case loadQuizAction.RESPONSE: {
             const newQuiz = mapApiQuizToQuiz(action.response.quiz);
@@ -502,8 +436,7 @@ export function quizQuestions(
     action: AppAction,
 ): typeof state {
     switch (action.type) {
-        case appDataAction.RESPONSE:
-        case loginAction.RESPONSE: {
+        case loadQuizzesAction.RESPONSE: {
             let result: typeof state | undefined;
             const questionHandlerFn = (question: IApiQuizQuestion) => {
                 if (!result) {
@@ -511,7 +444,7 @@ export function quizQuestions(
                 }
                 result.set(question.id, mapApiQuizQuestionToQuestion(question));
             };
-            action.response.user.quizzes.forEach(quiz => {
+            action.response.quizzes.forEach(quiz => {
                 quiz.questions.forEach(questionHandlerFn);
             });
             return result || state;
@@ -533,19 +466,6 @@ export function messages(state: IMessage[] = [], action: AppAction): typeof stat
     switch (action.type) {
         case INITIAL_MESSAGES:
             return action.messages;
-        case appDataAction.RESPONSE:
-        case loginAction.RESPONSE: {
-            const newState = [...state];
-            for (const game of action.response.user.games) {
-                for (const message of game.messages) {
-                    if (state.findIndex(m => m.id === message.id) > -1) {
-                        continue;
-                    }
-                    newState.push(mapApiMessageToMessage(message));
-                }
-            }
-            return newState;
-        }
         case createGameAction.RESPONSE:
         case giveUpGameAction.RESPONSE:
         case uploadRoundAction.RESPONSE:
@@ -559,18 +479,7 @@ export function messages(state: IMessage[] = [], action: AppAction): typeof stat
             }
             return newState;
         }
-        case loadGamesAction.RESPONSE: {
-            const newState = [...state];
-            for (const game of action.response.games) {
-                for (const message of game.messages) {
-                    if (state.findIndex(m => m.id === message.id) > -1) {
-                        continue;
-                    }
-                    newState.push(mapApiMessageToMessage(message));
-                }
-            }
-            return newState;
-        }
+        case loadChatAction.RESPONSE:
         case sendGameMessageAction.RESPONSE: {
             const newState = [...state];
             for (const message of action.response.m) {

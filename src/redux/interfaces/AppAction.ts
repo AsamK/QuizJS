@@ -1,18 +1,22 @@
 import type { QuestionType } from '../../api/IApiGame';
 import type {
     addFriendAction,
-    appDataAction,
     createGameAction,
     createUserAction,
     declineGameAction,
     findUserAction,
     giveUpGameAction,
     INITIAL_MESSAGES,
+    loadChatAction,
+    loadFriendsAction,
     loadGameAction,
+    loadGameListAction,
     loadGamesAction,
     loadGameStatsAction,
     loadQuizAction,
+    loadQuizzesAction,
     loadStatsAction,
+    loadUserAction,
     loginAction,
     removeFriendAction,
     sendGameMessageAction,
@@ -77,7 +81,11 @@ type AppBackendAction =
     | typeof updateUserAction.ALL_ACTIONS_ONLY_TYPE
     | typeof updateAvatarAction.ALL_ACTIONS_ONLY_TYPE
     | typeof loginAction.ALL_ACTIONS_ONLY_TYPE
-    | typeof appDataAction.ALL_ACTIONS_ONLY_TYPE
+    | typeof loadUserAction.ALL_ACTIONS_ONLY_TYPE
+    | typeof loadGameListAction.ALL_ACTIONS_ONLY_TYPE
+    | typeof loadQuizzesAction.ALL_ACTIONS_ONLY_TYPE
+    | typeof loadFriendsAction.ALL_ACTIONS_ONLY_TYPE
+    | typeof loadChatAction.ALL_ACTIONS_ONLY_TYPE
     | typeof createGameAction.ALL_ACTIONS_ONLY_TYPE
     | typeof declineGameAction.ALL_ACTIONS_ONLY_TYPE
     | typeof giveUpGameAction.ALL_ACTIONS_ONLY_TYPE

@@ -7,7 +7,7 @@ import { MainView } from '../redux/MainView';
 import { refreshLoadingSelector } from '../redux/selectors/entities.selectors';
 import { loggedInSelector, mainViewSelector } from '../redux/selectors/ui.selectors';
 import { useThunkDispatch } from '../redux/store';
-import { forgotPassword, loadData, login } from '../redux/thunks';
+import { forgotPassword, login, refreshCurrentView } from '../redux/thunks';
 
 import './App.css';
 import { Button } from './Button';
@@ -84,7 +84,7 @@ function App(): React.ReactElement {
             <>
                 <Button
                     className="qd-app_refresh"
-                    onClick={() => dispatch(loadData())}
+                    onClick={() => dispatch(refreshCurrentView())}
                     showLoadingIndicator={isRefreshing}
                     disabled={isRefreshing}
                 >

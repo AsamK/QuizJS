@@ -11,11 +11,15 @@ import {
     apiGiveUpGame,
     apiLogin,
     apiRemoveFriend,
+    apiRequestChatMessages,
+    apiRequestFriends,
+    apiRequestGameList,
     apiRequestGames,
     apiRequestGameStats,
     apiRequestQuiz,
-    apiRequestState,
+    apiRequestQuizzes,
     apiRequestStats,
+    apiRequestUser,
     apiRequestUploadQuizRound,
     apiRequestUploadRound,
     apiSendMessage,
@@ -30,16 +34,20 @@ import { CATEGORIES_PER_ROUND, QUESTIONS_PER_ROUND, STORAGE_KEY_COOKIE } from '.
 
 import {
     addFriendAction,
-    appDataAction,
     createGameAction,
     createUserAction,
     declineGameAction,
     findUserAction,
     giveUpGameAction,
+    loadChatAction,
+    loadFriendsAction,
+    loadGameListAction,
     loadGamesAction,
     loadGameStatsAction,
     loadQuizAction,
+    loadQuizzesAction,
     loadStatsAction,
+    loadUserAction,
     loginAction,
     removeFriendAction,
     sendGameMessageAction,
@@ -61,7 +69,10 @@ import {
 } from './actions/ui.actions';
 import type { AppAction } from './interfaces/AppAction';
 import type { IAppStore } from './interfaces/IAppStore';
+import { MainView } from './MainView';
+import { gamesSelector } from './selectors/entities.selectors';
 import {
+    mainViewSelector,
     selectedGameIdSelector,
     selectedGameQuestionSelector,
     selectedGameQuestionsSelector,
@@ -139,16 +150,12 @@ function handleRequest<
         });
 }
 
-export function login(
-    userName: string,
-    password: string,
-    onlyActiveQuizzes = true,
-): AppThunkAction<Promise<unknown>> {
+export function login(userName: string, password: string): AppThunkAction<Promise<unknown>> {
     return dispatch =>
         handleRequest(
             dispatch,
             () =>
-                apiLogin(userName, password, onlyActiveQuizzes).then(res => {
+                apiLogin(userName, password).then(res => {
                     if (handlePopup(res)) {
                         // eslint-disable-next-line @typescript-eslint/only-throw-error
                         throw res;
@@ -165,26 +172,150 @@ export function login(
         );
 }
 
-export function loadData(): AppThunkAction {
-    return (dispatch, getState) => {
-        const onlyActiveQuizzes = !getState().ui.showAllQuizzes;
-        handleRequest(dispatch, () => apiRequestState(onlyActiveQuizzes), appDataAction, undefined);
+/**
+ * Run a background load. A failure was already dispatched as an error action
+ * (and any popup shown), so it is swallowed rather than left unhandled.
+ */
+function load(request: Promise<unknown>): void {
+    request.catch(() => {
+        // Already surfaced, see above.
+    });
+}
+
+/** The own account (name, email, avatar). */
+export function loadUser(): AppThunkAction {
+    return dispatch => {
+        load(handleRequest(dispatch, () => apiRequestUser(), loadUserAction, undefined));
     };
 }
 
-/** Switch between only active and all (incl. past) quizzes and reload. */
+/** All games, without chat messages. */
+export function loadGameList(): AppThunkAction {
+    return dispatch => {
+        load(handleRequest(dispatch, () => apiRequestGameList(), loadGameListAction, undefined));
+    };
+}
+
+/** The quizzes, only the active ones unless "show all" is on. */
+export function loadQuizzes(): AppThunkAction {
+    return (dispatch, getState) => {
+        const onlyActiveQuizzes = !getState().ui.showAllQuizzes;
+        load(
+            handleRequest(
+                dispatch,
+                () => apiRequestQuizzes(onlyActiveQuizzes),
+                loadQuizzesAction,
+                undefined,
+            ),
+        );
+    };
+}
+
+export function loadFriends(): AppThunkAction {
+    return dispatch => {
+        load(handleRequest(dispatch, () => apiRequestFriends(), loadFriendsAction, undefined));
+    };
+}
+
+/** The chat history with one opponent. */
+export function loadChat(opponentUserId: string): AppThunkAction {
+    return dispatch => {
+        load(
+            handleRequest(dispatch, () => apiRequestChatMessages(opponentUserId), loadChatAction, {
+                id: opponentUserId,
+            }),
+        );
+    };
+}
+
+/** Switch between only active and all (incl. past) quizzes and reload them. */
 export function changeShowAllQuizzes(showAll: boolean): AppThunkAction {
     return dispatch => {
         dispatch(setShowAllQuizzes(showAll));
-        dispatch(loadData());
+        dispatch(loadQuizzes());
     };
 }
 
 export function loadGame(gameId: number): AppThunkAction {
     return dispatch => {
-        handleRequest(dispatch, () => apiRequestGames([gameId]), loadGamesAction, {
-            id: gameId,
-        });
+        load(
+            handleRequest(dispatch, () => apiRequestGames([gameId]), loadGamesAction, {
+                id: gameId,
+            }),
+        );
+    };
+}
+
+/** Data of the start screen: own account, game list and quizzes. */
+export function loadStartScreen(): AppThunkAction {
+    return dispatch => {
+        dispatch(loadUser());
+        dispatch(loadGameList());
+        dispatch(loadQuizzes());
+    };
+}
+
+/** Data of the game screen: the game, the chat with its opponent and the friends
+ * (for the add/remove friend button). */
+export function loadGameScreen(gameId: number): AppThunkAction {
+    return (dispatch, getState) => {
+        dispatch(loadGame(gameId));
+        const opponentId = gamesSelector(getState()).find(g => g.game_id === gameId)?.opponent
+            .user_id;
+        if (opponentId) {
+            dispatch(loadChat(opponentId));
+        }
+        dispatch(loadFriends());
+    };
+}
+
+/** Data of the profile screen; the statistics load their own. */
+export function loadProfileScreen(): AppThunkAction {
+    return dispatch => {
+        dispatch(loadUser());
+        dispatch(loadFriends());
+    };
+}
+
+/** Reload the data shown on the current screen. */
+export function refreshCurrentView(): AppThunkAction {
+    return (dispatch, getState) => {
+        const state = getState();
+        switch (mainViewSelector(state)) {
+            case MainView.START:
+                dispatch(loadStartScreen());
+                break;
+            case MainView.GAME: {
+                const gameId = selectedGameIdSelector(state);
+                if (gameId != null) {
+                    dispatch(loadGameScreen(gameId));
+                }
+                break;
+            }
+            case MainView.QUIZ: {
+                const quizId = selectedQuizIdSelector(state);
+                if (quizId != null) {
+                    dispatch(loadQuiz(quizId));
+                }
+                break;
+            }
+            case MainView.CREATE_GAME:
+                dispatch(loadFriends());
+                break;
+            case MainView.PROFILE:
+                dispatch(loadProfileScreen());
+                dispatch(loadUserStats());
+                dispatch(loadFriendStats());
+                break;
+            case MainView.AVATAR_EDITOR:
+                dispatch(loadUser());
+                break;
+            case MainView.SELECT_CATEGORY:
+            case MainView.GAME_INTERROGATION:
+            case MainView.QUIZ_INTERROGATION:
+                // Mid-round: nothing to reload.
+                break;
+        }
     };
 }
 
@@ -196,17 +327,12 @@ export function loadQuiz(quizId: string): AppThunkAction {
     };
 }
 
-export function createUser(
-    name: string,
-    email: string,
-    password: string,
-    onlyActiveQuizzes = true,
-): AppThunkAction {
+export function createUser(name: string, email: string, password: string): AppThunkAction {
     return dispatch => {
         void handleRequest(
             dispatch,
             () =>
-                apiCreateUser(name, email, password, onlyActiveQuizzes).then(res => {
+                apiCreateUser(name, email, password).then(res => {
                     // Registration errors come back as a popup (e.g. "email already
                     // registered"); show it rather than letting the object bubble
                     // up as an uncaught runtime error.

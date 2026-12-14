@@ -17,7 +17,7 @@ import {
 } from '../redux/selectors/entities.selectors';
 import { showAllQuizzesSelector } from '../redux/selectors/ui.selectors';
 import { useThunkDispatch } from '../redux/store';
-import { changeShowAllQuizzes, loadData } from '../redux/thunks';
+import { changeShowAllQuizzes, loadStartScreen } from '../redux/thunks';
 
 import Avatar from './Avatar';
 import { Button } from './Button';
@@ -113,7 +113,7 @@ function Start(): React.ReactElement {
     const dispatch = useThunkDispatch();
 
     useRefresh(() => {
-        dispatch(loadData());
+        dispatch(loadStartScreen());
     }, []);
 
     const games = useSelector(gamesSelector);

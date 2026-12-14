@@ -4,13 +4,14 @@ import { useSelector } from 'react-redux';
 import { showAvatarEditor, showProfile } from '../redux/actions/ui.actions';
 import { friendsSelector, userSelector } from '../redux/selectors/entities.selectors';
 import { useThunkDispatch } from '../redux/store';
-import { updateUser } from '../redux/thunks';
+import { loadProfileScreen, updateUser } from '../redux/thunks';
 
 import Avatar from './Avatar';
 import { Button } from './Button';
 import { FriendStatistics } from './FriendStatistics';
 import './Profile.css';
 import { UserStatistics } from './UserStatistics';
+import { useRefresh } from './utils';
 import { STORAGE_KEY_COOKIE } from '../consts';
 
 function Profile(): React.ReactElement | null {
@@ -18,6 +19,10 @@ function Profile(): React.ReactElement | null {
     const user = useSelector(userSelector);
 
     const dispatch = useThunkDispatch();
+
+    useRefresh(() => {
+        dispatch(loadProfileScreen());
+    }, []);
     const onBack = React.useCallback(() => dispatch(showProfile(false)), [dispatch]);
 
     const [name, setName] = React.useState<string | null>(null);

@@ -1,11 +1,12 @@
 import {
-    appDataAction,
     createGameAction,
     createUserAction,
     declineGameAction,
     loadGameAction,
+    loadGameListAction,
     loadGamesAction,
     loadQuizAction,
+    loadQuizzesAction,
     loginAction,
     uploadQuizRoundAction,
     uploadRoundAction,
@@ -247,12 +248,10 @@ export function gameState(
             });
             return newState;
         }
-        case loadGamesAction.RESPONSE:
-        case appDataAction.RESPONSE: {
+        case loadGameListAction.RESPONSE:
+        case loadGamesAction.RESPONSE: {
             let newState: typeof state | undefined;
-            const response = action.response;
-            const games = 'games' in response ? response.games : response.user.games;
-            games.forEach(game => {
+            action.response.games.forEach(game => {
                 const prev = state.get(game.game_id);
                 if (prev && prev.current_answers_length === game.your_answers.length) {
                     return;
@@ -342,11 +341,9 @@ export function quizState(
             });
             return newState;
         }
-        case appDataAction.RESPONSE: {
+        case loadQuizzesAction.RESPONSE: {
             let newState: typeof state | undefined;
-            const response = action.response;
-            const quizs = response.user.quizzes;
-            quizs.forEach(quiz => {
+            action.response.quizzes.forEach(quiz => {
                 const prev = state.get(quiz.quiz_id);
                 if (prev && prev.current_answers_length === quiz.your_answers.answers.length) {
                     return;
