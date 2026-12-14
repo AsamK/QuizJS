@@ -146,7 +146,7 @@
         "react/no-unescaped-entities": "error",
         "react/no-unknown-property": "error",
         "react/require-render-return": "error",
-        "react/react-in-jsx-scope": "error",
+        "react/react-in-jsx-scope": "off",
         "react/exhaustive-deps": "warn",
         "react/static-components": "error",
         "react/use-memo": "error",

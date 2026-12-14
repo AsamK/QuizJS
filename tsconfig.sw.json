@@ -1,9 +1,9 @@
 {
     "extends": "./tsconfig.json",
     "compilerOptions": {
-        "lib": ["es2015", "dom", "webworker"],
-        "skipLibCheck": true
+        "lib": ["ES2022", "DOM", "WebWorker"],
+        "types": []
     },
-    "include": ["./src/sw.ts", "./src/styles.d.ts"],
+    "include": ["./src/sw.ts"],
     "exclude": []
 }

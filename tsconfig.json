@@ -1,21 +1,25 @@
 {
     "compilerOptions": {
-        "sourceMap": true,
+        "target": "ES2022",
+        "lib": ["ES2022", "DOM", "DOM.Iterable"],
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "moduleDetection": "force",
+        "isolatedModules": true,
+        "verbatimModuleSyntax": true,
+        "resolveJsonModule": true,
+        "allowImportingTsExtensions": true,
+        "noEmit": true,
+        "jsx": "react-jsx",
+        "types": ["vite/client"],
+
         "strict": true,
         "noImplicitReturns": true,
         "noUnusedLocals": true,
         "noFallthroughCasesInSwitch": true,
         "forceConsistentCasingInFileNames": true,
-        "importHelpers": true,
         "esModuleInterop": true,
-        "allowSyntheticDefaultImports": true,
-        "resolveJsonModule": true,
-        "module": "esNext",
-        "moduleResolution": "bundler",
-        "target": "es2015",
-        "lib": ["es2015", "dom"],
-        "jsx": "react",
-        "types": ["node"],
+        "skipLibCheck": true,
         "paths": {
             "*": ["./typings/*"]
         }

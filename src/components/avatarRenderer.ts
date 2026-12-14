@@ -133,9 +133,9 @@ let assets: Promise<IAvatarData> | null = null;
 
 function loadAssets(): Promise<IAvatarData> {
     if (assets == null) {
-        assets = import(
-            /* webpackChunkName: "avatar-data" */ '../assets/avatar/avatar-data.json'
-        ).then(m => m.default as unknown as IAvatarData);
+        assets = import('../assets/avatar/avatar-data.json').then(
+            m => m.default as unknown as IAvatarData,
+        );
         assets.catch(() => {
             assets = null;
         });

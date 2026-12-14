@@ -2,6 +2,7 @@
     "name": "quizjs",
     "version": "0.1.0",
     "private": true,
+    "type": "module",
     "dependencies": {
         "react": "~19.3.1",
         "react-dom": "~19.3.1",
@@ -9,14 +10,13 @@
         "redux": "~5.0.1",
         "redux-freeze": "~0.1.7",
         "redux-thunk": "~3.1.0",
-        "reselect": "~5.3.0",
-        "terser-webpack-plugin": "^5.6.1",
-        "tslib": "~2.9.1"
+        "reselect": "~5.3.0"
     },
     "scripts": {
-        "start": "webpack serve --mode=development",
-        "build": "webpack --mode=production",
-        "check": "tsc --noEmit",
+        "dev": "vite",
+        "build": "pnpm run check && vite build",
+        "preview": "vite preview",
+        "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.sw.json && tsc --noEmit -p tsconfig.node.json",
         "stylelint": "stylelint ./src/*.css ./src/***/*.css",
         "stylelint:fix": "stylelint ./src/*.css ./src/***/*.css --fix",
         "oxlint": "oxlint src",
@@ -25,7 +25,7 @@
         "oxfmt:fix": "oxfmt",
         "lint": "pnpm run oxfmt && pnpm run oxlint && pnpm run stylelint",
         "lint:fix": "pnpm run oxfmt:fix && pnpm run oxlint:fix && pnpm run stylelint:fix",
-        "bundle-report": "webpack --analyze"
+        "bundle-report": "vite build --mode analyze"
     },
     "devDependencies": {
         "@stylistic/stylelint-plugin": "~6.0.2",
@@ -33,34 +33,21 @@
         "@types/react": "~19.3.3",
         "@types/react-dom": "~19.3.0",
         "@types/react-redux": "~7.1.35",
+        "@vitejs/plugin-react": "~6.3.1",
         "autoprefixer": "~10.7.1",
-        "clean-webpack-plugin": "~4.0.0",
-        "copy-webpack-plugin": "~14.0.0",
-        "css-loader": "~7.1.5",
-        "css-minimizer-webpack-plugin": "~8.0.0",
-        "file-loader": "~6.2.0",
-        "html-loader": "~5.1.0",
-        "html-webpack-plugin": "~5.6.8",
         "map.prototype.tojson": "~0.1.4",
-        "mini-css-extract-plugin": "~2.10.2",
         "normalize.css": "~8.0.1",
         "oxfmt": "~0.82.0",
         "oxlint": "~1.97.0",
         "oxlint-tsgolint": "~7.0.2009",
-        "postcss": "~8.5.34",
-        "postcss-loader": "~8.2.2",
-        "source-map-loader": "~5.0.0",
-        "style-loader": "~4.0.0",
+        "postcss": "~8.5.35",
+        "rollup-plugin-visualizer": "~7.3.0",
         "stylelint": "~18.2.0",
         "stylelint-config-standard-scss": "~18.0.0",
         "stylelint-order": "~9.0.0",
-        "svg-url-loader": "~8.1.0",
-        "ts-loader": "~9.6.2",
-        "typescript": "~6.0.3",
-        "webpack": "~5.113.0",
-        "webpack-bundle-analyzer": "~5.4.3",
-        "webpack-cli": "~7.3.3",
-        "webpack-dev-server": "~6.2.1",
-        "workbox-webpack-plugin": "~7.4.1"
+        "typescript": "~7.0.2",
+        "vite": "~8.4.2",
+        "vite-plugin-pwa": "~2.0.0",
+        "workbox-build": "~7.4.1"
     }
 }

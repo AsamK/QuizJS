@@ -1,7 +1,6 @@
 /// <reference lib="es2015" />
 /// <reference lib="webworker" />
 declare var self: ServiceWorkerGlobalScope;
-import {} from '.';
 import { NOTIFICATION_CLICK_MESSAGE } from './notifications';
 
 type ManifestEntry = {

@@ -1,6 +1,5 @@
 import 'map.prototype.tojson'; // TODO only import for development
 import 'normalize.css';
-import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
 
@@ -12,7 +11,7 @@ import type { IGameState, IQuizState } from './redux/interfaces/IAppStore';
 import type { IMessage } from './redux/interfaces/IMessage';
 import { createAppStore } from './redux/store';
 
-if (process.env.NODE_ENV === 'production') {
+if (import.meta.env.PROD) {
     let serviceWorkerRegistered = false;
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

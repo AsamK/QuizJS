@@ -1,5 +1,3 @@
-import React from 'react';
-
 import './Answer.css';
 import { activateOnKey } from './utils';
 

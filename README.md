@@ -8,20 +8,25 @@ Before building the app, create your own `settings.ts` file in `src/` by copying
 
 Build app:
 
-    npm install
-    npm run build
+    pnpm install
+    pnpm run build
 
 Copy the files in `dist/` to your webspace and open index.html in your browser.
+The build uses relative URLs, so it can be served from any sub path.
+Run `pnpm run preview` to serve the built `dist/` locally.
 
 ## Develop
 
 After first clone and after updating:
 
-    npm install
+    pnpm install
 
-Start watcher to compile ts and run dev webserver:
+Start the Vite dev server with hot reloading:
 
-    npm start
+    pnpm run dev
+
+The service worker is only registered in production builds.
+`pnpm run bundle-report` builds the app and opens a bundle size report.
 
 ## License
 

@@ -18,7 +18,7 @@ export function createAppStore(): Store<IAppStore, AppAction> {
         thunk, // lets us use dispatch() functions
     ];
 
-    if (process.env.NODE_ENV !== 'production') {
+    if (import.meta.env.DEV) {
         // Freeze redux state in development to prevent accidental modifications
         // Disabled in production to improve performance
         reduxMiddlewares.push(freeze);
@@ -26,7 +26,7 @@ export function createAppStore(): Store<IAppStore, AppAction> {
 
     // oxlint-disable-next-line @typescript-eslint/no-unsafe-assignment
     const composeEnhancers =
-        (process.env.NODE_ENV !== 'production' &&
+        (import.meta.env.DEV &&
             // oxlint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any
             (globalThis as any).__REDUX_DEVTOOLS_EXTENSION_COMPOSE__) ||
         compose;
