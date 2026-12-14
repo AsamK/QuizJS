@@ -23,6 +23,7 @@ import {
     SELECT_CATEGORY,
     SELECT_GAME,
     SELECT_QUIZ,
+    SET_SHOW_ALL_QUIZZES,
     SHOW_CREATE_NEW_GAME,
     SHOW_PROFILE,
     START_PLAYING,
@@ -64,6 +65,15 @@ export function showProfile(state = false, action: AppAction): typeof state {
     switch (action.type) {
         case SHOW_PROFILE:
             return action.show;
+        default:
+            return state;
+    }
+}
+
+export function showAllQuizzes(state = false, action: AppAction): typeof state {
+    switch (action.type) {
+        case SET_SHOW_ALL_QUIZZES:
+            return action.showAll;
         default:
             return state;
     }

@@ -47,6 +47,8 @@ export const showCreateNewGameSelector = createSelector(uiSelector, ui => ui.sho
 
 export const showProfileSelector = createSelector(uiSelector, ui => ui.showProfile);
 
+export const showAllQuizzesSelector = createSelector(uiSelector, ui => ui.showAllQuizzes);
+
 export const selectedGameIdSelector = createSelector(uiSelector, ui => ui.selectedGameId);
 
 export const selectedGameSelector = createSelector(

@@ -55,6 +55,7 @@ export interface IQuizState {
 export interface IStoreUi {
     showCreateNewGame: boolean;
     showProfile: boolean;
+    showAllQuizzes: boolean;
     selectedGameId: number | null;
     selectedQuizId: string | null;
     isPlaying: boolean;

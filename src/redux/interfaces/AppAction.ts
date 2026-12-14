@@ -34,6 +34,7 @@ import type {
     SELECT_GAME,
     SELECT_QUIZ,
     SHOW_CREATE_NEW_GAME,
+    SET_SHOW_ALL_QUIZZES,
     SHOW_PROFILE,
     START_PLAYING,
     START_PLAYING_QUIZ,
@@ -47,6 +48,7 @@ type AppUiAction =
     | { type: typeof COOKIE_LOADED; cookie: string }
     | { type: typeof SHOW_CREATE_NEW_GAME; show: boolean }
     | { type: typeof SHOW_PROFILE; show: boolean }
+    | { type: typeof SET_SHOW_ALL_QUIZZES; showAll: boolean }
     | { type: typeof SELECT_GAME; gameId: number | null }
     | { type: typeof START_PLAYING; gameId: number; timestamp: number }
     | { type: typeof STOP_PLAYING }

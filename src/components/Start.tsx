@@ -15,8 +15,9 @@ import {
     quizzesSelector,
     userSelector,
 } from '../redux/selectors/entities.selectors';
+import { showAllQuizzesSelector } from '../redux/selectors/ui.selectors';
 import { useThunkDispatch } from '../redux/store';
-import { loadData } from '../redux/thunks';
+import { changeShowAllQuizzes, loadData } from '../redux/thunks';
 
 import Avatar from './Avatar';
 import { Button } from './Button';
@@ -115,6 +116,12 @@ function Start(): React.ReactElement {
     const games = useSelector(gamesSelector);
     const quizzes = useSelector(quizzesSelector);
     const user = useSelector(userSelector);
+    const showAllQuizzes = useSelector(showAllQuizzesSelector);
+    const onShowAllQuizzesChanged = React.useCallback(
+        (e: React.ChangeEvent<HTMLInputElement>) =>
+            dispatch(changeShowAllQuizzes(e.target.checked)),
+        [dispatch],
+    );
 
     const onGameSelected = React.useCallback(
         (gameId: number | null) => dispatch(selectGame(gameId)),
@@ -199,13 +206,21 @@ function Start(): React.ReactElement {
                     {waitingGames}
                 </div>
             )}
-            {newQuizElements.length === 0 ? null : (
-                <div className="qd-start_new-quizzes">
-                    <div className="qd-start_new-quizzes-title">Neue Quizze</div>
-                    {newQuizElements}
+            <div className="qd-start_new-quizzes">
+                <div className="qd-start_new-quizzes-title">
+                    Neue Quizze
+                    <label className="qd-start_quiz-filter">
+                        <input
+                            type="checkbox"
+                            checked={showAllQuizzes}
+                            onChange={onShowAllQuizzesChanged}
+                        />
+                        Alle
+                    </label>
                 </div>
-            )}
-            {finishedGames.length === 0 ? null : (
+                {newQuizElements}
+            </div>
+            {finishedGames.length === 0 && finishedQuizElements.length === 0 ? null : (
                 <div className="qd-start_finished">
                     <div className="qd-start_finished-title">Beendete Spiele</div>
                     {finishedQuizElements}

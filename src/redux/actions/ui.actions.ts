@@ -23,6 +23,13 @@ export const showProfile = (show = true): AppAction => ({
     type: SHOW_PROFILE,
 });
 
+export const SET_SHOW_ALL_QUIZZES = 'SET_SHOW_ALL_QUIZZES';
+
+export const setShowAllQuizzes = (showAll: boolean): AppAction => ({
+    showAll,
+    type: SET_SHOW_ALL_QUIZZES,
+});
+
 export const SELECT_GAME = 'SELECT_GAME';
 
 export const selectGame = (gameId: number | null): AppAction => ({

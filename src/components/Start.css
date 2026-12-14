@@ -1,14 +1,26 @@
 .qd-start_running,
 .qd-start_requested,
 .qd-start_waiting,
+.qd-start_new-quizzes,
 .qd-start_finished {
     margin-top: 1em;
 }
 
 .qd-start_requested-title,
 .qd-start_waiting-title,
+.qd-start_new-quizzes-title,
 .qd-start_finished-title {
     font-weight: bolder;
+}
+
+.qd-start_new-quizzes-title {
+    align-items: center;
+    display: flex;
+    gap: 0.5em;
+}
+
+.qd-start_quiz-filter {
+    font-weight: normal;
 }
 
 .qd-start_new-game {

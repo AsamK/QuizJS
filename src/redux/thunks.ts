@@ -54,6 +54,7 @@ import {
     selectAnswer,
     selectAnswerQuiz,
     selectCategory,
+    setShowAllQuizzes,
 } from './actions/ui.actions';
 import type { AppAction } from './interfaces/AppAction';
 import type { IAppStore } from './interfaces/IAppStore';
@@ -135,12 +136,16 @@ function handleRequest<
         });
 }
 
-export function login(userName: string, password: string): AppThunkAction<Promise<unknown>> {
+export function login(
+    userName: string,
+    password: string,
+    onlyActiveQuizzes = true,
+): AppThunkAction<Promise<unknown>> {
     return dispatch =>
         handleRequest(
             dispatch,
             () =>
-                apiLogin(userName, password).then(res => {
+                apiLogin(userName, password, onlyActiveQuizzes).then(res => {
                     if (handlePopup(res)) {
                         // eslint-disable-next-line @typescript-eslint/only-throw-error
                         throw res;
@@ -158,8 +163,17 @@ export function login(userName: string, password: string): AppThunkAction<Promis
 }
 
 export function loadData(): AppThunkAction {
+    return (dispatch, getState) => {
+        const onlyActiveQuizzes = !getState().ui.showAllQuizzes;
+        handleRequest(dispatch, () => apiRequestState(onlyActiveQuizzes), appDataAction, undefined);
+    };
+}
+
+/** Switch between only active and all (incl. past) quizzes and reload. */
+export function changeShowAllQuizzes(showAll: boolean): AppThunkAction {
     return dispatch => {
-        handleRequest(dispatch, () => apiRequestState(), appDataAction, undefined);
+        dispatch(setShowAllQuizzes(showAll));
+        dispatch(loadData());
     };
 }
 
@@ -179,12 +193,17 @@ export function loadQuiz(quizId: string): AppThunkAction {
     };
 }
 
-export function createUser(name: string, email: string, password: string): AppThunkAction {
+export function createUser(
+    name: string,
+    email: string,
+    password: string,
+    onlyActiveQuizzes = true,
+): AppThunkAction {
     return dispatch => {
         void handleRequest(
             dispatch,
             () =>
-                apiCreateUser(name, email, password).then(res => {
+                apiCreateUser(name, email, password, onlyActiveQuizzes).then(res => {
                     // Registration errors come back as a popup (e.g. "email already
                     // registered"); show it rather than letting the object bubble
                     // up as an uncaught runtime error.
