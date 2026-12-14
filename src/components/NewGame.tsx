@@ -22,7 +22,7 @@ function NewGame(): React.ReactElement {
         (userId: string) => dispatch(createGame(userId)),
         [dispatch],
     );
-    const onRandomGame = React.useCallback(() => dispatch(createRandomGame()), [dispatch]);
+    const onRandomGame = React.useCallback(() => dispatch(createRandomGame('human')), [dispatch]);
     const onSearchUser = React.useCallback(
         (name: string) => dispatch(searchUser(name)),
         [dispatch],

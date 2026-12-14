@@ -1,7 +1,7 @@
 import { STORAGE_KEY_COOKIE } from '../consts';
 import { createMagFetch, QD_SERVER } from '../settings';
 
-import type { MagRawFetch } from './api-mag';
+import type { MagRandomOpponent, MagRawFetch } from './api-mag';
 import {
     magAddFriend,
     magAuthFromSessionUser,
@@ -214,9 +214,16 @@ function mapRoomToGame(
 ): IApiGame {
     const everyone = [...asList(room.participants), ...asList(room.participantHistory)];
     const opponentP = inviter ?? everyone.find(p => String(p.userId) !== String(myUserId));
+    // A random-matchmaking room the server opened for us alone: no human has
+    // been matched into it yet. We play the first round, the opponent joins later.
+    const awaitingRandomOpponent = inviter == null && opponentP == null;
     const opponent: IApiOpponent = {
         user_id: opponentP?.userId ?? '',
-        name: opponentP ? participantName(opponentP) : 'Gegner',
+        name: opponentP
+            ? participantName(opponentP)
+            : awaitingRandomOpponent
+              ? 'Zufälliger Gegner'
+              : 'Gegner',
         avatar_code: opponentP ? participantAvatar(opponentP) : '',
         rating: 0,
         n_approved_questions: 0,
@@ -274,6 +281,8 @@ function mapRoomToGame(
         state = GameState.FINISHED;
     } else if (inviter != null) {
         state = GameState.REQUESTED;
+    } else if (awaitingRandomOpponent) {
+        state = GameState.NEW_RANDOM_GAME;
     } else if (myRoundsDone === 0 && opponentRoundsDone === 0 && !opponentActive) {
         state = GameState.REQUESTED;
     } else {
@@ -287,9 +296,10 @@ function mapRoomToGame(
     // is played the first mover is the INVITEE: a friend game is "pending
     // acceptance" on the inviter's side until the invitee accepts and plays round
     // 1. So when we hold a received invite the invitee is us; for a game we sent
-    // it is the opponent.
+    // it is the opponent. In a random room nobody else has joined yet, we start.
     const effectiveFirstMover =
-        play.firstMoverUserId ?? (inviter != null ? String(myUserId) : opponent.user_id);
+        play.firstMoverUserId ??
+        (inviter != null || awaitingRandomOpponent ? String(myUserId) : opponent.user_id);
     const iAmFirstMover = effectiveFirstMover === String(myUserId);
     let yourTurn: boolean;
     if (gameOver) {
@@ -837,9 +847,14 @@ export async function apiCreateGame(
     return gameResponse(res.room, auth.userId);
 }
 
-export async function apiCreateRandomGame(_mode = 0): Promise<IApiGameResponse> {
+/** Who a random game is matched against: a random human or a bot. */
+export type RandomOpponent = MagRandomOpponent;
+
+export async function apiCreateRandomGame(
+    opponent: RandomOpponent = 'human',
+): Promise<IApiGameResponse> {
     const auth = getAuth();
-    const res = await magStartRandomGame(getMagFetch(), auth);
+    const res = await magStartRandomGame(getMagFetch(), auth, opponent);
     const room = asList(res.updatedRooms)[0];
     if (room) {
         return gameResponse(room, auth.userId);

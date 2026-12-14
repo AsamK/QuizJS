@@ -21,6 +21,7 @@ import {
     apiSendMessage,
     apiUpdateUser,
 } from '../api/api';
+import type { RandomOpponent } from '../api/api';
 import { QuestionType } from '../api/IApiGame';
 import type { IApiPopup } from '../api/IApiPopup';
 import { CATEGORIES_PER_ROUND, QUESTIONS_PER_ROUND, STORAGE_KEY_COOKIE } from '../consts';
@@ -250,9 +251,9 @@ export function removeFriend(userId: string): AppThunkAction {
     };
 }
 
-export function createRandomGame(): AppThunkAction {
+export function createRandomGame(opponent: RandomOpponent = 'human'): AppThunkAction {
     return dispatch => {
-        handleRequest(dispatch, () => apiCreateRandomGame(), createGameAction, undefined);
+        handleRequest(dispatch, () => apiCreateRandomGame(opponent), createGameAction, undefined);
     };
 }
 

@@ -45,6 +45,7 @@ const MAG_QUIZDUEL2_APP_ID = 27;
 // Multiplayer templates for the classic game (from `MultiplayerConstants`).
 const MAG_CLASSIC_ROOM_TEMPLATE = 'qd_classic_game_template';
 const MAG_CLASSIC_MATCHMAKING_TEMPLATE = 'qd_classic_game_matchmaking_template';
+const MAG_CLASSIC_RANKING_TEMPLATE = 'qd_classic_game_elo';
 
 // ---------------------------------------------------------------------------
 // Low-level crypto / codec helpers (Web Crypto + CompressionStream)
@@ -542,7 +543,7 @@ export function magParseGameState(room: IMagMultiplayerRoom): IMagParsedGameStat
     }
 }
 
-/** Engine-command `command` names (from `QuizDuel.Multiplayer.TwoPlayer`). */
+/** Engine-command `command` names. */
 export const MAG_CMD_JOIN_GAME = 'join_game';
 export const MAG_CMD_SELECT_CATEGORY = 'select_category';
 export const MAG_CMD_SUBMIT_ANSWERS = 'submit_answers';
@@ -587,18 +588,58 @@ export async function magInviteFriendToGame(
     });
 }
 
+/** Who a random game is matched against. */
+export type MagRandomOpponent = 'human' | 'bot';
+
+/**
+ * The matchmaker client parameters for a classic game. `rankingNamespace`,
+ * `poolId` and `locale` are all the account's QuizDuel locale.
+ *
+ * Human vs. bot is decided only by the last two keys: a bot game adds
+ * `matchBotAfterSeconds="1"` + `botDirect="true"`, a human game adds neither.
+ * (`matchBotAfterSeconds` alone, >= 1, would mean "fall back to a bot after n
+ * seconds".)
+ */
+function magClassicMatchmakingClientParameters(
+    locale: string,
+    opponent: MagRandomOpponent,
+): { key: string; value: string }[] {
+    const params = [
+        { key: 'difficultyMin', value: '0' },
+        { key: 'difficultyMax', value: '100' },
+        { key: 'locale', value: locale },
+        { key: 'chanceToGetImageQuestion', value: '20' },
+        { key: 'rankingNamespace', value: locale },
+        { key: 'poolId', value: locale },
+        { key: 'rankingTemplateName', value: MAG_CLASSIC_RANKING_TEMPLATE },
+    ];
+    if (opponent === 'bot') {
+        params.push(
+            { key: 'matchBotAfterSeconds', value: '1' },
+            { key: 'botDirect', value: 'true' },
+        );
+    }
+    return params;
+}
+
 /**
  * Start a new classic 1v1 game against a random opponent
- * (`multiplayer/startMatchmaking`). Returns the matchmaking result; with the
- * parameters below a room is created immediately against a bot.
+ * (`multiplayer/startMatchmaking`).
  *
- * The difficulty/bot client parameters are required: without `botDirect` the
- * backend rejects the request. There is no human matchmaking queue for this
- * client, so a bot is matched immediately (`botDirect`/`matchBotAfterSeconds`).
+ * For `human` the server's random matchmaker
+ * (`new_match_server_random_matchmaker`) either puts you into a room that a
+ * waiting human already opened (they often have played round 0 already), or
+ * opens a new room where you play first and a human joins later. For `bot` a
+ * room against a bot is created right away.
+ *
+ * The request carries a `join_game` command, so you are already an engine
+ * participant in the returned room. A finished match returns
+ * `status: 'done'` + `roomId` + the room in `updatedRooms` (one room or a list).
  */
 export async function magStartRandomGame(
     fetchRaw: MagRawFetch,
     auth: IMagAuth,
+    opponent: MagRandomOpponent,
 ): Promise<IMagMatchmakingResponse> {
     return magMultiplayerCall<IMagMatchmakingResponse>(
         fetchRaw,
@@ -608,14 +649,8 @@ export async function magStartRandomGame(
             participantId: Number(auth.userId),
             matchmakerTemplateName: MAG_CLASSIC_MATCHMAKING_TEMPLATE,
             matchmakerParameters: {
-                clientParameters: [
-                    ...magClassicClientParameters(auth.locale),
-                    { key: 'minDifficulty', value: '0' },
-                    { key: 'maxDifficulty', value: '100' },
-                    { key: 'matchBotAfterSeconds', value: '0' },
-                    { key: 'botDirect', value: 'true' },
-                ],
-                commands: [],
+                clientParameters: magClassicMatchmakingClientParameters(auth.locale, opponent),
+                commands: [{ command: MAG_CMD_JOIN_GAME }],
             },
         },
     );
