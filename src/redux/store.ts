@@ -28,7 +28,7 @@ export function createAppStore(): Store<IAppStore, AppAction> {
     const composeEnhancers =
         (process.env.NODE_ENV !== 'production' &&
             // oxlint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-explicit-any
-            (window as any).__REDUX_DEVTOOLS_EXTENSION_COMPOSE__) ||
+            (globalThis as any).__REDUX_DEVTOOLS_EXTENSION_COMPOSE__) ||
         compose;
 
     return createStore(

@@ -1,6 +1,7 @@
 import React from 'react';
 
 import './Answer.css';
+import { activateOnKey } from './utils';
 
 export const enum AnswerState {
     NEUTRAL,
@@ -29,7 +30,10 @@ const Answer = ({ answer, info, state, onClick }: IAnswerProps) => {
                         ? ' qd-answer_correct-but'
                         : '')
             }
+            role="button"
+            tabIndex={0}
             onClick={onClick}
+            onKeyDown={activateOnKey(onClick)}
         >
             {answer}
             <div className="qd-answer_info">{info}</div>

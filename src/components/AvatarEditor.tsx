@@ -281,9 +281,9 @@ function AvatarEditor(): React.ReactElement {
                         );
                     })}
                 </div>
-            ) : saveState !== 'error' ? (
+            ) : saveState === 'error' ? null : (
                 <div>Lade…</div>
-            ) : null}
+            )}
             <div className="qd-avatar-editor_actions">
                 <Button dangerous disabled={!selection} onClick={clear}>
                     Leeren

@@ -5,6 +5,7 @@ import { selectedGameCategoriesForSelectionSelector } from '../redux/selectors/u
 import { useThunkDispatch } from '../redux/store';
 import { selectCategoryForSelectedGame } from '../redux/thunks';
 import './CategorySelection.css';
+import { activateOnKey } from './utils';
 
 function CategorySelection(): React.ReactElement {
     const categories = useSelector(selectedGameCategoriesForSelectionSelector);
@@ -12,18 +13,24 @@ function CategorySelection(): React.ReactElement {
 
     return (
         <div className="qd-category-selection">
-            {!categories
-                ? null
-                : categories.map((category, i) => (
-                      <div
-                          className="qd-category-selection_item"
-                          key={category.cat_id}
-                          style={{ backgroundColor: category.color }}
-                          onClick={() => dispatch(selectCategoryForSelectedGame(i))}
-                      >
-                          {category.name}
-                      </div>
-                  ))}
+            {categories
+                ? categories.map((category, i) => {
+                      const select = () => dispatch(selectCategoryForSelectedGame(i));
+                      return (
+                          <div
+                              className="qd-category-selection_item"
+                              key={category.cat_id}
+                              style={{ backgroundColor: category.color }}
+                              role="button"
+                              tabIndex={0}
+                              onClick={select}
+                              onKeyDown={activateOnKey(select)}
+                          >
+                              {category.name}
+                          </div>
+                      );
+                  })
+                : null}
         </div>
     );
 }

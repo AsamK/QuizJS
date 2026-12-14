@@ -60,18 +60,18 @@ export function useGameNotifications(loggedIn: boolean): void {
         if (!enabled || !loggedIn) {
             return;
         }
-        let timer: number | undefined;
+        let timer: ReturnType<typeof setInterval> | undefined;
         function update() {
-            window.clearInterval(timer);
+            globalThis.clearInterval(timer);
             timer = document.hidden
-                ? window.setInterval(() => dispatch(loadGameList()), POLL_INTERVAL_MS)
+                ? globalThis.setInterval(() => dispatch(loadGameList()), POLL_INTERVAL_MS)
                 : undefined;
         }
         update();
         document.addEventListener('visibilitychange', update);
         return () => {
             document.removeEventListener('visibilitychange', update);
-            window.clearInterval(timer);
+            globalThis.clearInterval(timer);
         };
     }, [enabled, loggedIn, dispatch]);
 

@@ -10,7 +10,7 @@ import { debounce } from '../utils/utils';
 import Avatar from './Avatar';
 import { Button } from './Button';
 import './NewGame.css';
-import { useRefresh } from './utils';
+import { activateOnKey, useRefresh } from './utils';
 
 function NewGame(): React.ReactElement {
     const foundUser = useSelector(foundUserSelector);
@@ -49,7 +49,10 @@ function NewGame(): React.ReactElement {
                 <div
                     key={friend.user_id}
                     className="qd-new-game_friend"
+                    role="button"
+                    tabIndex={0}
                     onClick={() => onCreateGame(friend.user_id)}
+                    onKeyDown={activateOnKey(() => onCreateGame(friend.user_id))}
                 >
                     <Avatar avatarCode={friend.avatar_code} avatarParts={friend.avatar_parts} />{' '}
                     {friend.name}
@@ -70,11 +73,14 @@ function NewGame(): React.ReactElement {
                     Benutzer suchen:
                     <input onChange={onSearchUserCallback} />
                 </label>
-                {!foundUser ? null : (
+                {foundUser ? (
                     <div
                         key={foundUser.user_id}
                         className="qd-new-game_user"
+                        role="button"
+                        tabIndex={0}
                         onClick={() => onCreateGame(foundUser.user_id)}
+                        onKeyDown={activateOnKey(() => onCreateGame(foundUser.user_id))}
                     >
                         <Avatar
                             avatarCode={foundUser.avatar_code}
@@ -82,9 +88,9 @@ function NewGame(): React.ReactElement {
                         />{' '}
                         {foundUser.name}
                     </div>
-                )}
+                ) : null}
             </div>
-            <label>Freunde</label>
+            <div className="qd-new-game_heading">Freunde</div>
             <div className="qd-new-game_friends">{friendElements}</div>
         </div>
     );

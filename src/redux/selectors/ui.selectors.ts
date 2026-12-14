@@ -76,7 +76,7 @@ export const selectedGameQuestionsSelector = createSelector(
         const gameImageQuestions = gameToImageQuestions.get(game.game_id);
         let invalidState = false;
         const gameQuestions = gameQuestionIds.map((id, index) => {
-            const imageId = !gameImageQuestions ? null : gameImageQuestions.get(index);
+            const imageId = gameImageQuestions ? gameImageQuestions.get(index) : null;
             if (imageId != null) {
                 id = imageId;
             }
@@ -103,7 +103,7 @@ export const isSelectedGameWithFriendSelector = createSelector(
         if (!game) {
             return false;
         }
-        return !!friends.find(f => f.user_id === game.opponent.user_id);
+        return friends.some(f => f.user_id === game.opponent.user_id);
     },
 );
 
@@ -204,13 +204,13 @@ export const selectedGameExistsRunningGameWithPlayer = createSelector(
     (game, games) => {
         if (
             game !== null &&
-            games.findIndex(
+            games.some(
                 g =>
                     g.opponent.user_id === game.opponent.user_id &&
                     g.state !== GameState.FINISHED &&
                     g.state !== GameState.ELAPSED &&
                     g.state !== GameState.GAVE_UP,
-            ) >= 0
+            )
         ) {
             return true;
         }
@@ -361,9 +361,9 @@ export const selectedGameRoundStateSelector = createSelector(
             return [];
         }
         const result = [];
-        const roundCount = !questions
-            ? Math.max(catChoices.length, 6)
-            : Math.ceil(questions.length / QUESTIONS_PER_ROUND / CATEGORIES_PER_ROUND);
+        const roundCount = questions
+            ? Math.ceil(questions.length / QUESTIONS_PER_ROUND / CATEGORIES_PER_ROUND)
+            : Math.max(catChoices.length, 6);
         for (let i = 0; i < roundCount; i++) {
             const catId =
                 !questions || catChoices.length <= i

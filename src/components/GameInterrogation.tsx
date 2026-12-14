@@ -22,12 +22,12 @@ const mapStateToProps = (state: IAppStore): IInterrogationStateProps => {
 
     return {
         answeredTimestamp: gameState.answeredTimestamp,
-        answers: !question
-            ? ['', '', '', '']
-            : [question.correct, question.wrong1, question.wrong2, question.wrong3],
+        answers: question
+            ? [question.correct, question.wrong1, question.wrong2, question.wrong3]
+            : ['', '', '', ''],
         category: selectedGameCategory(state),
         firstShownTimestamp: gameState.firstShownTimestamp,
-        imageUrl: !question ? undefined : question.image_url,
+        imageUrl: question ? question.image_url : undefined,
         opponentAnswerIndex:
             gameState.pendingSelectedAnswer == null ||
             !game ||
@@ -36,10 +36,10 @@ const mapStateToProps = (state: IAppStore): IInterrogationStateProps => {
                 ? null
                 : game.opponent_answers[questionIndex],
         opponentName: gameState.pendingSelectedAnswer == null || !game ? null : game.opponent.name,
-        question: !question ? '' : question.question,
+        question: question ? question.question : '',
         showCorrectAnswerIndex: gameState.pendingSelectedAnswer == null ? null : 0,
         showSelectedAnswerIndex: gameState.pendingSelectedAnswer,
-        timeLimit: !question ? null : question.answer_time,
+        timeLimit: question ? question.answer_time : null,
     };
 };
 

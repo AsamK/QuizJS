@@ -78,20 +78,20 @@ export function Interrogation({
     React.useEffect(() => {
         function cleanUpTimer(): void {
             if (timer.current != null) {
-                window.cancelAnimationFrame(timer.current);
+                globalThis.cancelAnimationFrame(timer.current);
                 timer.current = null;
             }
         }
         function handleTimer(): void {
             cleanUpTimer();
             if (updateElapsedSeconds()) {
-                timer.current = window.requestAnimationFrame(handleTimer);
+                timer.current = globalThis.requestAnimationFrame(handleTimer);
             }
         }
 
         if (answeredTimestamp == null) {
             if (timer.current == null) {
-                timer.current = window.requestAnimationFrame(handleTimer);
+                timer.current = globalThis.requestAnimationFrame(handleTimer);
             }
         } else {
             cleanUpTimer();
@@ -123,7 +123,7 @@ export function Interrogation({
                         : AnswerState.NEUTRAL
             }
             answer={answer}
-            info={opponentAnswerIndex !== i ? undefined : opponentName || undefined}
+            info={opponentAnswerIndex === i ? opponentName || undefined : undefined}
             onClick={() => onAnswerClick?.(i)}
         />
     ));
@@ -132,9 +132,9 @@ export function Interrogation({
         <div className="qd-interrogation">
             <div
                 className="qd-interrogation_category"
-                style={{ backgroundColor: !category ? undefined : category.color }}
+                style={{ backgroundColor: category ? category.color : undefined }}
             >
-                {!category ? null : category.name}
+                {category ? category.name : null}
             </div>
             <Question question={question} imageUrl={imageUrl} onClick={onContinueClick} />
             {shuffleArray(answerElements, answerOrder)}

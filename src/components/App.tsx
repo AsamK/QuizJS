@@ -44,7 +44,22 @@ function App(): React.ReactElement {
 
     let content;
 
-    if (!loggedIn) {
+    if (loggedIn) {
+        content = renderContent(mainView);
+        content = (
+            <>
+                <Button
+                    className="qd-app_refresh"
+                    onClick={() => dispatch(refreshCurrentView())}
+                    showLoadingIndicator={isRefreshing}
+                    disabled={isRefreshing}
+                >
+                    Refresh
+                </Button>
+                {content}
+            </>
+        );
+    } else {
         content = createNewAccount ? (
             <div>
                 <CreateUser />
@@ -68,7 +83,7 @@ function App(): React.ReactElement {
                 />
                 <Button
                     onClick={() => {
-                        const email = window.prompt(
+                        const email = globalThis.prompt(
                             'Gib die E-Mail-Adresse deines Kontos ein, um dein Passwort zurückzusetzen:',
                         );
                         if (email != null && email.trim() !== '') {
@@ -80,21 +95,6 @@ function App(): React.ReactElement {
                 </Button>
                 <Button onClick={() => setCreateNewAccount(true)}>Neues Konto erstellen</Button>
             </div>
-        );
-    } else {
-        content = renderContent(mainView);
-        content = (
-            <>
-                <Button
-                    className="qd-app_refresh"
-                    onClick={() => dispatch(refreshCurrentView())}
-                    showLoadingIndicator={isRefreshing}
-                    disabled={isRefreshing}
-                >
-                    Refresh
-                </Button>
-                {content}
-            </>
         );
     }
     return <div className="qd-app">{content}</div>;

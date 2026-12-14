@@ -26,7 +26,7 @@ if (process.env.NODE_ENV === 'production') {
                         newSW?.addEventListener('statechange', () => {
                             if (newSW?.state === 'installed') {
                                 console.info('[SW] Reloading to update');
-                                window.location.reload();
+                                globalThis.location.reload();
                             }
                         });
                     });

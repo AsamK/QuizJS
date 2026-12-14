@@ -234,7 +234,10 @@ function shapeFill(fill: string | number, color: number[] | null): string {
     if (color == null) {
         return typeof fill === 'number' ? hexColor([fill, fill, fill]) : fill;
     }
-    return colorize(typeof fill === 'number' ? fill : parseInt(fill.slice(1, 3), 16) / 255, color);
+    return colorize(
+        typeof fill === 'number' ? fill : Number.parseInt(fill.slice(1, 3), 16) / 255,
+        color,
+    );
 }
 
 /** Resolve which sprite and color every slot shows. */
@@ -298,9 +301,9 @@ function compose(data: IAvatarData, parts: IApiAvatarPart[]): string {
     const defs: string[] = [];
     const body: string[] = [];
 
-    slotContents(data, parts).forEach((content, index) => {
+    for (const [index, content] of slotContents(data, parts).entries()) {
         if (content == null) {
-            return;
+            continue;
         }
         const slot = data.slots[index];
         const placements: {
@@ -347,7 +350,7 @@ function compose(data: IAvatarData, parts: IApiAvatarPart[]): string {
                 sprite,
                 transform: `translate(${-viewX} ${-viewY}) matrix(${matrix.join(' ')}) ${fit}`,
                 opacity,
-                color: colorName != null ? (data.colors[colorName] ?? null) : null,
+                color: colorName == null ? null : (data.colors[colorName] ?? null),
             });
         }
         const shapes = (fill: (shape: SpriteShape, color: number[] | null) => string) =>
@@ -368,12 +371,12 @@ function compose(data: IAvatarData, parts: IApiAvatarPart[]): string {
         if (slot.isMask) {
             defs.push(`<mask id="m${index}">${shapes(() => '#fff')}</mask>`);
             if (slot.showMaskGraphic === false) {
-                return;
+                continue;
             }
         }
-        const mask = slot.mask != null ? ` mask="url(#m${slot.mask})"` : '';
+        const mask = slot.mask == null ? '' : ` mask="url(#m${slot.mask})"`;
         body.push(`<g${mask}>${shapes((shape, color) => shapeFill(shape[0], color))}</g>`);
-    });
+    }
     return (
         `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${viewW} ${viewH}">` +
         `<defs>${defs.join('')}</defs>${body.join('')}</svg>`

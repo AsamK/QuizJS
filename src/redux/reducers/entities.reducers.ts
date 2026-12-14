@@ -86,7 +86,7 @@ export function friends(state: IUser[] = [], action: AppAction): typeof state {
         case loadFriendsAction.RESPONSE:
             return action.response.friends;
         case addFriendAction.RESPONSE: {
-            if (state.find(f => f.user_id === action.requestInfo.id)) {
+            if (state.some(f => f.user_id === action.requestInfo.id)) {
                 // Prevent dupliate entry
                 return state;
             }
@@ -163,7 +163,7 @@ export function games(state: IGame[] = [], action: AppAction): typeof state {
         }
         case loadGamesAction.RESPONSE: {
             let newState = state;
-            action.response.games.forEach(game => {
+            for (const game of action.response.games) {
                 const index = newState.findIndex(g => g.game_id === game.game_id);
                 newState = immutableModifyAtPosition(newState, index, oldGame => {
                     if (
@@ -174,7 +174,7 @@ export function games(state: IGame[] = [], action: AppAction): typeof state {
                     }
                     return mapApiGameToGame(game);
                 });
-            });
+            }
             return newState;
         }
         case declineGameAction.RESPONSE: {
@@ -211,9 +211,9 @@ export function gameQuestions(
         case loadGameListAction.RESPONSE:
         case loadGamesAction.RESPONSE: {
             let result: typeof state | undefined;
-            action.response.games.forEach(game => {
+            for (const game of action.response.games) {
                 if (game.questions.length === 0) {
-                    return;
+                    continue;
                 }
                 if (!result) {
                     result = new Map(state);
@@ -222,7 +222,7 @@ export function gameQuestions(
                     game.game_id,
                     game.questions.map(q => q.q_id),
                 );
-            });
+            }
             return result || state;
         }
         default:
@@ -255,9 +255,9 @@ export function gameImageQuestions(
         case loadGameListAction.RESPONSE:
         case loadGamesAction.RESPONSE: {
             let result: typeof state | undefined;
-            action.response.games.forEach(game => {
+            for (const game of action.response.games) {
                 if (game.image_questions.length === 0) {
-                    return;
+                    continue;
                 }
                 if (!result) {
                     result = new Map(state);
@@ -269,7 +269,7 @@ export function gameImageQuestions(
                         new Map<number, number>(),
                     ),
                 );
-            });
+            }
             return result || state;
         }
         default:
@@ -304,28 +304,32 @@ export function questions(
                 return state;
             }
             const result = new Map(state);
-            game.questions.forEach(question => {
+            for (const question of game.questions) {
                 result.set(question.q_id, mapApiQuestionToQuestion(question));
-            });
-            game.image_questions.forEach(q => {
+            }
+            for (const q of game.image_questions) {
                 const question = q.question;
                 result.set(question.q_id, mapApiQuestionToQuestion(question));
-            });
+            }
             return result;
         }
         case loadGameListAction.RESPONSE:
         case loadGamesAction.RESPONSE: {
             let result: typeof state | undefined;
-            action.response.games.forEach(game => {
+            for (const game of action.response.games) {
                 const questionHandlerFn = (question: IApiQuestion) => {
                     if (!result) {
                         result = new Map(state);
                     }
                     result.set(question.q_id, mapApiQuestionToQuestion(question));
                 };
-                game.questions.forEach(questionHandlerFn);
-                game.image_questions.forEach(q => questionHandlerFn(q.question));
-            });
+                for (const question of game.questions) {
+                    questionHandlerFn(question);
+                }
+                for (const q of game.image_questions) {
+                    questionHandlerFn(q.question);
+                }
+            }
             return result || state;
         }
         default:
@@ -346,33 +350,33 @@ export function categories(
                 return state;
             }
             let result: typeof state | undefined;
-            game.questions.forEach(question => {
+            for (const question of game.questions) {
                 if (state.has(question.cat_id) || (result && result.has(question.cat_id))) {
                     // Categories don't change, so we don't have to update here
-                    return;
+                    continue;
                 }
                 if (!result) {
                     result = new Map(state);
                 }
                 result.set(question.cat_id, question.category);
-            });
+            }
             return result || state;
         }
         case loadGameListAction.RESPONSE:
         case loadGamesAction.RESPONSE: {
             let result: typeof state | undefined;
-            action.response.games.forEach(game => {
-                game.questions.forEach(question => {
+            for (const game of action.response.games) {
+                for (const question of game.questions) {
                     if (state.has(question.cat_id) || (result && result.has(question.cat_id))) {
                         // Categories don't change, so we don't have to update here
-                        return;
+                        continue;
                     }
                     if (!result) {
                         result = new Map(state);
                     }
                     result.set(question.cat_id, question.category);
-                });
-            });
+                }
+            }
             return result || state;
         }
         default:
@@ -444,9 +448,11 @@ export function quizQuestions(
                 }
                 result.set(question.id, mapApiQuizQuestionToQuestion(question));
             };
-            action.response.quizzes.forEach(quiz => {
-                quiz.questions.forEach(questionHandlerFn);
-            });
+            for (const quiz of action.response.quizzes) {
+                for (const question of quiz.questions) {
+                    questionHandlerFn(question);
+                }
+            }
             return result || state;
         }
         default:
@@ -472,7 +478,7 @@ export function messages(state: IMessage[] = [], action: AppAction): typeof stat
         case loadGameAction.RESPONSE: {
             const newState = [...state];
             for (const message of action.response.game.messages) {
-                if (state.findIndex(m => m.id === message.id) > -1) {
+                if (state.some(m => m.id === message.id)) {
                     continue;
                 }
                 newState.push(mapApiMessageToMessage(message));
@@ -483,7 +489,7 @@ export function messages(state: IMessage[] = [], action: AppAction): typeof stat
         case sendGameMessageAction.RESPONSE: {
             const newState = [...state];
             for (const message of action.response.m) {
-                if (state.findIndex(m => m.id === message.id) > -1) {
+                if (state.some(m => m.id === message.id)) {
                     continue;
                 }
                 newState.push(mapApiMessageToMessage(message));

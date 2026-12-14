@@ -143,7 +143,7 @@ function roomToGameId(roomId: string): number {
     let hash = 0;
     for (let i = 0; i < roomId.length; i++) {
         // Keep it a bounded non-negative 31-bit-ish integer without bitwise ops.
-        hash = (hash * 31 + roomId.charCodeAt(i)) % 2147483647;
+        hash = (hash * 31 + roomId.codePointAt(i)!) % 2_147_483_647;
     }
     roomIdByGameId.set(hash, roomId);
     return hash;
@@ -239,7 +239,7 @@ function mapRoomToGame(
         const chosenId = play.chosenCategoryIdByRound.get(round.roundIndex);
         if (chosenId != null) {
             const catIndex = round.categories.findIndex(c => c.id === chosenId);
-            catChoices.push(catIndex >= 0 ? catIndex : 0);
+            catChoices.push(catIndex === -1 ? 0 : catIndex);
         }
         yourAnswers.push(...(play.myAnswersByRound.get(round.roundIndex) ?? []));
         opponentAnswers.push(...(play.opponentAnswersByRound.get(round.roundIndex) ?? []));
@@ -296,7 +296,7 @@ function mapRoomToGame(
     }
 
     const lastUpdated = Number(room.lastUpdatedInUtc ?? room.createdInUtc ?? Date.now());
-    const elapsedMin = Math.max(0, Math.floor((Date.now() - lastUpdated) / 60000));
+    const elapsedMin = Math.max(0, Math.floor((Date.now() - lastUpdated) / 60_000));
 
     return {
         nounce: 0,

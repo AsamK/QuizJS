@@ -4,6 +4,7 @@ import React from 'react';
 import type { IGameRoundState } from '../redux/interfaces/IGameRoundState';
 import { AnswerType } from '../redux/interfaces/IGameRoundState';
 import './GameRounds.css';
+import { activateOnKey } from './utils';
 
 export interface IGameRoundsStateProps {
     gameRound: IGameRoundState[];
@@ -12,16 +13,22 @@ export interface IGameRoundsStateProps {
 
 const QuestionItem = ({
     color,
+    label,
     onClick,
 }: {
     color: Property.BackgroundColor;
+    label: string;
     onClick: () => void;
 }) => {
     return (
         <div
             className="qd-game-round_question-block"
             style={{ backgroundColor: color }}
+            role="button"
+            tabIndex={0}
+            aria-label={label}
             onClick={onClick}
+            onKeyDown={activateOnKey(onClick)}
         ></div>
     );
 };
@@ -77,6 +84,7 @@ function GameRounds({
                                 onQuestionClick(r, i);
                             }
                         }}
+                        label={`Runde ${r + 1}, Frage ${i + 1}`}
                         color={getAnswerColor(round.yourAnswers, i)}
                     />
                 ))}
@@ -84,7 +92,7 @@ function GameRounds({
             <div className="qd-game-round_info">
                 Runde:&nbsp;{r + 1}
                 <div className="qd-game-round_category">
-                    {!round.category ? null : round.category.name}
+                    {round.category ? round.category.name : null}
                 </div>
             </div>
             <div className="qd-game-round_questions">
@@ -96,6 +104,7 @@ function GameRounds({
                                 onQuestionClick(r, i);
                             }
                         }}
+                        label={`Runde ${r + 1}, Frage ${i + 1}`}
                         color={getAnswerColor(round.opponentAnswers, i)}
                     />
                 ))}

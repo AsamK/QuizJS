@@ -251,10 +251,10 @@ export function gameState(
         case loadGameListAction.RESPONSE:
         case loadGamesAction.RESPONSE: {
             let newState: typeof state | undefined;
-            action.response.games.forEach(game => {
+            for (const game of action.response.games) {
                 const prev = state.get(game.game_id);
                 if (prev && prev.current_answers_length === game.your_answers.length) {
-                    return;
+                    continue;
                 }
                 if (!newState) {
                     newState = new Map(state);
@@ -264,7 +264,7 @@ export function gameState(
                     current_answers_length: game.your_answers.length,
                 });
                 return newState;
-            });
+            }
             return newState || state;
         }
         default:
@@ -343,10 +343,10 @@ export function quizState(
         }
         case loadQuizzesAction.RESPONSE: {
             let newState: typeof state | undefined;
-            action.response.quizzes.forEach(quiz => {
+            for (const quiz of action.response.quizzes) {
                 const prev = state.get(quiz.quiz_id);
                 if (prev && prev.current_answers_length === quiz.your_answers.answers.length) {
-                    return;
+                    continue;
                 }
                 if (!newState) {
                     newState = new Map(state);
@@ -356,7 +356,7 @@ export function quizState(
                     current_answers_length: quiz.your_answers.answers.length,
                 });
                 return newState;
-            });
+            }
             return newState || state;
         }
         default:

@@ -35,9 +35,9 @@ export function parseAvatarCode(avatarCode: string | null | undefined): IAvatar 
     }
     if (LEGACY_CODE_PATTERN.test(avatarCode)) {
         const legacy = { kind: 'legacy' } as { kind: 'legacy' } & Record<LegacyAvatarPart, number>;
-        LEGACY_AVATAR_PARTS.forEach((part, i) => {
-            legacy[part] = Number(avatarCode.substring(i * 2, i * 2 + 2));
-        });
+        for (const [i, part] of LEGACY_AVATAR_PARTS.entries()) {
+            legacy[part] = Number(avatarCode.slice(i * 2, i * 2 + 2));
+        }
         return legacy;
     }
     if (URL_PATTERN.test(avatarCode)) {

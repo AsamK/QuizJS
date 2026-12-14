@@ -115,7 +115,7 @@ function requestHandleHelper<T extends object, R>(
 ): (data: T) => R | never {
     return data => {
         if (handlePopup(data)) {
-            throw new Error();
+            throw new Error('Request answered with a popup');
         }
         return oncompleted(data as Exclude<T, IApiPopup>);
     };

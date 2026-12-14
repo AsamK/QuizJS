@@ -23,7 +23,7 @@ import Avatar from './Avatar';
 import { Button } from './Button';
 import './Start.css';
 import { Time } from './Time';
-import { useRefresh } from './utils';
+import { activateOnKey, useRefresh } from './utils';
 
 interface IStartElementProps {
     game: IGame;
@@ -34,12 +34,19 @@ function StartElement({
     game,
     onGameSelected,
 }: IStartElementProps): React.ReactElement<IStartElementProps> {
+    const select = () => onGameSelected(game.game_id);
     const yourCorrect = game.your_answers.filter(a => a === 0).length;
     const opponentCorrect = game.opponent_answers
         .slice(0, game.your_answers.length)
         .filter(a => a === 0).length;
     return (
-        <div className="qd-start_entry" onClick={() => onGameSelected(game.game_id)}>
+        <div
+            className="qd-start_entry"
+            role="button"
+            tabIndex={0}
+            onClick={select}
+            onKeyDown={activateOnKey(select)}
+        >
             <div className="qd-start_entry_opponent">
                 <Avatar
                     avatarCode={game.opponent.avatar_code}
@@ -68,9 +75,9 @@ function StartElement({
                 {yourCorrect} - {opponentCorrect}
             </div>
             <div className="qd-start_entry_time">
-                {!game.timestamp ? null : (
+                {game.timestamp ? (
                     <Time timestamp={game.timestamp} showSeconds={false} showDays={false} />
-                )}
+                ) : null}
             </div>
         </div>
     );
@@ -85,10 +92,17 @@ function StartQuizElement({
     quiz,
     onQuizSelected,
 }: IStartQuizElementProps): React.ReactElement<IStartQuizElementProps> {
+    const select = () => onQuizSelected(quiz.quiz_id);
     const yourCorrect = quiz.your_answers.answers.filter(a => a.answer === 0).length;
     const answersCount = quiz.your_answers.answers.length;
     return (
-        <div className="qd-start_entry" onClick={() => onQuizSelected(quiz.quiz_id)}>
+        <div
+            className="qd-start_entry"
+            role="button"
+            tabIndex={0}
+            onClick={select}
+            onKeyDown={activateOnKey(select)}
+        >
             <div className="qd-start_entry_opponent">
                 {quiz.name}
                 <div className="qd-start_entry_info"></div>
@@ -97,13 +111,13 @@ function StartQuizElement({
                 {yourCorrect}/{answersCount}
             </div>
             <div className="qd-start_entry_time">
-                {!quiz.pub_daterange.lower ? null : (
+                {quiz.pub_daterange.lower ? (
                     <Time
                         timestamp={new Date(quiz.pub_daterange.lower).getTime()}
                         showSeconds={false}
                         showDays={true}
                     />
-                )}
+                ) : null}
             </div>
         </div>
     );
@@ -186,11 +200,16 @@ function Start(): React.ReactElement {
     return (
         <div className="qd-start">
             Eingeloggt als:{' '}
-            <span onClick={onShowProfile}>
+            <span
+                role="button"
+                tabIndex={0}
+                onClick={onShowProfile}
+                onKeyDown={activateOnKey(onShowProfile)}
+            >
                 {user == null ? null : (
                     <Avatar avatarCode={user.avatar_code} avatarParts={user.avatar_parts} />
                 )}
-                {!user ? 'Unbekannt' : user.name}
+                {user ? user.name : 'Unbekannt'}
             </span>
             <div className="qd-start_new-game">
                 <Button onClick={onNewGame}>Neues Spiel starten</Button>

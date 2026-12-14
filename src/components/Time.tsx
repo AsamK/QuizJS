@@ -12,20 +12,20 @@ export function Time(props: ITimeProps): React.ReactElement<ITimeProps> {
     const [timerInterval, setTimerInterval] = React.useState<number | null>(null);
     const [, forceUpdate] = React.useReducer((x: number) => x + 1, 0);
 
-    const timer = React.useRef<number | null>(null);
+    const timer = React.useRef<ReturnType<typeof setInterval> | null>(null);
     useRefresh(() => {
         function cleanUpTimer(): void {
             if (timer.current != null) {
-                window.clearInterval(timer.current);
+                globalThis.clearInterval(timer.current);
                 timer.current = null;
             }
         }
 
-        if (timerInterval != null) {
-            forceUpdate();
-            timer.current = window.setInterval(forceUpdate, timerInterval);
-        } else {
+        if (timerInterval == null) {
             cleanUpTimer();
+        } else {
+            forceUpdate();
+            timer.current = globalThis.setInterval(forceUpdate, timerInterval);
         }
 
         return cleanUpTimer;
@@ -34,7 +34,7 @@ export function Time(props: ITimeProps): React.ReactElement<ITimeProps> {
     const { showSeconds, showDays, timestamp } = props;
     // The component re-renders on a timer precisely to show the current time.
     // oxlint-disable-next-line react/purity
-    let diff = new Date().valueOf() - new Date(timestamp).valueOf();
+    let diff = Date.now() - new Date(timestamp).valueOf();
     if (diff < 0) {
         // Future date shouldn't happen
         diff = 0;

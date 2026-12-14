@@ -87,7 +87,7 @@ function Profile(): React.ReactElement | null {
                         <input
                             type="name"
                             autoComplete="username"
-                            value={name != null ? name || '' : user.name || ''}
+                            value={name == null ? user.name || '' : name || ''}
                             onChange={e => setName(e.target.value)}
                         />
                     </label>
@@ -95,7 +95,7 @@ function Profile(): React.ReactElement | null {
                         Email:
                         <input
                             type="email"
-                            value={email != null ? email || '' : user.email || ''}
+                            value={email == null ? user.email || '' : email || ''}
                             onChange={e => setEmail(e.target.value)}
                         />
                     </label>

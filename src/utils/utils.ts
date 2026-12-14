@@ -3,10 +3,10 @@ export function shuffleArray<T>(array: T[], targetIndices: number[]): typeof arr
     if (targetIndices.length < n) {
         throw new Error('shuffleArray: targetIndices.length is lower array.length');
     }
-    const result = new Array<T>(n);
-    array.forEach((entry, i) => {
+    const result = Array.from<T>({ length: n });
+    for (const [i, entry] of array.entries()) {
         result[targetIndices[i]] = entry;
-    });
+    }
     return result;
 }
 
@@ -16,7 +16,7 @@ export function shuffleArray<T>(array: T[], targetIndices: number[]): typeof arr
  * @param length Number of elements in result array
  */
 export function getRandomOrder(length: number): number[] {
-    const result = new Array<number>(length);
+    const result = Array.from<number | undefined>({ length });
     for (let i = 0; i < length; i++) {
         let j;
         do {
@@ -24,7 +24,7 @@ export function getRandomOrder(length: number): number[] {
         } while (result[j] != null);
         result[j] = i;
     }
-    return result;
+    return result as number[];
 }
 
 export interface IProxiedRequest {
@@ -73,11 +73,11 @@ export function debounce<P>(
     fn: (...args: P[]) => void,
     milliSeconds: number,
 ): (...args: P[]) => void {
-    let timer: number | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
     return (...args: P[]): void => {
         if (timer != null) {
             clearTimeout(timer);
         }
-        timer = window.setTimeout(() => fn(...args), milliSeconds);
+        timer = globalThis.setTimeout(() => fn(...args), milliSeconds);
     };
 }

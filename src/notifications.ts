@@ -46,7 +46,9 @@ export async function setNotificationsEnabled(enabled: boolean): Promise<boolean
     } else {
         localStorage.removeItem(STORAGE_KEY_NOTIFICATIONS);
     }
-    listeners.forEach(listener => listener());
+    for (const listener of listeners) {
+        listener();
+    }
     return notificationsEnabled();
 }
 
@@ -102,9 +104,9 @@ export async function showGameNotification(
         return;
     }
     const shown = new Notification(notification.title, options);
-    shown.onclick = () => {
+    shown.addEventListener('click', () => {
         window.focus();
         shown.close();
         onClick(notification.gameId);
-    };
+    });
 }

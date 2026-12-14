@@ -2,7 +2,8 @@
     margin-right: 5px;
 }
 
-.qd-new-game label {
+.qd-new-game label,
+.qd-new-game_heading {
     font-weight: bolder;
 }
 
