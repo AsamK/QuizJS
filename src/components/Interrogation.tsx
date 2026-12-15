@@ -5,6 +5,7 @@ import { TIME_ELAPSED_ANSWER } from '../consts';
 import { getRandomOrder, shuffleArray } from '../utils/utils';
 
 import Answer, { AnswerState } from './Answer';
+import { Button } from './Button';
 import './Interrogation.css';
 import ProgressBar from './ProgressBar';
 import Question from './Question';
@@ -139,6 +140,16 @@ export function Interrogation({
             <Question question={question} imageUrl={imageUrl} onClick={onContinueClick} />
             {shuffleArray(answerElements, answerOrder)}
             <ProgressBar progress={timeLimit == null ? 1 : remainingSeconds / timeLimit} />
+            {/* Rendered empty until the question is answered, so the layout doesn't jump. */}
+            {onContinueClick && (
+                <div className="qd-interrogation_continue">
+                    {showCorrectAnswerIndex != null && (
+                        <Button type="button" onClick={onContinueClick}>
+                            Weiter
+                        </Button>
+                    )}
+                </div>
+            )}
         </div>
     );
 }
