@@ -1079,7 +1079,10 @@ export function magReadGamePlayState(
     let declinedByUserId: string | null = null;
 
     for (const inv of invocations) {
-        const mine = String(inv.participantUserId) === String(myUserId);
+        // Identify the player by `participantId`: a bot's commands are sent by the
+        // human's client and carry the human's id as `participantUserId`.
+        const playerId = String(inv.participantId);
+        const mine = playerId === String(myUserId);
         const payload = inv.dictionaryPayload;
         switch (inv.command) {
             case MAG_CMD_JOIN_GAME:
@@ -1091,7 +1094,7 @@ export function magReadGamePlayState(
                 if (payload && 'categoryId' in payload) {
                     chosenCategoryIdByRound.set(payload.roundIndex, payload.categoryId);
                     if (payload.roundIndex === 0) {
-                        firstMoverUserId = String(inv.participantUserId);
+                        firstMoverUserId = playerId;
                     }
                 }
                 break;
@@ -1105,10 +1108,10 @@ export function magReadGamePlayState(
                 }
                 break;
             case MAG_CMD_RESIGN:
-                resignedByUserId = String(inv.participantUserId);
+                resignedByUserId = playerId;
                 break;
             case MAG_CMD_DECLINE_INVITE:
-                declinedByUserId = String(inv.participantUserId);
+                declinedByUserId = playerId;
                 break;
         }
     }

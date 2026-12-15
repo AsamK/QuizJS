@@ -434,7 +434,9 @@ export interface IMagSubmitAnswersPayload {
 /** One recorded engine command in `commandInvocationStack.invocations`. */
 export interface IMagCommandInvocation {
     command: string;
+    /** The user whose client sent the command; for a bot's command the human opponent. */
     participantUserId: number;
+    /** The player the command counts for: a user id, or a bot's negative id. */
     participantId: number;
     dictionaryPayload: IMagSelectCategoryPayload | IMagSubmitAnswersPayload | null;
     bytePayload: string | null;
