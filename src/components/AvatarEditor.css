@@ -7,9 +7,7 @@
 .qd-avatar-editor_parts {
     display: grid;
     gap: 6px 10px;
-
-    /* minmax(0, …): long option names must not widen the column beyond the screen. */
-    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-columns: max-content 1fr;
 }
 
 .qd-avatar-editor_part {
@@ -33,7 +31,9 @@
 .qd-avatar-editor_stepper > select {
     flex: 1;
     height: 30px;
-    min-width: 0;
+
+    /* Fill the row, but never widen the page for long option names. */
+    width: 0;
 }
 
 .qd-avatar-editor_step {
