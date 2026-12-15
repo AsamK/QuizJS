@@ -1,4 +1,4 @@
-// Request/response models for the modern MAG/Davinci QuizDuel backend
+// Request/response models for the modern MAG/Davinci Quiz backend
 // (api.prod.magbackend.se).
 //
 // See src/api/api-mag.ts.
@@ -20,7 +20,7 @@ export interface IMagPlayedApplication {
     applicationName: string;
 }
 
-/** Response of `user/quizduel/login` and `user/quizduel/create`. */
+/** Response of `login` and `create`. */
 export interface IMagSessionUser {
     userId: string;
     session: string;
@@ -82,14 +82,14 @@ export interface IMagUserResponse {
     apiUser: IMagUser;
 }
 
-/** `user/quizduel/forgotPassword`: the backend emails a reset and echoes ids. */
+/** `forgotPassword`: the backend emails a reset and echoes ids. */
 export interface IMagForgotPasswordResponse {
     id?: string;
     token?: string;
     userId?: string;
 }
 
-/** Fields accepted by `user/quizduel/updateUser` (all optional). */
+/** Fields accepted by `updateUser` (all optional). */
 export interface IMagUpdateUserFields {
     username?: string;
     email?: string;
@@ -109,7 +109,7 @@ export interface IMagCategorySuccessRatio {
     ratio: string;
 }
 
-/** `user/quizduel/getPlayerStatistics`. */
+/** `getPlayerStatistics`. */
 export interface IMagPlayerStatistics {
     numberOfGamesPlayed: string;
     numberOfGamesWon: string;
@@ -137,7 +137,7 @@ export interface IMagFriendStatistics {
     publicUserState: IMagPublicUserState | string | null;
 }
 
-/** `user/quizduel/getFriendStatistics`. */
+/** `getFriendStatistics`. */
 export interface IMagFriendStatisticsResponse {
     // Single-or-array: one friend's stats arrive as a bare object.
     apiStatisticsResponse: IMagFriendStatistics | IMagFriendStatistics[];
@@ -246,7 +246,7 @@ export interface IMagQuizzesResponse {
 
 /**
  * Chat runs on the generic `chatthread` service: a persistent 1:1 thread per
- * opponent, NOT per game room. The legacy `user/quizduel/*ChatMessages*`
+ * opponent, NOT per game room. The legacy `*ChatMessages*`
  * endpoints are dead (unrouted → plain "internal error"). Field names below are
  * the wire names.
  */

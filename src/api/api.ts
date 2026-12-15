@@ -663,7 +663,7 @@ export async function apiCreateUser(
 }
 
 /**
- * Request a password reset email (`user/quizduel/forgotPassword`). Always
+ * Request a password reset email (`forgotPassword`). Always
  * resolves to a popup the UI shows: the server's message on failure, or a
  * neutral confirmation on success (we do not reveal whether the email exists).
  */

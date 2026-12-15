@@ -1,4 +1,4 @@
-// Client for the modern encrypted MAG/Davinci QuizDuel backend
+// Client for the modern encrypted MAG/Davinci Quiz backend
 // (api.prod.magbackend.se).
 //
 // Transport: every request is a JSON envelope -> gzip -> AES-256-CBC (shared
@@ -41,10 +41,12 @@ export const MAG_HOST = 'api.prod.magbackend.se';
 
 const MAG_SERVER_KEY_HEX = 'F19318F90AEDB74DFCDFF1EAA582F2E7AA3488EE8A645E18B50CBBA3511AAFDB';
 const MAG_TICKET_SALT = 'n7wk93';
-// The `quizduel_2` application, used for every call.
+// The application id and key used for every call.
 const MAG_APPLICATION_ID = 27;
 const MAG_APPLICATION_KEY = '7mj63q1afcd5';
 const MAG_VERSION = '1.73.04';
+// Path prefix of the account, social, statistics and quiz endpoints.
+const MAG_USER = 'user/quizduel';
 
 // Multiplayer templates for the classic game.
 const MAG_CLASSIC_ROOM_TEMPLATE = 'qd_classic_game_template';
@@ -262,12 +264,12 @@ export function magAuthFromSessionUser(user: IMagSessionUser): IMagAuth {
 }
 
 // ---------------------------------------------------------------------------
-// Authentication  (user/quizduel/login, user/quizduel/create)
+// Authentication  (login, create)
 // ---------------------------------------------------------------------------
 
 /**
- * Log in a classic QuizDuel account. `password` is sent as plaintext (the
- * backend hashes it). `quizDuelLocale` must match the account's region
+ * Log in a classic Quiz account. `password` is sent as plaintext (the
+ * backend hashes it). `quizLocale` must match the account's region
  * (e.g. `de_DE`) — a wrong region returns "login failed" even for a correct
  * password.
  */
@@ -275,54 +277,54 @@ export async function magLogin(
     fetchRaw: MagRawFetch,
     username: string,
     password: string,
-    quizDuelLocale: string,
+    quizLocale: string,
 ): Promise<IMagSessionUser> {
-    const envelope = magBaseEnvelope(quizDuelLocale);
-    envelope.country = magCountryForLocale(quizDuelLocale);
+    const envelope = magBaseEnvelope(quizLocale);
+    envelope.country = magCountryForLocale(quizLocale);
     envelope.username = username;
     envelope.password = password;
-    envelope.quizDuelLocale = quizDuelLocale;
-    return magCall<IMagSessionUser>(fetchRaw, 'user/quizduel/login', envelope);
+    envelope.quizDuelLocale = quizLocale;
+    return magCall<IMagSessionUser>(fetchRaw, `${MAG_USER}/login`, envelope);
 }
 
-/** Register a new classic QuizDuel account (`user/quizduel/create`). */
+/** Register a new classic Quiz account (`create`). */
 export async function magRegister(
     fetchRaw: MagRawFetch,
     username: string,
     password: string,
     email: string,
     avatarCode: string,
-    quizDuelLocale: string,
+    quizLocale: string,
 ): Promise<IMagSessionUser> {
-    const envelope = magBaseEnvelope(quizDuelLocale);
-    envelope.country = magCountryForLocale(quizDuelLocale);
+    const envelope = magBaseEnvelope(quizLocale);
+    envelope.country = magCountryForLocale(quizLocale);
     envelope.username = username;
     envelope.password = password;
     envelope.email = email;
     envelope.avatarCode = avatarCode;
-    envelope.quizDuelLocale = quizDuelLocale;
-    return magCall<IMagSessionUser>(fetchRaw, 'user/quizduel/create', envelope);
+    envelope.quizDuelLocale = quizLocale;
+    return magCall<IMagSessionUser>(fetchRaw, `${MAG_USER}/create`, envelope);
 }
 
 /**
- * Request a password reset (`user/quizduel/forgotPassword`, no login). The
+ * Request a password reset (`forgotPassword`, no login). The
  * backend sends a password-reset email to `email` (which must belong to an
- * account in `quizDuelLocale`'s region) and answers with the user's id/token.
+ * account in `quizLocale`'s region) and answers with the user's id/token.
  */
 export async function magForgotPassword(
     fetchRaw: MagRawFetch,
     email: string,
-    quizDuelLocale: string,
+    quizLocale: string,
 ): Promise<IMagForgotPasswordResponse> {
-    const envelope = magBaseEnvelope(quizDuelLocale);
-    envelope.country = magCountryForLocale(quizDuelLocale);
+    const envelope = magBaseEnvelope(quizLocale);
+    envelope.country = magCountryForLocale(quizLocale);
     envelope.email = email;
-    envelope.quizDuelLocale = quizDuelLocale;
-    return magCall<IMagForgotPasswordResponse>(fetchRaw, 'user/quizduel/forgotPassword', envelope);
+    envelope.quizDuelLocale = quizLocale;
+    return magCall<IMagForgotPasswordResponse>(fetchRaw, `${MAG_USER}/forgotPassword`, envelope);
 }
 
 // ---------------------------------------------------------------------------
-// Account  (user/quizduel/updateUser, user/registerPushId)
+// Account  (updateUser, user/registerPushId)
 // ---------------------------------------------------------------------------
 
 export async function magUpdateUser(
@@ -330,7 +332,7 @@ export async function magUpdateUser(
     auth: IMagAuth,
     fields: IMagUpdateUserFields,
 ): Promise<IMagUserResponse> {
-    return magAuthedCall<IMagUserResponse>(fetchRaw, auth, 'user/quizduel/updateUser', {
+    return magAuthedCall<IMagUserResponse>(fetchRaw, auth, `${MAG_USER}/updateUser`, {
         ...fields,
     });
 }
@@ -430,14 +432,14 @@ export async function magUpdateAvatarComponents(
 }
 
 // ---------------------------------------------------------------------------
-// Friends & social  (user/quizduel/*)
+// Friends & social  (account endpoints)
 // ---------------------------------------------------------------------------
 
 export async function magGetFriends(
     fetchRaw: MagRawFetch,
     auth: IMagAuth,
 ): Promise<IMagUserListResponse> {
-    return magAuthedCall<IMagUserListResponse>(fetchRaw, auth, 'user/quizduel/getFriends');
+    return magAuthedCall<IMagUserListResponse>(fetchRaw, auth, `${MAG_USER}/getFriends`);
 }
 
 export async function magFindUser(
@@ -445,7 +447,7 @@ export async function magFindUser(
     auth: IMagAuth,
     username: string,
 ): Promise<IMagUserResponse> {
-    return magAuthedCall<IMagUserResponse>(fetchRaw, auth, 'user/quizduel/findUser', { username });
+    return magAuthedCall<IMagUserResponse>(fetchRaw, auth, `${MAG_USER}/findUser`, { username });
 }
 
 export async function magAddFriend(
@@ -453,7 +455,7 @@ export async function magAddFriend(
     auth: IMagAuth,
     friendId: string,
 ): Promise<IMagUserResponse> {
-    return magAuthedCall<IMagUserResponse>(fetchRaw, auth, 'user/quizduel/addFriend', {
+    return magAuthedCall<IMagUserResponse>(fetchRaw, auth, `${MAG_USER}/addFriend`, {
         friendIdToAdd: Number(friendId),
     });
 }
@@ -463,13 +465,13 @@ export async function magRemoveFriend(
     auth: IMagAuth,
     friendId: string,
 ): Promise<IMagUserResponse> {
-    return magAuthedCall<IMagUserResponse>(fetchRaw, auth, 'user/quizduel/removeFriend', {
+    return magAuthedCall<IMagUserResponse>(fetchRaw, auth, `${MAG_USER}/removeFriend`, {
         friendIdToRemove: Number(friendId),
     });
 }
 
 // ---------------------------------------------------------------------------
-// Leaderboards  (user/quizduel/*)
+// Leaderboards  (account endpoints)
 // ---------------------------------------------------------------------------
 
 export async function magGlobalTopList(
@@ -477,7 +479,7 @@ export async function magGlobalTopList(
     auth: IMagAuth,
     deltaDays = 0,
 ): Promise<IMagUserListResponse> {
-    return magAuthedCall<IMagUserListResponse>(fetchRaw, auth, 'user/quizduel/globalTopList', {
+    return magAuthedCall<IMagUserListResponse>(fetchRaw, auth, `${MAG_USER}/globalTopList`, {
         deltaDays,
     });
 }
@@ -487,13 +489,13 @@ export async function magFriendsTopList(
     auth: IMagAuth,
     deltaDays = 0,
 ): Promise<IMagUserListResponse> {
-    return magAuthedCall<IMagUserListResponse>(fetchRaw, auth, 'user/quizduel/friendsTopList', {
+    return magAuthedCall<IMagUserListResponse>(fetchRaw, auth, `${MAG_USER}/friendsTopList`, {
         deltaDays,
     });
 }
 
 // ---------------------------------------------------------------------------
-// Statistics  (user/quizduel/*)
+// Statistics  (account endpoints)
 // ---------------------------------------------------------------------------
 
 export async function magGetPlayerStatistics(
@@ -501,14 +503,9 @@ export async function magGetPlayerStatistics(
     auth: IMagAuth,
     queryUserId: string,
 ): Promise<IMagPlayerStatistics> {
-    return magAuthedCall<IMagPlayerStatistics>(
-        fetchRaw,
-        auth,
-        'user/quizduel/getPlayerStatistics',
-        {
-            queryUserId: Number(queryUserId),
-        },
-    );
+    return magAuthedCall<IMagPlayerStatistics>(fetchRaw, auth, `${MAG_USER}/getPlayerStatistics`, {
+        queryUserId: Number(queryUserId),
+    });
 }
 
 export async function magGetFriendStatistics(
@@ -518,12 +515,12 @@ export async function magGetFriendStatistics(
     return magAuthedCall<IMagFriendStatisticsResponse>(
         fetchRaw,
         auth,
-        'user/quizduel/getFriendStatistics',
+        `${MAG_USER}/getFriendStatistics`,
     );
 }
 
 // ---------------------------------------------------------------------------
-// Quizzes — the modern async "game" unit  (user/quizduel/*)
+// Quizzes — the modern async "game" unit  (account endpoints)
 // ---------------------------------------------------------------------------
 
 /**
@@ -536,7 +533,7 @@ export async function magGetQuizzes(
     auth: IMagAuth,
     onlyActiveQuizzes: boolean,
 ): Promise<IMagQuizzesResponse> {
-    return magAuthedCall<IMagQuizzesResponse>(fetchRaw, auth, 'user/quizduel/getQuizzes', {
+    return magAuthedCall<IMagQuizzesResponse>(fetchRaw, auth, `${MAG_USER}/getQuizzes`, {
         onlyActiveQuizzes,
         clientTime: new Date().toISOString(),
     });
@@ -548,7 +545,7 @@ export async function magGetQuiz(
     auth: IMagAuth,
     quizId: string,
 ): Promise<IMagQuizzesResponse> {
-    return magAuthedCall<IMagQuizzesResponse>(fetchRaw, auth, 'user/quizduel/getQuiz', { quizId });
+    return magAuthedCall<IMagQuizzesResponse>(fetchRaw, auth, `${MAG_USER}/getQuiz`, { quizId });
 }
 
 /** Submit answers for a quiz (or give up). Returns the updated quiz. */
@@ -559,7 +556,7 @@ export async function magUploadQuizAnswers(
     answers: IMagQuizAnswerInput[],
     giveUp = false,
 ): Promise<IMagQuizzesResponse> {
-    return magAuthedCall<IMagQuizzesResponse>(fetchRaw, auth, 'user/quizduel/uploadQuizAnswers', {
+    return magAuthedCall<IMagQuizzesResponse>(fetchRaw, auth, `${MAG_USER}/uploadQuizAnswers`, {
         quizId,
         giveUp: giveUp ? 'true' : 'false',
         answers,
@@ -635,7 +632,7 @@ export async function magMarkThreadAsRead(
 //                                                       submit_answers / resign)
 //   refresh                                          -> list rooms + invites
 // createRoom/startMatchmaking require the classic engine's client parameters:
-// the ranking namespace and locale must be set to the account's QuizDuel locale
+// the ranking namespace and locale must be set to the account's Quiz locale
 // (`xx_XX`), otherwise the backend rejects with "ranking namespace must be set
 // to 'xx_XX' locale in QD".
 
@@ -755,7 +752,7 @@ function magCommand(command: string, payload?: Record<string, unknown>): IMagEng
 
 /**
  * The game client parameters of a friend game. `rankingNamespace`, `poolId` and
- * `locale` are all the account's QuizDuel locale.
+ * `locale` are all the account's Quiz locale.
  */
 function magClassicInviteClientParameters(locale: string): { key: string; value: string }[] {
     return [
@@ -797,7 +794,7 @@ export type MagRandomOpponent = 'human' | 'bot';
 
 /**
  * The matchmaker client parameters for a classic game. `rankingNamespace`,
- * `poolId` and `locale` are all the account's QuizDuel locale.
+ * `poolId` and `locale` are all the account's Quiz locale.
  *
  * Human vs. bot is decided only by the last two keys: a bot game adds
  * `matchBotAfterSeconds="1"` + `botDirect="true"`, a human game adds neither.

@@ -30,7 +30,7 @@ export function getRandomOrder(length: number): number[] {
 export interface IProxiedRequest {
     /** The real backend host the proxy should forward to, e.g. `api.example.com`. */
     host: string;
-    /** The path on that host, e.g. `api/user/quizduel/login`. */
+    /** The path on that host, e.g. `api/user/login`. */
     path: string;
     body?: BodyInit;
     /** Extra headers forwarded to the target (besides the `Target-*` routing). */

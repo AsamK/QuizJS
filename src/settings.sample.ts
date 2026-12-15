@@ -5,7 +5,7 @@ import { proxiedFetch } from './utils/utils';
 const PROXY_URL = 'https://example.com/proxy.cgi';
 
 export const QD_SERVER = {
-    // The account's QuizDuel region (xx_XX). Classic QuizDuel accounts are
+    // The account's Quiz region (xx_XX). Classic Quiz accounts are
     // region-partitioned; the MAG login fails with the wrong locale.
     locale: 'de_DE',
 };
