@@ -347,6 +347,18 @@ export async function magRegisterPushId(
     });
 }
 
+/** Unregister a push notification token (`user/unregisterPushId`). */
+export async function magUnregisterPushId(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    firebaseToken: string,
+    deviceToken: string,
+): Promise<IMagSessionUser> {
+    return magAuthedCall<IMagSessionUser>(fetchRaw, auth, 'user/unregisterPushId', {
+        user: { firebaseToken, deviceToken },
+    });
+}
+
 // ---------------------------------------------------------------------------
 // Public profile  (userstate/readUserState2, userstate/writeUserState2)
 // ---------------------------------------------------------------------------

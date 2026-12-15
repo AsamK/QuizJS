@@ -8,3 +8,6 @@ export const STORAGE_KEY_NOTIFICATIONS = 'qd-notifications';
 
 /** Message posted by the service worker when one of its notifications is clicked. */
 export const NOTIFICATION_CLICK_MESSAGE = 'qd-notification-click';
+
+/** Message posted by the service worker when a push arrives while the app is visible. */
+export const PUSH_REFRESH_MESSAGE = 'qd-push-refresh';

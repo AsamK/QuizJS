@@ -1,17 +1,19 @@
-import { GameState } from './api/IApiGame';
 import { STORAGE_KEY_NOTIFICATIONS } from './consts';
-import type { IGame } from './redux/interfaces/IGame';
-
-export interface IGameNotification {
-    gameId: number;
-    title: string;
-    body: string;
-}
+import { pushSupported, unregisterPush } from './push/pushClient';
 
 const listeners = new Set<() => void>();
 
+/**
+ * Notifications are delivered by push through the service worker, so both APIs
+ * are needed and a worker must control the page (none in dev; after a hard
+ * reload not until the next load).
+ */
 export function notificationsSupported(): boolean {
-    return typeof Notification !== 'undefined';
+    return (
+        typeof Notification !== 'undefined' &&
+        pushSupported() &&
+        navigator.serviceWorker.controller != null
+    );
 }
 
 /** Whether the user turned notifications on and the browser still allows them. */
@@ -23,10 +25,18 @@ export function notificationsEnabled(): boolean {
     );
 }
 
-/** Subscribe to changes of notificationsEnabled(), for useSyncExternalStore. */
-export function subscribeNotificationsEnabled(listener: () => void): () => void {
+/**
+ * Subscribe to changes of notificationsSupported() and notificationsEnabled(),
+ * for useSyncExternalStore. The worker can take control after the page loaded.
+ */
+export function subscribeNotifications(listener: () => void): () => void {
     listeners.add(listener);
-    return () => listeners.delete(listener);
+    const serviceWorker = 'serviceWorker' in navigator ? navigator.serviceWorker : null;
+    serviceWorker?.addEventListener('controllerchange', listener);
+    return () => {
+        listeners.delete(listener);
+        serviceWorker?.removeEventListener('controllerchange', listener);
+    };
 }
 
 /**
@@ -46,64 +56,11 @@ export async function setNotificationsEnabled(enabled: boolean): Promise<boolean
     for (const listener of listeners) {
         listener();
     }
-    return notificationsEnabled();
-}
-
-/** Notifications for what opponents did between two game lists. */
-export function gameNotifications(previous: IGame[], next: IGame[]): IGameNotification[] {
-    const previousGames = new Map(previous.map(game => [game.game_id, game]));
-    return next.flatMap(game => {
-        const before = previousGames.get(game.game_id);
-        const name = game.opponent.name;
-        if (game.state === GameState.REQUESTED && game.your_turn) {
-            return before?.state === GameState.REQUESTED && before.your_turn
-                ? []
-                : [
-                      {
-                          gameId: game.game_id,
-                          title: 'Neue Spielanfrage',
-                          body: `${name} hat dich zu einem Spiel herausgefordert.`,
-                      },
-                  ];
-        }
-        if (before == null || game.opponent_answers.length <= before.opponent_answers.length) {
-            return [];
-        }
-        return [
-            {
-                gameId: game.game_id,
-                title: `${name} hat gespielt`,
-                body:
-                    game.state === GameState.FINISHED
-                        ? 'Das Spiel ist beendet.'
-                        : game.your_turn
-                          ? 'Du bist dran.'
-                          : 'Die Runde ist beendet.',
-            },
-        ];
-    });
-}
-
-/** Shows a notification; clicking it calls onClick (also via the service worker). */
-export async function showGameNotification(
-    notification: IGameNotification,
-    onClick: (gameId: number) => void,
-): Promise<void> {
-    const options: NotificationOptions = {
-        body: notification.body,
-        tag: `game-${notification.gameId}`,
-        data: { gameId: notification.gameId },
-    };
-    const registration =
-        'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
-    if (registration?.active) {
-        await registration.showNotification(notification.title, options);
-        return;
+    // Registering happens in useGameNotifications once the setting is on.
+    if (!notificationsEnabled()) {
+        void unregisterPush().catch(() => {
+            /* best effort */
+        });
     }
-    const shown = new Notification(notification.title, options);
-    shown.addEventListener('click', () => {
-        window.focus();
-        shown.close();
-        onClick(notification.gameId);
-    });
+    return notificationsEnabled();
 }

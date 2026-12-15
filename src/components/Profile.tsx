@@ -11,10 +11,13 @@ import { Button } from './Button';
 import { FriendStatistics } from './FriendStatistics';
 import './Profile.css';
 import { UserStatistics } from './UserStatistics';
-import { useNotificationsEnabled } from './useGameNotifications';
+import { useNotificationsEnabled, useNotificationsSupported } from './useGameNotifications';
 import { useRefresh } from './utils';
 import { STORAGE_KEY_COOKIE } from '../consts';
-import { notificationsSupported, setNotificationsEnabled } from '../notifications';
+import { setNotificationsEnabled } from '../notifications';
+import { unregisterPush } from '../push/pushClient';
+
+const LOGOUT_UNREGISTER_TIMEOUT_MS = 5000;
 
 function Profile(): React.ReactElement | null {
     const friends = useSelector(friendsSelector);
@@ -33,6 +36,7 @@ function Profile(): React.ReactElement | null {
     const [password2, setPassword2] = React.useState<string | null>(null);
     const [updatePassword, setUpdatePassword] = React.useState(false);
     const notificationsEnabled = useNotificationsEnabled();
+    const notificationsSupported = useNotificationsSupported();
     const [notificationsDenied, setNotificationsDenied] = React.useState(false);
 
     function handleNotificationsChange(enabled: boolean) {
@@ -41,7 +45,15 @@ function Profile(): React.ReactElement | null {
         );
     }
 
-    function handleLogout() {
+    async function handleLogout() {
+        // Before the session is dropped: unregistering needs it. Bounded, so a
+        // stalled request can't keep the user logged in.
+        await Promise.race([
+            unregisterPush().catch(() => {
+                /* logging out must not fail on this */
+            }),
+            new Promise(resolve => setTimeout(resolve, LOGOUT_UNREGISTER_TIMEOUT_MS)),
+        ]);
         localStorage.removeItem(STORAGE_KEY_COOKIE);
         document.location.reload();
     }
@@ -139,7 +151,7 @@ function Profile(): React.ReactElement | null {
                     <input
                         type="checkbox"
                         checked={notificationsEnabled}
-                        disabled={!notificationsSupported()}
+                        disabled={!notificationsSupported}
                         onChange={e => handleNotificationsChange(e.target.checked)}
                     />
                     Benachrichtigungen, wenn ein Gegner gespielt oder dich herausgefordert hat

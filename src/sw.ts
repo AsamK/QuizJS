@@ -1,7 +1,11 @@
 /// <reference lib="es2015" />
 /// <reference lib="webworker" />
 declare var self: ServiceWorkerGlobalScope;
-import { NOTIFICATION_CLICK_MESSAGE } from './consts';
+import { NOTIFICATION_CLICK_MESSAGE, PUSH_REFRESH_MESSAGE } from './consts';
+import { registerPushToken } from './push/fcm';
+import { fetchNotifyGames, gameNotifications } from './push/gameNotifications';
+import { pushDbGet, pushDbSet } from './push/pushDb';
+import { createMagFetch } from './settings';
 
 type ManifestEntry = {
     url: string;
@@ -75,6 +79,69 @@ self.addEventListener('notificationclick', event => {
         })(),
     );
 });
+
+// A push from the Quiz backend carries no content (it is only a wake signal), so
+// reload the game list, diff it against the last seen one and show a notification
+// for what an opponent did.
+self.addEventListener('push', event => {
+    event.waitUntil(handlePush());
+});
+
+async function handlePush(): Promise<void> {
+    // The app is on screen: let it reload the list (which also updates the
+    // stored baseline) instead of notifying about what the user is looking at.
+    const windows = await self.clients.matchAll({ type: 'window' });
+    const visible = windows.filter(client => client.visibilityState === 'visible');
+    if (visible.length > 0) {
+        for (const client of visible) {
+            client.postMessage({ type: PUSH_REFRESH_MESSAGE });
+        }
+        return;
+    }
+    const auth = await pushDbGet('auth');
+    if (!auth) {
+        return;
+    }
+    let games;
+    try {
+        games = await fetchNotifyGames(createMagFetch(), auth);
+    } catch {
+        return;
+    }
+    const previous = await pushDbGet('games');
+    await pushDbSet('games', games);
+    // No baseline yet (the app hasn't loaded a game list since notifications were
+    // turned on): adopt this list silently so the next push can diff against it,
+    // instead of announcing every existing game at once.
+    if (previous == null) {
+        return;
+    }
+    for (const notification of gameNotifications(previous, games)) {
+        await self.registration.showNotification(notification.title, {
+            body: notification.body,
+            tag: `game-${notification.gameId}`,
+            data: { gameId: notification.gameId },
+        });
+    }
+}
+
+// The browser can rotate the push subscription; get a fresh FCM token and
+// re-register it so pushes keep arriving.
+self.addEventListener('pushsubscriptionchange', event => {
+    event.waitUntil(resubscribePush());
+});
+
+async function resubscribePush(): Promise<void> {
+    const auth = await pushDbGet('auth');
+    if (!auth) {
+        return;
+    }
+    try {
+        await registerPushToken(self.registration, auth);
+    } catch {
+        /* nothing we can do from here */
+    }
+}
 
 async function precache(): Promise<void> {
     const cache = await caches.open(CACHE_NAME);
