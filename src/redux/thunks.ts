@@ -407,12 +407,9 @@ export function removeFriend(userId: string): AppThunkAction {
 
 export function createRandomGame(opponent: RandomOpponent = 'human'): AppThunkAction {
     return dispatch => {
-        void handleRequest(
-            dispatch,
-            () => apiCreateRandomGame(opponent),
-            createGameAction,
-            undefined,
-        ).catch(() => {
+        void handleRequest(dispatch, () => apiCreateRandomGame(opponent), createGameAction, {
+            id: opponent,
+        }).catch(() => {
             // A "no opponent found" popup was already shown and dispatched as an
             // error action; swallow it so it does not bubble as an unhandled rejection.
         });

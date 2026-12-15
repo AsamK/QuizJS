@@ -1,5 +1,6 @@
 import { createSelector } from 'reselect';
 
+import type { RandomOpponent } from '../../api/api';
 import { GameState } from '../../api/IApiGame';
 import { CATEGORIES_PER_ROUND, QUESTIONS_PER_ROUND } from '../../consts';
 import {
@@ -136,7 +137,7 @@ export const selectedGameRemoveFriendLoadingSelector = createSelector(
 );
 
 /** Who a game is being created with. */
-type GameCreation = { opponent: 'random' } | { opponent: 'user'; userId: string };
+type GameCreation = { opponent: RandomOpponent } | { opponent: 'user'; userId: string };
 
 /** The game creation in progress, or null if there is none. */
 export const gameCreationSelector = createSelector(
@@ -149,9 +150,9 @@ export const gameCreationSelector = createSelector(
         if (!request) {
             return null;
         }
-        // Only a game against a specific user has an id in its request id.
-        const userId = request[0].slice(createGameAction.REQUEST.length);
-        return userId ? { opponent: 'user', userId } : { opponent: 'random' };
+        // The id is the kind of random opponent or the id of a specific user.
+        const id = request[0].slice(createGameAction.REQUEST.length);
+        return id === 'human' || id === 'bot' ? { opponent: id } : { opponent: 'user', userId: id };
     },
 );
 

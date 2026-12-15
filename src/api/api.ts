@@ -283,9 +283,14 @@ function mapRoomToGame(
     // acceptance" on the inviter's side until the invitee accepts and plays round
     // 1. So when we hold a received invite the invitee is us; for a game we sent
     // it is the opponent. In a random room nobody else has joined yet, we start.
+    // A bot only starts a game that we invited it to.
+    const botWaitsForUs =
+        opponentPlayer?.isBot === true && play.invitedByUserId !== String(myUserId);
     const effectiveFirstMover =
         play.firstMoverUserId ??
-        (inviter != null || awaitingRandomOpponent ? String(myUserId) : opponent.user_id);
+        (inviter != null || awaitingRandomOpponent || botWaitsForUs
+            ? String(myUserId)
+            : opponent.user_id);
     const iAmFirstMover = effectiveFirstMover === String(myUserId);
     let yourTurn: boolean;
     if (gameOver) {

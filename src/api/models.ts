@@ -521,6 +521,7 @@ export interface IMagPlayer {
     avatarParts: IMagAvatarComponent[] | null;
     /** False for an opponent who never joined (an inactive account). */
     active: boolean;
+    isBot: boolean;
 }
 
 /**

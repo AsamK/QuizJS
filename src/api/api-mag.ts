@@ -769,6 +769,7 @@ function magPlayer(p: IMagRoomParticipant, locale: string, botAvatars: MagBotAva
             avatarCode: botAvatars[userId]?.avatarCode ?? '',
             avatarParts: botAvatars[userId]?.avatarParts ?? null,
             active: p.type !== 'inactive',
+            isBot: true,
         };
     }
     const meta = (key: string): string | undefined => p.metadata?.find(m => m.key === key)?.value;
@@ -780,6 +781,7 @@ function magPlayer(p: IMagRoomParticipant, locale: string, botAvatars: MagBotAva
         avatarCode: meta('avatarCode') ?? '',
         avatarParts: magAvatarParts(p.publicWriteState),
         active: p.type !== 'inactive',
+        isBot: false,
     };
 }
 
@@ -1042,6 +1044,8 @@ export interface IMagGamePlayState {
     opponentAnswersByRound: Map<number, number[]>;
     /** Whether I have already issued the `join_game` command. */
     iJoined: boolean;
+    /** The user id that sent the game invite; `null` for a matchmaking game. */
+    invitedByUserId: string | null;
     /** The user id that chose round 0's category (the game's first mover). */
     firstMoverUserId: string | null;
     /** The user id that resigned, if any. */
@@ -1074,6 +1078,7 @@ export function magReadGamePlayState(
     const myAnswersByRound = new Map<number, number[]>();
     const opponentAnswersByRound = new Map<number, number[]>();
     let iJoined = false;
+    let invitedByUserId: string | null = null;
     let firstMoverUserId: string | null = null;
     let resignedByUserId: string | null = null;
     let declinedByUserId: string | null = null;
@@ -1089,6 +1094,9 @@ export function magReadGamePlayState(
                 if (mine) {
                     iJoined = true;
                 }
+                break;
+            case MAG_CMD_INVITE:
+                invitedByUserId = playerId;
                 break;
             case MAG_CMD_SELECT_CATEGORY:
                 if (payload && 'categoryId' in payload) {
@@ -1124,6 +1132,7 @@ export function magReadGamePlayState(
         myAnswersByRound,
         opponentAnswersByRound,
         iJoined,
+        invitedByUserId,
         firstMoverUserId,
         resignedByUserId,
         declinedByUserId,

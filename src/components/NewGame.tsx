@@ -36,6 +36,7 @@ function NewGame(): React.ReactElement {
         [dispatch, isCreating],
     );
     const onRandomGame = React.useCallback(() => dispatch(createRandomGame('human')), [dispatch]);
+    const onBotGame = React.useCallback(() => dispatch(createRandomGame('bot')), [dispatch]);
     const onSearchUser = React.useCallback(
         (name: string) => dispatch(searchUser(name)),
         [dispatch],
@@ -80,11 +81,19 @@ function NewGame(): React.ReactElement {
                 Zurück
             </Button>
             <Button
+                className="qd-new-game_random"
                 onClick={onRandomGame}
-                showLoadingIndicator={gameCreation?.opponent === 'random'}
+                showLoadingIndicator={gameCreation?.opponent === 'human'}
                 disabled={isCreating}
             >
                 Beliebiger Spieler
+            </Button>
+            <Button
+                onClick={onBotGame}
+                showLoadingIndicator={gameCreation?.opponent === 'bot'}
+                disabled={isCreating}
+            >
+                Bot
             </Button>
             <div className="qd-new-game_search-user">
                 <label>

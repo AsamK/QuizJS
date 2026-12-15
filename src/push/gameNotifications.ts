@@ -76,9 +76,11 @@ export function magNotifyGames(
             state = GameState.ACTIVE;
         }
 
+        // A bot only starts a game that we invited it to.
+        const botWaitsForUs = opponent?.isBot === true && play.invitedByUserId !== myUserId;
         const effectiveFirstMover =
             play.firstMoverUserId ??
-            (inviter != null || awaitingRandomOpponent
+            (inviter != null || awaitingRandomOpponent || botWaitsForUs
                 ? String(myUserId)
                 : (opponent?.userId ?? ''));
         const iAmFirstMover = effectiveFirstMover === String(myUserId);
