@@ -8,6 +8,7 @@ import {
     loadQuizAction,
     loadQuizzesAction,
     loginAction,
+    playBotTurnAction,
     uploadQuizRoundAction,
     uploadRoundAction,
 } from '../actions/entities.actions';
@@ -251,7 +252,8 @@ export function gameState(
             return newState;
         }
         case loadGameListAction.RESPONSE:
-        case loadGamesAction.RESPONSE: {
+        case loadGamesAction.RESPONSE:
+        case playBotTurnAction.RESPONSE: {
             let newState: typeof state | undefined;
             for (const game of action.response.games) {
                 const prev = state.get(game.game_id);

@@ -1,32 +1,32 @@
-import { STORAGE_KEY_BOT_AVATARS } from '../consts';
+import { STORAGE_KEY_BOT_SETTINGS } from '../consts';
 
 import type { MagRawFetch } from './api-mag';
-import { magAsList, magGetBotAvatars, magIsBot } from './api-mag';
-import type { IMagClassicGameRoom, MagBotAvatars } from './models';
+import { DEFAULT_BOT_CONFIG, magAsList, magGetBotConfig, magIsBot } from './api-mag';
+import type { IBotConfig, IMagClassicGameRoom } from './models';
 
 const HOUR_MS = 60 * 60 * 1000;
-/** Cached avatars are reloaded after this time. */
+/** Cached settings are reloaded after this time. */
 const MAX_AGE_MS = 7 * 24 * HOUR_MS;
 /** A bot missing from the cache triggers a reload, but at most this often. */
 const MISSING_BOT_RETRY_MS = 24 * HOUR_MS;
 /** Pause after a failed load, so game refreshes do not repeat it every time. */
 const FAILURE_RETRY_MS = HOUR_MS / 4;
 
-interface IBotAvatarCache {
+interface IBotCache {
     locale: string;
     loadedAt: number;
-    avatars: MagBotAvatars;
+    bots: IBotConfig;
 }
 
-let cache: IBotAvatarCache | null = null;
+let cache: IBotCache | null = null;
 let pendingLoad: Promise<void> | null = null;
 let lastFailureAt = 0;
 
-function readCache(locale: string): IBotAvatarCache | null {
+function readCache(locale: string): IBotCache | null {
     if (!cache) {
         try {
-            const stored = localStorage.getItem(STORAGE_KEY_BOT_AVATARS);
-            cache = stored ? (JSON.parse(stored) as IBotAvatarCache) : null;
+            const stored = localStorage.getItem(STORAGE_KEY_BOT_SETTINGS);
+            cache = stored ? (JSON.parse(stored) as IBotCache) : null;
         } catch {
             /* unreadable cache: load again */
         }
@@ -36,30 +36,30 @@ function readCache(locale: string): IBotAvatarCache | null {
 
 async function reload(fetchRaw: MagRawFetch, locale: string): Promise<void> {
     try {
-        const avatars = await magGetBotAvatars(fetchRaw, locale);
-        cache = { locale, loadedAt: Date.now(), avatars };
+        const bots = await magGetBotConfig(fetchRaw, locale);
+        cache = { locale, loadedAt: Date.now(), bots };
     } catch (error) {
-        // Avatars are optional: the games are still shown, with default avatars.
-        console.warn('Could not load bot avatars', error);
+        // The games still work without them, with default avatars and strength.
+        console.warn('Could not load bot settings', error);
         lastFailureAt = Date.now();
         return;
     }
     try {
-        localStorage.setItem(STORAGE_KEY_BOT_AVATARS, JSON.stringify(cache));
+        localStorage.setItem(STORAGE_KEY_BOT_SETTINGS, JSON.stringify(cache));
     } catch {
         /* storage unavailable or full: keep the in-memory cache */
     }
 }
 
 /**
- * The bot avatars needed to show the given rooms. Nothing is loaded unless a bot
+ * The bot settings needed for the given rooms. Nothing is loaded unless a bot
  * takes part; the result is cached across page loads. Never rejects.
  */
-export async function loadBotAvatars(
+export async function loadBotConfig(
     fetchRaw: MagRawFetch,
     locale: string,
     rooms: IMagClassicGameRoom[],
-): Promise<MagBotAvatars> {
+): Promise<IBotConfig> {
     const botIds = rooms
         .flatMap(({ room, inviter }) => [
             ...(inviter ? [inviter] : []),
@@ -69,12 +69,12 @@ export async function loadBotAvatars(
         .filter(magIsBot)
         .map(bot => String(bot.userId));
     if (botIds.length === 0) {
-        return {};
+        return DEFAULT_BOT_CONFIG;
     }
 
     const cached = readCache(locale);
     const age = cached ? Date.now() - cached.loadedAt : Infinity;
-    const isMissing = botIds.some(id => cached?.avatars[id] == null);
+    const isMissing = botIds.some(id => cached?.bots.avatars[id] == null);
     const isStale = age > MAX_AGE_MS || (isMissing && age > MISSING_BOT_RETRY_MS);
     if (isStale && Date.now() - lastFailureAt > FAILURE_RETRY_MS) {
         pendingLoad ??= reload(fetchRaw, locale).finally(() => {
@@ -82,5 +82,5 @@ export async function loadBotAvatars(
         });
         await pendingLoad;
     }
-    return readCache(locale)?.avatars ?? {};
+    return readCache(locale)?.bots ?? DEFAULT_BOT_CONFIG;
 }

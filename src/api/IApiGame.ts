@@ -32,6 +32,8 @@ export interface IApiGame {
     state: GameState;
     mode: 0;
     your_turn: boolean;
+    /** The opponent is a bot whose turn has to be played by this client. */
+    bot_turn: boolean;
     give_up_player_id: null;
     you_gave_up: boolean;
     questions: IApiQuestion[];

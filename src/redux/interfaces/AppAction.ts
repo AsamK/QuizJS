@@ -18,6 +18,7 @@ import type {
     loadStatsAction,
     loadUserAction,
     loginAction,
+    playBotTurnAction,
     removeFriendAction,
     sendGameMessageAction,
     updateAvatarAction,
@@ -89,6 +90,7 @@ type AppBackendAction =
     | typeof createGameAction.ALL_ACTIONS_ONLY_TYPE
     | typeof declineGameAction.ALL_ACTIONS_ONLY_TYPE
     | typeof giveUpGameAction.ALL_ACTIONS_ONLY_TYPE
+    | typeof playBotTurnAction.ALL_ACTIONS_ONLY_TYPE
     | typeof uploadRoundAction.ALL_ACTIONS_ONLY_TYPE
     | typeof sendGameMessageAction.ALL_ACTIONS_ONLY_TYPE
     | typeof loadGameAction.ALL_ACTIONS_ONLY_TYPE

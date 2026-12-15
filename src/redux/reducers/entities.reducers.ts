@@ -24,6 +24,7 @@ import {
     loadStatsAction,
     loadUserAction,
     loginAction,
+    playBotTurnAction,
     removeFriendAction,
     sendGameMessageAction,
     updateAvatarAction,
@@ -147,6 +148,7 @@ const mapApiGameToGame = (game: IApiGame): IGame => ({
     your_answers: game.your_answers,
     your_question_types: game.your_question_types,
     your_turn: game.your_turn,
+    bot_turn: game.bot_turn,
 });
 
 export function games(state: IGame[] = [], action: AppAction): typeof state {
@@ -161,7 +163,8 @@ export function games(state: IGame[] = [], action: AppAction): typeof state {
             const index = state.findIndex(g => g.game_id === game.game_id);
             return immutableReplaceAtPositionOrAppend(state, index, mapApiGameToGame(game));
         }
-        case loadGamesAction.RESPONSE: {
+        case loadGamesAction.RESPONSE:
+        case playBotTurnAction.RESPONSE: {
             let newState = state;
             for (const game of action.response.games) {
                 const index = newState.findIndex(g => g.game_id === game.game_id);
@@ -209,7 +212,8 @@ export function gameQuestions(
             return result;
         }
         case loadGameListAction.RESPONSE:
-        case loadGamesAction.RESPONSE: {
+        case loadGamesAction.RESPONSE:
+        case playBotTurnAction.RESPONSE: {
             let result: typeof state | undefined;
             for (const game of action.response.games) {
                 if (game.questions.length === 0) {
@@ -253,7 +257,8 @@ export function gameImageQuestions(
             return result;
         }
         case loadGameListAction.RESPONSE:
-        case loadGamesAction.RESPONSE: {
+        case loadGamesAction.RESPONSE:
+        case playBotTurnAction.RESPONSE: {
             let result: typeof state | undefined;
             for (const game of action.response.games) {
                 if (game.image_questions.length === 0) {
@@ -314,7 +319,8 @@ export function questions(
             return result;
         }
         case loadGameListAction.RESPONSE:
-        case loadGamesAction.RESPONSE: {
+        case loadGamesAction.RESPONSE:
+        case playBotTurnAction.RESPONSE: {
             let result: typeof state | undefined;
             for (const game of action.response.games) {
                 const questionHandlerFn = (question: IApiQuestion) => {
@@ -363,7 +369,8 @@ export function categories(
             return result || state;
         }
         case loadGameListAction.RESPONSE:
-        case loadGamesAction.RESPONSE: {
+        case loadGamesAction.RESPONSE:
+        case playBotTurnAction.RESPONSE: {
             let result: typeof state | undefined;
             for (const game of action.response.games) {
                 for (const question of game.questions) {

@@ -10,6 +10,7 @@ import {
     apiForgotPassword,
     apiGiveUpGame,
     apiLogin,
+    apiPlayBotTurn,
     apiRemoveFriend,
     apiRequestChatMessages,
     apiRequestFriends,
@@ -49,6 +50,7 @@ import {
     loadStatsAction,
     loadUserAction,
     loginAction,
+    playBotTurnAction,
     removeFriendAction,
     sendGameMessageAction,
     updateAvatarAction,
@@ -56,6 +58,7 @@ import {
     uploadQuizRoundAction,
     uploadRoundAction,
 } from './actions/entities.actions';
+import { LoadingState } from './actions/requests.utils';
 import type { ActionType } from './actions/requests.utils';
 import {
     finishRound,
@@ -70,7 +73,7 @@ import {
 import type { AppAction } from './interfaces/AppAction';
 import type { IAppStore } from './interfaces/IAppStore';
 import { MainView } from './MainView';
-import { gamesSelector } from './selectors/entities.selectors';
+import { gamesSelector, loadingSelector } from './selectors/entities.selectors';
 import {
     mainViewSelector,
     selectedGameIdSelector,
@@ -189,10 +192,41 @@ export function loadUser(): AppThunkAction {
     };
 }
 
+/** Play the bot's turn in a game, unless that is already in progress. */
+function playBotTurn(gameId: number): AppThunkAction {
+    return (dispatch, getState) => {
+        const loadingStates = loadingSelector(getState());
+        if (playBotTurnAction.getLoadingState(loadingStates, gameId) === LoadingState.LOADING) {
+            return;
+        }
+        // If it fails, the next time the game is loaded tries again.
+        load(
+            handleRequest(dispatch, () => apiPlayBotTurn(gameId), playBotTurnAction, {
+                id: gameId,
+            }),
+        );
+    };
+}
+
+/** Play the turns of all bots that are up. Run this after games were updated. */
+function playBotTurns(): AppThunkAction {
+    return (dispatch, getState) => {
+        for (const game of gamesSelector(getState())) {
+            if (game.bot_turn) {
+                dispatch(playBotTurn(game.game_id));
+            }
+        }
+    };
+}
+
 /** All games, without chat messages. */
 export function loadGameList(): AppThunkAction {
     return dispatch => {
-        load(handleRequest(dispatch, () => apiRequestGameList(), loadGameListAction, undefined));
+        load(
+            handleRequest(dispatch, () => apiRequestGameList(), loadGameListAction, undefined).then(
+                () => dispatch(playBotTurns()),
+            ),
+        );
     };
 }
 
@@ -241,7 +275,7 @@ export function loadGame(gameId: number): AppThunkAction {
         load(
             handleRequest(dispatch, () => apiRequestGames([gameId]), loadGamesAction, {
                 id: gameId,
-            }),
+            }).then(() => dispatch(playBotTurns())),
         );
     };
 }
@@ -409,10 +443,12 @@ export function createRandomGame(opponent: RandomOpponent = 'human'): AppThunkAc
     return dispatch => {
         void handleRequest(dispatch, () => apiCreateRandomGame(opponent), createGameAction, {
             id: opponent,
-        }).catch(() => {
-            // A "no opponent found" popup was already shown and dispatched as an
-            // error action; swallow it so it does not bubble as an unhandled rejection.
-        });
+        })
+            .then(() => dispatch(playBotTurns()))
+            .catch(() => {
+                // A "no opponent found" popup was already shown and dispatched as an
+                // error action; swallow it so it does not bubble as an unhandled rejection.
+            });
     };
 }
 
@@ -420,7 +456,7 @@ export function createGame(userId: string): AppThunkAction {
     return dispatch => {
         void handleRequest(dispatch, () => apiCreateGame(userId), createGameAction, {
             id: userId,
-        });
+        }).then(() => dispatch(playBotTurns()));
     };
 }
 
@@ -482,7 +518,7 @@ export function uploadRoundForSelectedGame(): AppThunkAction {
                 ),
             uploadRoundAction,
             { id: game.game_id },
-        );
+        ).then(() => dispatch(playBotTurns()));
     };
 }
 

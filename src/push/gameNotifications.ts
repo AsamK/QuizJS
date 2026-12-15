@@ -13,6 +13,7 @@ import {
 import type { MagRawFetch } from '../api/api-mag';
 import { GameState } from '../api/IApiGame';
 import type { IMagAuth, IMagMultiplayerRefreshResponse } from '../api/models';
+import { gameIdOfRoom } from '../utils/gameId';
 
 /**
  * The compact per-game snapshot the diff works on, small enough to persist in
@@ -24,16 +25,6 @@ export interface INotifyGame {
     your_turn: boolean;
     opponent_answers: number[];
     opponent: { name: string };
-}
-
-/** Same stable room-id → numeric game-id hash as roomToGameId() in api.ts, so
- * the ids in notifications match the ones the running app uses. */
-function roomToGameId(roomId: string): number {
-    let hash = 0;
-    for (let i = 0; i < roomId.length; i++) {
-        hash = (hash * 31 + roomId.codePointAt(i)!) % 2_147_483_647;
-    }
-    return hash;
 }
 
 /** The notification-relevant state of every classic game in a refresh. */
@@ -96,7 +87,7 @@ export function magNotifyGames(
         }
 
         return {
-            game_id: roomToGameId(room.id),
+            game_id: gameIdOfRoom(room.id),
             state,
             your_turn: yourTurn,
             opponent_answers: opponentAnswers,

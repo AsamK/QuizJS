@@ -9,6 +9,7 @@
 // See src/api/models.ts for the request/response types.
 
 import type {
+    IBotConfig,
     IMagAuth,
     IMagAvatarComponent,
     IMagBotsSettings,
@@ -694,6 +695,9 @@ export function magAvatarParts(
 // Bots  (game/common/settings)
 // ---------------------------------------------------------------------------
 
+/** Used while the bot settings are not available. */
+export const DEFAULT_BOT_CONFIG: IBotConfig = { avatars: {}, playerWinChance: 0.75, bias: 2 };
+
 export function magIsBot(p: IMagRoomParticipant): boolean {
     return p.participantType === 'bot';
 }
@@ -711,14 +715,11 @@ function magBotName(p: IMagRoomParticipant, locale: string): string | undefined 
 }
 
 /**
- * The avatars of all bots, from the `BotsSettings` property of the global
- * settings (`game/common/settings`, no login). The response is large (~2 MB
- * uncompressed), so callers should cache the result.
+ * The avatars and playing strength of the bots, from the `BotsSettings` property
+ * of the global settings (`game/common/settings`, no login). The response is
+ * large (~2 MB uncompressed), so callers should cache the result.
  */
-export async function magGetBotAvatars(
-    fetchRaw: MagRawFetch,
-    locale: string,
-): Promise<MagBotAvatars> {
+export async function magGetBotConfig(fetchRaw: MagRawFetch, locale: string): Promise<IBotConfig> {
     const envelope = magBaseEnvelope(locale);
     envelope.country = magCountryForLocale(locale);
     envelope.quizDuelLocale = locale;
@@ -743,7 +744,10 @@ export async function magGetBotAvatars(
     });
 
     const avatars: MagBotAvatars = {};
+    let { playerWinChance, bias } = DEFAULT_BOT_CONFIG;
     for (const settings of [base, ...overrides]) {
+        playerWinChance = settings?.PlayerWinChance ?? playerWinChance;
+        bias = settings?.BotBias ?? bias;
         for (const [botId, bot] of Object.entries(settings?.Bots ?? {})) {
             const components = (bot.state ?? bot.State)?.CosmeticsPublicData?.AvatarData
                 ?.Components;
@@ -755,7 +759,7 @@ export async function magGetBotAvatars(
             };
         }
     }
-    return avatars;
+    return { avatars, playerWinChance, bias };
 }
 
 function magPlayer(p: IMagRoomParticipant, locale: string, botAvatars: MagBotAvatars): IMagPlayer {
@@ -1005,16 +1009,19 @@ export async function magLeaveRoom(
 
 /**
  * Invoke one or more engine commands on a room
- * (`multiplayer/invokeEngineCommands`). Returns the updated room.
+ * (`multiplayer/invokeEngineCommands`). `participantId` is the player the
+ * commands count for: the own user, or the bot in a game against one. Returns
+ * the updated room.
  */
 async function magInvokeEngineCommands(
     fetchRaw: MagRawFetch,
     auth: IMagAuth,
     roomId: string,
     commands: IMagEngineCommand[],
+    participantId = auth.userId,
 ): Promise<IMagRoomResponse> {
     return magAuthedCall<IMagRoomResponse>(fetchRaw, auth, 'multiplayer/invokeEngineCommands', {
-        participantId: Number(auth.userId),
+        participantId: Number(participantId),
         userId: Number(auth.userId),
         roomId,
         commands,
@@ -1149,6 +1156,8 @@ export function magReadGamePlayState(
  * starts. `newRoundCategoryIndex` (0–2) picks the category for any round whose
  * category has not been chosen yet. Issues `join_game` first if needed and sends
  * all commands in one `invokeEngineCommands` call. Returns the updated room.
+ *
+ * To play a bot's turn pass its id as `botUserId`; `answers` are then the bot's.
  */
 export async function magPlayRounds(
     fetchRaw: MagRawFetch,
@@ -1156,13 +1165,15 @@ export async function magPlayRounds(
     room: IMagMultiplayerRoom,
     newRoundCategoryIndex: number,
     answers: number[],
+    botUserId?: string,
 ): Promise<IMagRoomResponse> {
-    const state = magReadGamePlayState(room, auth.userId);
+    const state = magReadGamePlayState(room, botUserId ?? auth.userId);
     const firstRound = state.myAnswersByRound.size;
     const playedRounds = Math.floor(answers.length / state.questionsPerRound);
 
     const commands: IMagEngineCommand[] = [];
-    if (!state.iJoined) {
+    // Bots play without joining.
+    if (!state.iJoined && botUserId == null) {
         commands.push(magCommand(MAG_CMD_JOIN_GAME));
     }
 
@@ -1198,7 +1209,7 @@ export async function magPlayRounds(
         );
     }
 
-    return magInvokeEngineCommands(fetchRaw, auth, room.id, commands);
+    return magInvokeEngineCommands(fetchRaw, auth, room.id, commands, botUserId);
 }
 
 /** Resign / give up a game (the `resign` command). */

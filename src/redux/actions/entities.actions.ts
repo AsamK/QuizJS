@@ -141,6 +141,15 @@ export const uploadRoundAction = new ActionType<
     { id: number }
 >('UPLOAD_ROUND_REQUEST', 'UPLOAD_ROUND_RESPONSE', 'UPLOAD_ROUND_ERROR');
 
+export const playBotTurnAction = new ActionType<
+    'PLAY_BOT_TURN_REQUEST',
+    'PLAY_BOT_TURN_RESPONSE',
+    'PLAY_BOT_TURN_ERROR',
+    IApiGamesResponse,
+    IApiPopup,
+    { id: number }
+>('PLAY_BOT_TURN_REQUEST', 'PLAY_BOT_TURN_RESPONSE', 'PLAY_BOT_TURN_ERROR');
+
 export const loadGameAction = new ActionType<
     'LOAD_GAME_REQUEST',
     'LOAD_GAME_RESPONSE',

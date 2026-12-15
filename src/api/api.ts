@@ -1,5 +1,6 @@
 import { STORAGE_KEY_COOKIE } from '../consts';
 import { createMagFetch, QD_SERVER } from '../settings';
+import { gameIdOfRoom } from '../utils/gameId';
 
 import type { MagRandomOpponent, MagRawFetch } from './api-mag';
 import {
@@ -41,7 +42,8 @@ import {
     magUpdateUser,
     magUploadQuizAnswers,
 } from './api-mag';
-import { loadBotAvatars } from './botAvatars';
+import { botStrategy, botTurn, isBotTurn } from './botPlayer';
+import { loadBotConfig } from './botSettings';
 import type { IApiAvatarPart } from './IApiAvatarPart';
 import type { IApiBooleanResult } from './IApiBooleanResult';
 import type { IApiCategory } from './IApiCategory';
@@ -143,13 +145,9 @@ function getAuth(): IMagAuth {
 /** Maps a MAG room id (UUID) to a stable numeric game id, remembering both. */
 const roomIdByGameId = new Map<number, string>();
 function roomToGameId(roomId: string): number {
-    let hash = 0;
-    for (let i = 0; i < roomId.length; i++) {
-        // Keep it a bounded non-negative 31-bit-ish integer without bitwise ops.
-        hash = (hash * 31 + roomId.codePointAt(i)!) % 2_147_483_647;
-    }
-    roomIdByGameId.set(hash, roomId);
-    return hash;
+    const gameId = gameIdOfRoom(roomId);
+    roomIdByGameId.set(gameId, roomId);
+    return gameId;
 }
 
 /** Resolve the MAG room id for a legacy numeric game id (for later wiring). */
@@ -191,6 +189,26 @@ function mapStateQuestion(q: IMagGameQuestion, cat: IMagGameCategory): IApiQuest
         correct: q.correct,
         image_url: q.image?.url_xhdpi ?? q.image?.url_hdpi,
     };
+}
+
+/**
+ * The user id of the bot if the room's opponent is one and has to play next,
+ * otherwise `null`. A room we left stays open and the backend still accepts
+ * moves in it, so the bot only plays while we take part.
+ */
+function pendingBotId(
+    room: IMagMultiplayerRoom,
+    auth: IMagAuth,
+    inviter?: IMagRoomParticipant,
+): string | null {
+    const { opponent } = magRoomPlayers(room, auth, inviter);
+    const weTakePart =
+        inviter == null && asList(room.participants).some(p => String(p.userId) === auth.userId);
+    return opponent?.isBot &&
+        weTakePart &&
+        isBotTurn(magReadGamePlayState(room, opponent.userId), opponent.userId)
+        ? opponent.userId
+        : null;
 }
 
 /**
@@ -323,6 +341,7 @@ function mapRoomToGame(
         state,
         mode: 0,
         your_turn: yourTurn,
+        bot_turn: pendingBotId(room, auth, inviter) != null,
         give_up_player_id: null,
         you_gave_up: resignedBy != null && resignedBy === String(myUserId),
         questions,
@@ -343,9 +362,9 @@ async function gameResponse(
     auth: IMagAuth,
     inviter?: IMagRoomParticipant,
 ): Promise<IApiGameResponse> {
-    const botAvatars = await loadBotAvatars(getMagFetch(), auth.locale, [{ room, inviter }]);
+    const bots = await loadBotConfig(getMagFetch(), auth.locale, [{ room, inviter }]);
     return {
-        game: mapRoomToGame(room, auth, botAvatars, inviter),
+        game: mapRoomToGame(room, auth, bots.avatars, inviter),
         coins: DEFAULT_COINS,
         popup: null,
     };
@@ -607,9 +626,9 @@ async function mapRefreshToGames(
     auth: IMagAuth,
 ): Promise<IApiGame[]> {
     const rooms = magClassicGameRooms(refresh);
-    const botAvatars = await loadBotAvatars(getMagFetch(), auth.locale, rooms);
+    const bots = await loadBotConfig(getMagFetch(), auth.locale, rooms);
     // Received invites keep their inviter, so the invitee is shown as first mover.
-    return rooms.map(({ room, inviter }) => mapRoomToGame(room, auth, botAvatars, inviter));
+    return rooms.map(({ room, inviter }) => mapRoomToGame(room, auth, bots.avatars, inviter));
 }
 
 /**
@@ -913,6 +932,31 @@ export async function apiRequestUploadRound(
     // engine commands for every round not yet submitted.
     const res = await magPlayRounds(getMagFetch(), auth, room, catChoice, answers);
     return gameResponse(res.room, auth);
+}
+
+/**
+ * Play the bot's turn in a game with `bot_turn` set. The backend does not play
+ * for bots (see botPlayer.ts). The turn is decided on the current state of the
+ * game; if it was already played, e.g. by another client, nothing is submitted.
+ */
+export async function apiPlayBotTurn(gameId: number): Promise<IApiGamesResponse> {
+    const auth = getAuth();
+    const found = await findRoom(auth, gameId);
+    const bots = await loadBotConfig(getMagFetch(), auth.locale, [found]);
+    const botId = pendingBotId(found.room, auth, found.inviter);
+    let { room } = found;
+    if (botId != null) {
+        const { categoryIndex, answers } = botTurn(
+            magReadGamePlayState(room, botId),
+            botStrategy(gameId, bots.playerWinChance, bots.bias),
+        );
+        const res = await magPlayRounds(getMagFetch(), auth, room, categoryIndex, answers, botId);
+        room = res.room;
+    }
+    return {
+        games: [mapRoomToGame(room, auth, bots.avatars, found.inviter)],
+        coins: DEFAULT_COINS,
+    };
 }
 
 export async function apiRequestQuiz(quizId: string): Promise<IApiQuizResponse> {

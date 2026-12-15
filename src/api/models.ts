@@ -482,6 +482,15 @@ export interface IMagBotAvatar {
 /** Bot avatars by the bot's (negative) user id. */
 export type MagBotAvatars = Record<string, IMagBotAvatar>;
 
+/** What the client needs to show bots and to play for them. */
+export interface IBotConfig {
+    avatars: MagBotAvatars;
+    /** Share of games (0–1) the player is meant to win. */
+    playerWinChance: number;
+    /** See `IBotStrategy.bias`. */
+    bias: number;
+}
+
 /**
  * `game/common/settings`: the global settings. Only the `properties` are typed;
  * each `value` is a string, for structured properties a serialized JSON object.
@@ -497,6 +506,8 @@ export interface IMagBotsSettings {
     /** Conditions an override applies under. */
     __filters?: { Locales?: string[]; [key: string]: unknown };
     Bots?: Record<string, IMagBotSettings>;
+    PlayerWinChance?: number;
+    BotBias?: number;
 }
 
 export interface IMagBotSettings {
