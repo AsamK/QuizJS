@@ -215,17 +215,23 @@ function AvatarEditor(): React.ReactElement {
     }
 
     /**
-     * Resets to the avatar from the avatar code; if that is already shown,
-     * removes all parts.
+     * Resets step by step: an edited avatar to the stored avatar, the stored
+     * avatar to the one from the avatar code, that one to no parts, and no
+     * parts to the stored avatar again.
      */
     function clear() {
         replaceWith(async () => {
-            const codeParts = await partsOf(resolveAvatar(user?.avatar_code, null));
-            const codeSelection = toSelection(codeParts);
-            const isShown =
+            const [storedParts, codeParts] = await Promise.all([
+                partsOf(resolveAvatar(user?.avatar_code, user?.avatar_parts)),
+                partsOf(resolveAvatar(user?.avatar_code, null)),
+            ]);
+            const isShown = (other: IApiAvatarPart[]) =>
                 catalog != null &&
-                JSON.stringify(toParts(catalog, codeSelection)) === JSON.stringify(parts);
-            return isShown ? [] : codeParts;
+                JSON.stringify(toParts(catalog, toSelection(other))) === JSON.stringify(parts);
+            if (isShown(codeParts)) {
+                return codeParts.length > 0 ? [] : storedParts;
+            }
+            return isShown(storedParts) ? codeParts : storedParts;
         });
     }
 
