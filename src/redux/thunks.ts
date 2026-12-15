@@ -9,10 +9,12 @@ import {
     apiFindUser,
     apiForgotPassword,
     apiGiveUpGame,
+    apiInviteFromBot,
     apiLogin,
     apiPlayBotTurn,
     apiRemoveFriend,
     apiRequestChatMessages,
+    apiRequestDueBotEvents,
     apiRequestFriends,
     apiRequestGameList,
     apiRequestGames,
@@ -40,6 +42,7 @@ import {
     declineGameAction,
     findUserAction,
     giveUpGameAction,
+    inviteFromBotAction,
     loadChatAction,
     loadFriendsAction,
     loadGameListAction,
@@ -219,13 +222,46 @@ function playBotTurns(): AppThunkAction {
     };
 }
 
+/**
+ * Have the bots of running events invite the user. Run this after the game list
+ * was loaded: an event is done once the list has a game with its bot. A declined
+ * invite is not in the list, so each event is also tried only once per page load.
+ */
+function inviteFromEventBots(): AppThunkAction<Promise<void>> {
+    return async (dispatch, getState) => {
+        const events = await apiRequestDueBotEvents();
+        const newEvents = events.filter(event => {
+            const state = getState();
+            return (
+                inviteFromBotAction.getLoadingState(loadingSelector(state), event.eventId) ===
+                    LoadingState.INITIAL &&
+                !gamesSelector(state).some(
+                    game =>
+                        game.opponent.user_id === event.botId && game.created_at >= event.startsAt,
+                )
+            );
+        });
+        if (newEvents.length === 0) {
+            return;
+        }
+        await Promise.all(
+            newEvents.map(event =>
+                handleRequest(dispatch, () => apiInviteFromBot(event.botId), inviteFromBotAction, {
+                    id: event.eventId,
+                }),
+            ),
+        );
+        dispatch(loadGameList());
+    };
+}
+
 /** All games, without chat messages. */
 export function loadGameList(): AppThunkAction {
     return dispatch => {
         load(
-            handleRequest(dispatch, () => apiRequestGameList(), loadGameListAction, undefined).then(
-                () => dispatch(playBotTurns()),
-            ),
+            handleRequest(dispatch, () => apiRequestGameList(), loadGameListAction, undefined)
+                .then(() => dispatch(playBotTurns()))
+                .then(() => dispatch(inviteFromEventBots())),
         );
     };
 }

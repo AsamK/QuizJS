@@ -7,6 +7,7 @@ import type {
     findUserAction,
     giveUpGameAction,
     INITIAL_MESSAGES,
+    inviteFromBotAction,
     loadChatAction,
     loadFriendsAction,
     loadGameAction,
@@ -90,6 +91,7 @@ type AppBackendAction =
     | typeof createGameAction.ALL_ACTIONS_ONLY_TYPE
     | typeof declineGameAction.ALL_ACTIONS_ONLY_TYPE
     | typeof giveUpGameAction.ALL_ACTIONS_ONLY_TYPE
+    | typeof inviteFromBotAction.ALL_ACTIONS_ONLY_TYPE
     | typeof playBotTurnAction.ALL_ACTIONS_ONLY_TYPE
     | typeof uploadRoundAction.ALL_ACTIONS_ONLY_TYPE
     | typeof sendGameMessageAction.ALL_ACTIONS_ONLY_TYPE

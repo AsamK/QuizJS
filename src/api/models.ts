@@ -489,6 +489,18 @@ export interface IBotConfig {
     playerWinChance: number;
     /** See `IBotStrategy.bias`. */
     bias: number;
+    events: IBotEvent[];
+}
+
+/** A period in which a bot invites the player to a game; times in ms since the epoch. */
+export interface IBotEvent {
+    eventId: number;
+    /** The bot's (negative) user id. */
+    botId: string;
+    startsAt: number;
+    /** The latest time for the invite to be sent. */
+    inviteBy: number;
+    endsAt: number;
 }
 
 /**
@@ -508,6 +520,18 @@ export interface IMagBotsSettings {
     Bots?: Record<string, IMagBotSettings>;
     PlayerWinChance?: number;
     BotBias?: number;
+}
+
+/** The `EventBotsSettings` property, as far as it is used here. Dates are ISO strings. */
+export interface IMagEventBotsSettings {
+    Events?: {
+        Enabled: boolean;
+        EventId: number;
+        BotId: number;
+        StartDate: string;
+        InviteTime: string;
+        EndDate: string;
+    }[];
 }
 
 export interface IMagBotSettings {

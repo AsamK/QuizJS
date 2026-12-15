@@ -17,6 +17,7 @@ import type {
     IMagChatThreadsResponse,
     IMagClassicGameRoom,
     IMagEngineCommand,
+    IMagEventBotsSettings,
     IMagForgotPasswordResponse,
     IMagFriendStatisticsResponse,
     IMagGameRound,
@@ -696,7 +697,12 @@ export function magAvatarParts(
 // ---------------------------------------------------------------------------
 
 /** Used while the bot settings are not available. */
-export const DEFAULT_BOT_CONFIG: IBotConfig = { avatars: {}, playerWinChance: 0.75, bias: 2 };
+export const DEFAULT_BOT_CONFIG: IBotConfig = {
+    avatars: {},
+    playerWinChance: 0.75,
+    bias: 2,
+    events: [],
+};
 
 export function magIsBot(p: IMagRoomParticipant): boolean {
     return p.participantType === 'bot';
@@ -715,26 +721,28 @@ function magBotName(p: IMagRoomParticipant, locale: string): string | undefined 
 }
 
 /**
- * The avatars and playing strength of the bots, from the `BotsSettings` property
- * of the global settings (`game/common/settings`, no login). The response is
- * large (~2 MB uncompressed), so callers should cache the result.
+ * The avatars, playing strength and events of the bots, from the `BotsSettings`
+ * and `EventBotsSettings` properties of the global settings
+ * (`game/common/settings`, no login). The response is large (~2 MB
+ * uncompressed), so callers should cache the result.
  */
 export async function magGetBotConfig(fetchRaw: MagRawFetch, locale: string): Promise<IBotConfig> {
     const envelope = magBaseEnvelope(locale);
     envelope.country = magCountryForLocale(locale);
     envelope.quizDuelLocale = locale;
     const res = await magCall<IMagSettingsResponse>(fetchRaw, 'game/common/settings', envelope);
-    const property = (key: string): IMagBotsSettings | undefined => {
+    const property = (key: string): unknown => {
         const value = res.properties?.find(p => p.key === key)?.value;
-        return value ? (JSON.parse(value) as IMagBotsSettings) : undefined;
+        return value ? JSON.parse(value) : undefined;
     };
+    const botsProperty = (key: string) => property(key) as IMagBotsSettings | undefined;
 
-    const base = property('BotsSettings');
+    const base = botsProperty('BotsSettings');
     if (!base?.Bots) {
         throw new Error('No bot settings found');
     }
     // Apply only overrides that depend on nothing but the locale.
-    const overrides = (base.__overrides ?? []).map(property).filter(override => {
+    const overrides = (base.__overrides ?? []).map(botsProperty).filter(override => {
         const filters = override?.__filters;
         return (
             filters?.Locales != null &&
@@ -759,7 +767,18 @@ export async function magGetBotConfig(fetchRaw: MagRawFetch, locale: string): Pr
             };
         }
     }
-    return { avatars, playerWinChance, bias };
+
+    const eventSettings = property('EventBotsSettings') as IMagEventBotsSettings | undefined;
+    const events = (eventSettings?.Events ?? [])
+        .filter(event => event.Enabled)
+        .map(event => ({
+            eventId: event.EventId,
+            botId: String(event.BotId),
+            startsAt: Date.parse(event.StartDate),
+            inviteBy: Date.parse(event.InviteTime),
+            endsAt: Date.parse(event.EndDate),
+        }));
+    return { avatars, playerWinChance, bias, events };
 }
 
 function magPlayer(p: IMagRoomParticipant, locale: string, botAvatars: MagBotAvatars): IMagPlayer {
@@ -862,14 +881,18 @@ function magClassicInviteClientParameters(locale: string): { key: string; value:
  * `friendUserId` is the opponent's MAG user id. The inviter joins the engine and
  * records the invite (`join_game` + `invite_to_game`) in the same call. Returns
  * the created room.
+ *
+ * To have a bot invite the own user pass the own id as `friendUserId` and the
+ * bot's as `inviterUserId`. The backend does not prevent duplicate invites.
  */
 export async function magInviteFriendToGame(
     fetchRaw: MagRawFetch,
     auth: IMagAuth,
     friendUserId: string,
+    inviterUserId = auth.userId,
 ): Promise<IMagRoomResponse> {
     return magAuthedCall<IMagRoomResponse>(fetchRaw, auth, 'multiplayer/createRoom', {
-        participantId: Number(auth.userId),
+        participantId: Number(inviterUserId),
         roomTemplateName: MAG_CLASSIC_ROOM_TEMPLATE,
         invitees: [Number(friendUserId)],
         initEngineParameters: { clientParameters: magClassicInviteClientParameters(auth.locale) },

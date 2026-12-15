@@ -130,6 +130,7 @@ export function foundUser(state: IOpponent | null = null, action: AppAction): ty
 
 const mapApiGameToGame = (game: IApiGame): IGame => ({
     cat_choices: game.cat_choices,
+    created_at: game.created_at,
     game_id: game.game_id,
     give_up_player_id: game.give_up_player_id,
     is_image_question_disabled: game.is_image_question_disabled,

@@ -150,6 +150,16 @@ export const playBotTurnAction = new ActionType<
     { id: number }
 >('PLAY_BOT_TURN_REQUEST', 'PLAY_BOT_TURN_RESPONSE', 'PLAY_BOT_TURN_ERROR');
 
+/** `id` is the id of the bot event. */
+export const inviteFromBotAction = new ActionType<
+    'INVITE_FROM_BOT_REQUEST',
+    'INVITE_FROM_BOT_RESPONSE',
+    'INVITE_FROM_BOT_ERROR',
+    IApiBooleanResult,
+    IApiPopup,
+    { id: number }
+>('INVITE_FROM_BOT_REQUEST', 'INVITE_FROM_BOT_RESPONSE', 'INVITE_FROM_BOT_ERROR');
+
 export const loadGameAction = new ActionType<
     'LOAD_GAME_REQUEST',
     'LOAD_GAME_RESPONSE',

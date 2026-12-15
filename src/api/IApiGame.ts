@@ -28,6 +28,8 @@ export interface IApiGame {
     is_image_question_disabled: boolean;
     mutual: null;
     elapsed_min: number;
+    /** When the game was created, in ms since the epoch. */
+    created_at: number;
     messages: IApiMessage[];
     state: GameState;
     mode: 0;

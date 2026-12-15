@@ -43,7 +43,8 @@ import {
     magUploadQuizAnswers,
 } from './api-mag';
 import { botStrategy, botTurn, isBotTurn } from './botPlayer';
-import { loadBotConfig } from './botSettings';
+import { loadBotConfig, loadBotConfigForRooms } from './botSettings';
+import { dueBotEvents } from './eventBots';
 import type { IApiAvatarPart } from './IApiAvatarPart';
 import type { IApiBooleanResult } from './IApiBooleanResult';
 import type { IApiCategory } from './IApiCategory';
@@ -65,6 +66,7 @@ import type { IApiStats } from './IApiStats';
 import type { IApiUser } from './IApiUser';
 import type { IApiUserSearchResponse } from './IApiUserSearchResponse';
 import type {
+    IBotEvent,
     IMagAuth,
     IMagChatThread,
     IMagChatThreadMessage,
@@ -337,6 +339,7 @@ function mapRoomToGame(
         is_image_question_disabled: false,
         mutual: null,
         elapsed_min: elapsedMin,
+        created_at: Number(room.createdInUtc ?? lastUpdated),
         messages: [],
         state,
         mode: 0,
@@ -362,7 +365,7 @@ async function gameResponse(
     auth: IMagAuth,
     inviter?: IMagRoomParticipant,
 ): Promise<IApiGameResponse> {
-    const bots = await loadBotConfig(getMagFetch(), auth.locale, [{ room, inviter }]);
+    const bots = await loadBotConfigForRooms(getMagFetch(), auth.locale, [{ room, inviter }]);
     return {
         game: mapRoomToGame(room, auth, bots.avatars, inviter),
         coins: DEFAULT_COINS,
@@ -626,7 +629,7 @@ async function mapRefreshToGames(
     auth: IMagAuth,
 ): Promise<IApiGame[]> {
     const rooms = magClassicGameRooms(refresh);
-    const bots = await loadBotConfig(getMagFetch(), auth.locale, rooms);
+    const bots = await loadBotConfigForRooms(getMagFetch(), auth.locale, rooms);
     // Received invites keep their inviter, so the invitee is shown as first mover.
     return rooms.map(({ room, inviter }) => mapRoomToGame(room, auth, bots.avatars, inviter));
 }
@@ -942,7 +945,7 @@ export async function apiRequestUploadRound(
 export async function apiPlayBotTurn(gameId: number): Promise<IApiGamesResponse> {
     const auth = getAuth();
     const found = await findRoom(auth, gameId);
-    const bots = await loadBotConfig(getMagFetch(), auth.locale, [found]);
+    const bots = await loadBotConfigForRooms(getMagFetch(), auth.locale, [found]);
     const botId = pendingBotId(found.room, auth, found.inviter);
     let { room } = found;
     if (botId != null) {
@@ -957,6 +960,20 @@ export async function apiPlayBotTurn(gameId: number): Promise<IApiGamesResponse>
         games: [mapRoomToGame(room, auth, bots.avatars, found.inviter)],
         coins: DEFAULT_COINS,
     };
+}
+
+/** The running events whose bot should have invited the own user by now. */
+export async function apiRequestDueBotEvents(): Promise<IBotEvent[]> {
+    const auth = getAuth();
+    const { events } = await loadBotConfig(getMagFetch(), auth.locale);
+    return dueBotEvents(events, auth.userId, Date.now());
+}
+
+/** Have a bot invite the own user to a game. */
+export async function apiInviteFromBot(botUserId: string): Promise<IApiBooleanResult> {
+    const auth = getAuth();
+    await magInviteFriendToGame(getMagFetch(), auth, auth.userId, botUserId);
+    return { t: true };
 }
 
 export async function apiRequestQuiz(quizId: string): Promise<IApiQuizResponse> {

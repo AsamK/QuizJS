@@ -5,14 +5,16 @@ import { DEFAULT_BOT_CONFIG, magAsList, magGetBotConfig, magIsBot } from './api-
 import type { IBotConfig, IMagClassicGameRoom } from './models';
 
 const HOUR_MS = 60 * 60 * 1000;
-/** Cached settings are reloaded after this time. */
-const MAX_AGE_MS = 7 * 24 * HOUR_MS;
-/** A bot missing from the cache triggers a reload, but at most this often. */
-const MISSING_BOT_RETRY_MS = 24 * HOUR_MS;
+/** Cached settings are reloaded after this time, to get new bots and changed events. */
+const MAX_AGE_MS = 24 * HOUR_MS;
 /** Pause after a failed load, so game refreshes do not repeat it every time. */
 const FAILURE_RETRY_MS = HOUR_MS / 4;
 
+/** Increase when the cached data changes, so older caches are not used. */
+const CACHE_VERSION = 2;
+
 interface IBotCache {
+    version: number;
     locale: string;
     loadedAt: number;
     bots: IBotConfig;
@@ -31,13 +33,13 @@ function readCache(locale: string): IBotCache | null {
             /* unreadable cache: load again */
         }
     }
-    return cache?.locale === locale ? cache : null;
+    return cache?.version === CACHE_VERSION && cache.locale === locale ? cache : null;
 }
 
 async function reload(fetchRaw: MagRawFetch, locale: string): Promise<void> {
     try {
         const bots = await magGetBotConfig(fetchRaw, locale);
-        cache = { locale, loadedAt: Date.now(), bots };
+        cache = { version: CACHE_VERSION, locale, loadedAt: Date.now(), bots };
     } catch (error) {
         // The games still work without them, with default avatars and strength.
         console.warn('Could not load bot settings', error);
@@ -51,31 +53,10 @@ async function reload(fetchRaw: MagRawFetch, locale: string): Promise<void> {
     }
 }
 
-/**
- * The bot settings needed for the given rooms. Nothing is loaded unless a bot
- * takes part; the result is cached across page loads. Never rejects.
- */
-export async function loadBotConfig(
-    fetchRaw: MagRawFetch,
-    locale: string,
-    rooms: IMagClassicGameRoom[],
-): Promise<IBotConfig> {
-    const botIds = rooms
-        .flatMap(({ room, inviter }) => [
-            ...(inviter ? [inviter] : []),
-            ...magAsList(room.participants),
-            ...magAsList(room.participantHistory),
-        ])
-        .filter(magIsBot)
-        .map(bot => String(bot.userId));
-    if (botIds.length === 0) {
-        return DEFAULT_BOT_CONFIG;
-    }
-
+/** The bot settings, cached across page loads. Never rejects. */
+export async function loadBotConfig(fetchRaw: MagRawFetch, locale: string): Promise<IBotConfig> {
     const cached = readCache(locale);
-    const age = cached ? Date.now() - cached.loadedAt : Infinity;
-    const isMissing = botIds.some(id => cached?.bots.avatars[id] == null);
-    const isStale = age > MAX_AGE_MS || (isMissing && age > MISSING_BOT_RETRY_MS);
+    const isStale = !cached || Date.now() - cached.loadedAt > MAX_AGE_MS;
     if (isStale && Date.now() - lastFailureAt > FAILURE_RETRY_MS) {
         pendingLoad ??= reload(fetchRaw, locale).finally(() => {
             pendingLoad = null;
@@ -83,4 +64,23 @@ export async function loadBotConfig(
         await pendingLoad;
     }
     return readCache(locale)?.bots ?? DEFAULT_BOT_CONFIG;
+}
+
+/**
+ * The bot settings needed to show the given rooms. Nothing is loaded unless a
+ * bot takes part.
+ */
+export async function loadBotConfigForRooms(
+    fetchRaw: MagRawFetch,
+    locale: string,
+    rooms: IMagClassicGameRoom[],
+): Promise<IBotConfig> {
+    const hasBot = rooms.some(({ room, inviter }) =>
+        [
+            ...(inviter ? [inviter] : []),
+            ...magAsList(room.participants),
+            ...magAsList(room.participantHistory),
+        ].some(magIsBot),
+    );
+    return hasBot ? loadBotConfig(fetchRaw, locale) : DEFAULT_BOT_CONFIG;
 }

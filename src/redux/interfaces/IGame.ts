@@ -11,6 +11,8 @@ export interface IGame {
     cat_choices: number[];
     is_image_question_disabled: boolean;
     timestamp: number | null;
+    /** When the game was created, in ms since the epoch. */
+    created_at: number;
     state: GameState;
     mode: 0;
     your_turn: boolean;
