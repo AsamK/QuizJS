@@ -308,6 +308,10 @@ export interface IMagRoomParticipant {
     metadata?: { key: string; value: string }[];
     /** Serialized public profile (same content as a user's `readWriteState`). */
     publicWriteState?: string;
+    /** `user` / `bot`. Bots have negative user ids and carry no name or avatar fields. */
+    participantType?: string;
+    /** A bot's name per lowercase locale, e.g. `{ key: 'de_de', value: … }`. */
+    localizedNames?: { key: string; value: string }[];
     [key: string]: unknown;
 }
 
@@ -465,6 +469,45 @@ export interface IMagMultiplayerRefreshResponse {
 export interface IMagClassicGameRoom {
     room: IMagMultiplayerRoom;
     inviter?: IMagRoomParticipant;
+}
+
+/** A bot's avatar: an image URL as `avatarCode`, or a composed avatar. */
+export interface IMagBotAvatar {
+    avatarCode: string;
+    avatarParts: IMagAvatarComponent[] | null;
+}
+
+/** Bot avatars by the bot's (negative) user id. */
+export type MagBotAvatars = Record<string, IMagBotAvatar>;
+
+/**
+ * `game/common/settings`: the global settings. Only the `properties` are typed;
+ * each `value` is a string, for structured properties a serialized JSON object.
+ */
+export interface IMagSettingsResponse {
+    properties?: { key: string; value: string }[];
+}
+
+/** The `BotsSettings` property or one of its overrides, as far as it is used here. */
+export interface IMagBotsSettings {
+    /** Names of the properties that override this one. */
+    __overrides?: string[];
+    /** Conditions an override applies under. */
+    __filters?: { Locales?: string[]; [key: string]: unknown };
+    Bots?: Record<string, IMagBotSettings>;
+}
+
+export interface IMagBotSettings {
+    AvatarCode?: string;
+    /** The bot's public profile; the key is spelled either way. */
+    state?: IMagBotState;
+    State?: IMagBotState;
+}
+
+export interface IMagBotState {
+    CosmeticsPublicData?: {
+        AvatarData?: { Components?: IMagAvatarComponent[] } | null;
+    } | null;
 }
 
 /** A player of a room, with the display name and avatar already resolved. */

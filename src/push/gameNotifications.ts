@@ -39,10 +39,11 @@ function roomToGameId(roomId: string): number {
 /** The notification-relevant state of every classic game in a refresh. */
 export function magNotifyGames(
     refresh: IMagMultiplayerRefreshResponse,
-    myUserId: string,
+    auth: IMagAuth,
 ): INotifyGame[] {
+    const myUserId = auth.userId;
     return magClassicGameRooms(refresh).map(({ room, inviter }) => {
-        const { opponent } = magRoomPlayers(room, myUserId, inviter);
+        const { opponent } = magRoomPlayers(room, auth, inviter);
         const awaitingRandomOpponent = opponent == null;
         const play = magReadGamePlayState(room, myUserId);
         const resignedBy = play.resignedByUserId ?? play.declinedByUserId;
@@ -107,7 +108,7 @@ export async function fetchNotifyGames(
     fetchRaw: MagRawFetch,
     auth: IMagAuth,
 ): Promise<INotifyGame[]> {
-    return magNotifyGames(await magRefreshGames(fetchRaw, auth), auth.userId);
+    return magNotifyGames(await magRefreshGames(fetchRaw, auth), auth);
 }
 
 export interface IGameNotification {

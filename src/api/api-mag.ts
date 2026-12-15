@@ -11,6 +11,7 @@
 import type {
     IMagAuth,
     IMagAvatarComponent,
+    IMagBotsSettings,
     IMagChatThread,
     IMagChatThreadsResponse,
     IMagClassicGameRoom,
@@ -31,10 +32,12 @@ import type {
     IMagRoomPlayers,
     IMagRoomResponse,
     IMagSessionUser,
+    IMagSettingsResponse,
     IMagUpdateUserFields,
     IMagUserListResponse,
     IMagUserResponse,
     IMagUserStateResponse,
+    MagBotAvatars,
 } from './models';
 
 export const MAG_HOST = 'api.prod.magbackend.se';
@@ -687,7 +690,87 @@ export function magAvatarParts(
     }
 }
 
-function magPlayer(p: IMagRoomParticipant): IMagPlayer {
+// ---------------------------------------------------------------------------
+// Bots  (game/common/settings)
+// ---------------------------------------------------------------------------
+
+export function magIsBot(p: IMagRoomParticipant): boolean {
+    return p.participantType === 'bot';
+}
+
+/** A bot's name in the given locale, else in the same language, else in English. */
+function magBotName(p: IMagRoomParticipant, locale: string): string | undefined {
+    const names = magAsList(p.localizedNames);
+    const wanted = locale.toLowerCase();
+    const match =
+        names.find(n => n.key === wanted) ??
+        names.find(n => n.key.startsWith(wanted.slice(0, 2))) ??
+        names.find(n => n.key.startsWith('en')) ??
+        names[0];
+    return match?.value;
+}
+
+/**
+ * The avatars of all bots, from the `BotsSettings` property of the global
+ * settings (`game/common/settings`, no login). The response is large (~2 MB
+ * uncompressed), so callers should cache the result.
+ */
+export async function magGetBotAvatars(
+    fetchRaw: MagRawFetch,
+    locale: string,
+): Promise<MagBotAvatars> {
+    const envelope = magBaseEnvelope(locale);
+    envelope.country = magCountryForLocale(locale);
+    envelope.quizDuelLocale = locale;
+    const res = await magCall<IMagSettingsResponse>(fetchRaw, 'game/common/settings', envelope);
+    const property = (key: string): IMagBotsSettings | undefined => {
+        const value = res.properties?.find(p => p.key === key)?.value;
+        return value ? (JSON.parse(value) as IMagBotsSettings) : undefined;
+    };
+
+    const base = property('BotsSettings');
+    if (!base?.Bots) {
+        throw new Error('No bot settings found');
+    }
+    // Apply only overrides that depend on nothing but the locale.
+    const overrides = (base.__overrides ?? []).map(property).filter(override => {
+        const filters = override?.__filters;
+        return (
+            filters?.Locales != null &&
+            Object.keys(filters).length === 1 &&
+            filters.Locales.some(l => l.toLowerCase() === locale.toLowerCase())
+        );
+    });
+
+    const avatars: MagBotAvatars = {};
+    for (const settings of [base, ...overrides]) {
+        for (const [botId, bot] of Object.entries(settings?.Bots ?? {})) {
+            const components = (bot.state ?? bot.State)?.CosmeticsPublicData?.AvatarData
+                ?.Components;
+            avatars[botId] = {
+                avatarCode: bot.AvatarCode ?? avatars[botId]?.avatarCode ?? '',
+                avatarParts: components?.length
+                    ? components
+                    : (avatars[botId]?.avatarParts ?? null),
+            };
+        }
+    }
+    return avatars;
+}
+
+function magPlayer(p: IMagRoomParticipant, locale: string, botAvatars: MagBotAvatars): IMagPlayer {
+    if (magIsBot(p)) {
+        const userId = String(p.userId ?? '');
+        const name = magBotName(p, locale);
+        return {
+            userId,
+            // Mark bots, so they are not mistaken for human players.
+            name: name ? `${name} (bot)` : 'Bot',
+            avatarCode: botAvatars[userId]?.avatarCode ?? '',
+            avatarParts: botAvatars[userId]?.avatarParts ?? null,
+            active: p.type !== 'inactive',
+        };
+    }
     const meta = (key: string): string | undefined => p.metadata?.find(m => m.key === key)?.value;
     return {
         userId: String(p.userId ?? ''),
@@ -703,22 +786,25 @@ function magPlayer(p: IMagRoomParticipant): IMagPlayer {
 /**
  * Resolve both sides of a room. For a received invite pass its `inviter`: that
  * is the opponent even before they show up among the room's participants.
+ * Bots not in `botAvatars` get no avatar.
  */
 export function magRoomPlayers(
     room: IMagMultiplayerRoom,
-    myUserId: string,
+    auth: IMagAuth,
     inviter?: IMagRoomParticipant,
+    botAvatars: MagBotAvatars = {},
 ): IMagRoomPlayers {
+    const toPlayer = (p: IMagRoomParticipant): IMagPlayer => magPlayer(p, auth.locale, botAvatars);
     const everyone = [...magAsList(room.participants), ...magAsList(room.participantHistory)];
-    const mine = everyone.find(p => String(p.userId) === String(myUserId));
-    const other = inviter ?? everyone.find(p => String(p.userId) !== String(myUserId));
-    const opponent = other ? magPlayer(other) : undefined;
+    const mine = everyone.find(p => String(p.userId) === String(auth.userId));
+    const other = inviter ?? everyone.find(p => String(p.userId) !== String(auth.userId));
+    const opponent = other ? toPlayer(other) : undefined;
     if (opponent && inviter) {
         // The inviter entry may lack the `type`; take it from the room if present.
         const inRoom = everyone.find(p => String(p.userId) === opponent.userId);
         opponent.active = inRoom ? inRoom.type !== 'inactive' : true;
     }
-    return { me: mine ? magPlayer(mine) : undefined, opponent };
+    return { me: mine ? toPlayer(mine) : undefined, opponent };
 }
 
 /**

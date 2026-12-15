@@ -41,6 +41,7 @@ import {
     magUpdateUser,
     magUploadQuizAnswers,
 } from './api-mag';
+import { loadBotAvatars } from './botAvatars';
 import type { IApiAvatarPart } from './IApiAvatarPart';
 import type { IApiBooleanResult } from './IApiBooleanResult';
 import type { IApiCategory } from './IApiCategory';
@@ -76,6 +77,7 @@ import type {
     IMagRoomParticipant,
     IMagSessionUser,
     IMagUser,
+    MagBotAvatars,
 } from './models';
 import type { IsoDate } from './types';
 
@@ -199,10 +201,12 @@ function mapStateQuestion(q: IMagGameQuestion, cat: IMagGameCategory): IApiQuest
  */
 function mapRoomToGame(
     room: IMagMultiplayerRoom,
-    myUserId: string,
+    auth: IMagAuth,
+    botAvatars: MagBotAvatars,
     inviter?: IMagRoomParticipant,
 ): IApiGame {
-    const { opponent: opponentPlayer } = magRoomPlayers(room, myUserId, inviter);
+    const myUserId = auth.userId;
+    const { opponent: opponentPlayer } = magRoomPlayers(room, auth, inviter, botAvatars);
     // A random-matchmaking room the server opened for us alone: no human has
     // been matched into it yet. We play the first round, the opponent joins later.
     const awaitingRandomOpponent = opponentPlayer == null;
@@ -329,12 +333,17 @@ const DEFAULT_COINS: IApiCoins = {
     n_coins: 0,
 };
 
-function gameResponse(
+async function gameResponse(
     room: IMagMultiplayerRoom,
-    myUserId: string,
+    auth: IMagAuth,
     inviter?: IMagRoomParticipant,
-): IApiGameResponse {
-    return { game: mapRoomToGame(room, myUserId, inviter), coins: DEFAULT_COINS, popup: null };
+): Promise<IApiGameResponse> {
+    const botAvatars = await loadBotAvatars(getMagFetch(), auth.locale, [{ room, inviter }]);
+    return {
+        game: mapRoomToGame(room, auth, botAvatars, inviter),
+        coins: DEFAULT_COINS,
+        popup: null,
+    };
 }
 
 /**
@@ -556,7 +565,7 @@ async function buildOwnUser(
             ? undefined
             : magRefreshGames(getMagFetch(), auth).then(refresh =>
                   magClassicGameRooms(refresh)
-                      .map(({ room }) => magRoomPlayers(room, auth.userId).me)
+                      .map(({ room }) => magRoomPlayers(room, auth).me)
                       .find(player => player != null),
               ),
     ]);
@@ -588,11 +597,14 @@ async function buildOwnUser(
     };
 }
 
-function mapRefreshToGames(refresh: IMagMultiplayerRefreshResponse, myUserId: string): IApiGame[] {
+async function mapRefreshToGames(
+    refresh: IMagMultiplayerRefreshResponse,
+    auth: IMagAuth,
+): Promise<IApiGame[]> {
+    const rooms = magClassicGameRooms(refresh);
+    const botAvatars = await loadBotAvatars(getMagFetch(), auth.locale, rooms);
     // Received invites keep their inviter, so the invitee is shown as first mover.
-    return magClassicGameRooms(refresh).map(({ room, inviter }) =>
-        mapRoomToGame(room, myUserId, inviter),
-    );
+    return rooms.map(({ room, inviter }) => mapRoomToGame(room, auth, botAvatars, inviter));
 }
 
 /**
@@ -732,7 +744,7 @@ export async function apiRequestUser(): Promise<{ user: IApiUser }> {
 export async function apiRequestGameList(): Promise<IApiGamesResponse> {
     const auth = getAuth();
     const refresh = await magRefreshGames(getMagFetch(), auth);
-    return { games: mapRefreshToGames(refresh, auth.userId), coins: DEFAULT_COINS };
+    return { games: await mapRefreshToGames(refresh, auth), coins: DEFAULT_COINS };
 }
 
 /** Only the given games, without chat messages. */
@@ -744,7 +756,8 @@ export async function apiRequestGames(gameIds: number[]): Promise<IApiGamesRespo
     // inviter context (invitee-first turn logic) and the room/invite duplicate is
     // de-duped; re-mapping `rooms` alone dropped the invite context and wrongly
     // flipped the invitee's `your_turn` to false on refresh (play button disabled).
-    const games = mapRefreshToGames(refresh, auth.userId).filter(game => ids.has(game.game_id));
+    const allGames = await mapRefreshToGames(refresh, auth);
+    const games = allGames.filter(game => ids.has(game.game_id));
     return { games, coins: DEFAULT_COINS };
 }
 
@@ -770,7 +783,7 @@ export async function apiRequestChatMessages(
 export async function apiRequestGame(gameId: number): Promise<IApiGameResponse> {
     const auth = getAuth();
     const { room, inviter } = await findRoom(auth, gameId);
-    return gameResponse(room, auth.userId, inviter);
+    return gameResponse(room, auth, inviter);
 }
 
 export async function apiRequestGameM(gameId: number): Promise<IApiGameResponse> {
@@ -784,7 +797,7 @@ export async function apiCreateGame(
 ): Promise<IApiGameResponse> {
     const auth = getAuth();
     const res = await magInviteFriendToGame(getMagFetch(), auth, opponentId);
-    return gameResponse(res.room, auth.userId);
+    return gameResponse(res.room, auth);
 }
 
 /** Who a random game is matched against: a random human or a bot. */
@@ -797,7 +810,7 @@ export async function apiCreateRandomGame(
     const res = await magStartRandomGame(getMagFetch(), auth, opponent);
     const room = asList(res.updatedRooms)[0];
     if (room) {
-        return gameResponse(room, auth.userId);
+        return gameResponse(room, auth);
     }
     // No room (matchmaking still running or failed): tell the user instead.
     return {
@@ -832,7 +845,7 @@ export async function apiGiveUpGame(gameId: number): Promise<IApiGameResponse> {
     const res = started
         ? await magGameResign(getMagFetch(), auth, room.id)
         : await magLeaveRoom(getMagFetch(), auth, room.id);
-    return gameResponse(res.room, auth.userId);
+    return gameResponse(res.room, auth);
 }
 
 export async function apiSendMessage(
@@ -841,7 +854,7 @@ export async function apiSendMessage(
 ): Promise<IApiSendMessageResponse> {
     const auth = getAuth();
     const { room, inviter } = await findRoom(auth, gameId);
-    const opponentId = magRoomPlayers(room, auth.userId, inviter).opponent?.userId;
+    const opponentId = magRoomPlayers(room, auth, inviter).opponent?.userId;
     if (!opponentId) {
         throw new Error(`No opponent to chat with for game ${gameId}`);
     }
@@ -894,7 +907,7 @@ export async function apiRequestUploadRound(
     // category index for the new round; the MAG client turns that into the
     // engine commands for every round not yet submitted.
     const res = await magPlayRounds(getMagFetch(), auth, room, catChoice, answers);
-    return gameResponse(res.room, auth.userId);
+    return gameResponse(res.room, auth);
 }
 
 export async function apiRequestQuiz(quizId: string): Promise<IApiQuizResponse> {
