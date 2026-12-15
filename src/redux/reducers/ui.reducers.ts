@@ -56,7 +56,9 @@ export function showCreateNewGame(state = false, action: AppAction): typeof stat
     switch (action.type) {
         case SHOW_CREATE_NEW_GAME:
             return action.show;
-        case createGameAction.REQUEST:
+        // Not on REQUEST: the start screen loads the game list when it opens, and
+        // a list requested before the game exists would drop it again.
+        case createGameAction.RESPONSE:
             return false;
         default:
             return state;

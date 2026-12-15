@@ -18,6 +18,19 @@
     padding: 10px;
 }
 
+.qd-new-game_user[aria-disabled='true'],
+.qd-new-game_friend[aria-disabled='true'] {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.qd-new-game_entry-loading {
+    background-image: url('../spinner.svg');
+    background-position: right 10px center;
+    background-repeat: no-repeat;
+    background-size: 16px;
+}
+
 .qd-new-game_friend-email {
     color: gray;
     font-size: 0.8em;

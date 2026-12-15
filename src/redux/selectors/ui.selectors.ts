@@ -135,6 +135,26 @@ export const selectedGameRemoveFriendLoadingSelector = createSelector(
     },
 );
 
+/** Who a game is being created with. */
+type GameCreation = { opponent: 'random' } | { opponent: 'user'; userId: string };
+
+/** The game creation in progress, or null if there is none. */
+export const gameCreationSelector = createSelector(
+    loadingSelector,
+    (loadingStates): GameCreation | null => {
+        const request = Object.entries(loadingStates).find(
+            ([requestId, state]) =>
+                state === LoadingState.LOADING && requestId.startsWith(createGameAction.REQUEST),
+        );
+        if (!request) {
+            return null;
+        }
+        // Only a game against a specific user has an id in its request id.
+        const userId = request[0].slice(createGameAction.REQUEST.length);
+        return userId ? { opponent: 'user', userId } : { opponent: 'random' };
+    },
+);
+
 export const selectedGameCreateLoadingSelector = createSelector(
     selectedGameSelector,
     loadingSelector,

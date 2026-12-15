@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { showCreateNewGame } from '../redux/actions/ui.actions';
 import { foundUserSelector, friendsSelector } from '../redux/selectors/entities.selectors';
+import { gameCreationSelector } from '../redux/selectors/ui.selectors';
 import { useThunkDispatch } from '../redux/store';
 import { createGame, createRandomGame, loadFriends, searchUser } from '../redux/thunks';
 import { debounce } from '../utils/utils';
@@ -15,6 +16,9 @@ import { activateOnKey, useRefresh } from './utils';
 function NewGame(): React.ReactElement {
     const foundUser = useSelector(foundUserSelector);
     const friends = useSelector(friendsSelector);
+    const gameCreation = useSelector(gameCreationSelector);
+    const isCreating = gameCreation != null;
+    const invitedUserId = gameCreation?.opponent === 'user' ? gameCreation.userId : null;
 
     const dispatch = useThunkDispatch();
 
@@ -24,8 +28,12 @@ function NewGame(): React.ReactElement {
 
     const onBack = React.useCallback(() => dispatch(showCreateNewGame(false)), [dispatch]);
     const onCreateGame = React.useCallback(
-        (userId: string) => dispatch(createGame(userId)),
-        [dispatch],
+        (userId: string) => {
+            if (!isCreating) {
+                dispatch(createGame(userId));
+            }
+        },
+        [dispatch, isCreating],
     );
     const onRandomGame = React.useCallback(() => dispatch(createRandomGame('human')), [dispatch]);
     const onSearchUser = React.useCallback(
@@ -48,9 +56,13 @@ function NewGame(): React.ReactElement {
             friends.map(friend => (
                 <div
                     key={friend.user_id}
-                    className="qd-new-game_friend"
+                    className={
+                        'qd-new-game_friend' +
+                        (invitedUserId === friend.user_id ? ' qd-new-game_entry-loading' : '')
+                    }
                     role="button"
-                    tabIndex={0}
+                    tabIndex={isCreating ? -1 : 0}
+                    aria-disabled={isCreating}
                     onClick={() => onCreateGame(friend.user_id)}
                     onKeyDown={activateOnKey(() => onCreateGame(friend.user_id))}
                 >
@@ -59,15 +71,21 @@ function NewGame(): React.ReactElement {
                     <span className="qd-new-game_friend-email">{friend.email}</span>
                 </div>
             )),
-        [friends, onCreateGame],
+        [friends, onCreateGame, invitedUserId, isCreating],
     );
 
     return (
         <div className="qd-new-game">
-            <Button className="qd-new-game_back" onClick={onBack}>
+            <Button className="qd-new-game_back" onClick={onBack} disabled={isCreating}>
                 Zurück
             </Button>
-            <Button onClick={onRandomGame}>Beliebiger Spieler</Button>
+            <Button
+                onClick={onRandomGame}
+                showLoadingIndicator={gameCreation?.opponent === 'random'}
+                disabled={isCreating}
+            >
+                Beliebiger Spieler
+            </Button>
             <div className="qd-new-game_search-user">
                 <label>
                     Benutzer suchen:
@@ -76,9 +94,15 @@ function NewGame(): React.ReactElement {
                 {foundUser ? (
                     <div
                         key={foundUser.user_id}
-                        className="qd-new-game_user"
+                        className={
+                            'qd-new-game_user' +
+                            (invitedUserId === foundUser.user_id
+                                ? ' qd-new-game_entry-loading'
+                                : '')
+                        }
                         role="button"
-                        tabIndex={0}
+                        tabIndex={isCreating ? -1 : 0}
+                        aria-disabled={isCreating}
                         onClick={() => onCreateGame(foundUser.user_id)}
                         onKeyDown={activateOnKey(() => onCreateGame(foundUser.user_id))}
                     >
