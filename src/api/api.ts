@@ -26,6 +26,7 @@ import {
     magInviteFriendToGame,
     magLeaveRoom,
     magLogin,
+    magMarkThreadAsRead,
     magPlayRounds,
     magReadGamePlayState,
     magRefreshGames,
@@ -512,7 +513,8 @@ function threadMessages(thread: IMagChatThread): IApiMessage[] {
 /**
  * Load the chat history with one opponent. Chat is a per-opponent 1:1 thread
  * (not per room), so find the thread that has the opponent as a member and load
- * only that one. No thread yet means no messages.
+ * only that one. No thread yet means no messages. The chat is shown once loaded,
+ * so unseen messages are marked as read.
  */
 async function loadChatWith(auth: IMagAuth, opponentUserId: string): Promise<IApiMessage[]> {
     const res = await magGetAllMyChatThreads(getMagFetch(), auth);
@@ -522,7 +524,16 @@ async function loadChatWith(auth: IMagAuth, opponentUserId: string): Promise<IAp
     if (!stripped) {
         return [];
     }
-    return threadMessages(await magGetChatThread(getMagFetch(), auth, stripped.chatThreadId));
+    const thread = await magGetChatThread(getMagFetch(), auth, stripped.chatThreadId);
+    const unseen = asList(thread.messages).some(
+        m => m.seenByRequestingUser !== 'true' && String(m.senderUserId) !== String(auth.userId),
+    );
+    if (unseen) {
+        void magMarkThreadAsRead(getMagFetch(), auth, stripped.chatThreadId).catch(() => {
+            /* only the read marker; the chat is loaded */
+        });
+    }
+    return threadMessages(thread);
 }
 
 /**

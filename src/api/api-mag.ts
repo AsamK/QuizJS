@@ -612,6 +612,17 @@ export async function magGetAllMyChatThreads(
     );
 }
 
+/** Mark all messages of a chat thread as seen (`chatthread/markThreadAsRead`). */
+export async function magMarkThreadAsRead(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    chatThreadId: string,
+): Promise<void> {
+    await magAuthedCall<unknown>(fetchRaw, auth, 'chatthread/markThreadAsRead', {
+        chatThreadId: Number(chatThreadId),
+    });
+}
+
 // ---------------------------------------------------------------------------
 // Multiplayer games — matchmaking, rooms and play (nqd_engine_v2)
 // ---------------------------------------------------------------------------

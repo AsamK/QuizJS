@@ -255,6 +255,7 @@ export interface IMagChatThreadMessage {
     senderUserId: string;
     /** Epoch-millis, as a string (response uses `timeStamp`). */
     timeStamp: string;
+    /** `"true"` once the requesting user marked the thread as read. */
     seenByRequestingUser?: string;
 }
 
@@ -273,6 +274,7 @@ export interface IMagChatThread {
 /** One entry of `getAllMyChatThreads` (single-or-array under `chatThreadsStripped`). */
 export interface IMagChatThreadStripped {
     chatThreadId: string;
+    /** Epoch-millis of the newest message, as a string. */
     lastUpdated?: string;
     threadMemberUserIds?: string[];
 }
