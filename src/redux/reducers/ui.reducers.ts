@@ -267,7 +267,6 @@ export function gameState(
                     ...getDefaultGameState(),
                     current_answers_length: game.your_answers.length,
                 });
-                return newState;
             }
             return newState || state;
         }
@@ -359,7 +358,6 @@ export function quizState(
                     ...getDefaultQuizState(),
                     current_answers_length: quiz.your_answers.answers.length,
                 });
-                return newState;
             }
             return newState || state;
         }
