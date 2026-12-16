@@ -91,6 +91,16 @@ export const loadFriendsAction = new ActionType<
     IApiPopup
 >('LOAD_FRIENDS_REQUEST', 'LOAD_FRIENDS_RESPONSE', 'LOAD_FRIENDS_ERROR');
 
+/** The profile of another user, friend or not. */
+export const loadUserProfileAction = new ActionType<
+    'LOAD_USER_PROFILE_REQUEST',
+    'LOAD_USER_PROFILE_RESPONSE',
+    'LOAD_USER_PROFILE_ERROR',
+    { user: IApiUser | null },
+    IApiPopup,
+    { id: string }
+>('LOAD_USER_PROFILE_REQUEST', 'LOAD_USER_PROFILE_RESPONSE', 'LOAD_USER_PROFILE_ERROR');
+
 /** Chat history with one opponent; `id` is the opponent's user id. */
 export const loadChatAction = new ActionType<
     'LOAD_CHAT_REQUEST',

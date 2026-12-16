@@ -454,11 +454,23 @@ export async function magUpdateAvatarComponents(
 // Friends & social  (account endpoints)
 // ---------------------------------------------------------------------------
 
+/** The backend answers `null` if the user has no friends. */
 export async function magGetFriends(
     fetchRaw: MagRawFetch,
     auth: IMagAuth,
-): Promise<IMagUserListResponse> {
-    return magAuthedCall<IMagUserListResponse>(fetchRaw, auth, `${MAG_USER}/getFriends`);
+): Promise<IMagUserListResponse | null> {
+    return magAuthedCall<IMagUserListResponse | null>(fetchRaw, auth, `${MAG_USER}/getFriends`);
+}
+
+/** Read users by id, friends or not. The backend answers `null` if none exists. */
+export async function magReadUsers(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    userIds: string[],
+): Promise<IMagUserListResponse | null> {
+    return magAuthedCall<IMagUserListResponse | null>(fetchRaw, auth, `${MAG_USER}/readUsers`, {
+        userIds: userIds.map(Number),
+    });
 }
 
 /** Look a user up by exact name. The backend answers `null` if there is none. */

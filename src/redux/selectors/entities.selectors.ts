@@ -11,6 +11,7 @@ import {
     loadTeamChatAction,
     loadTeamInvitesAction,
     loadUserAction,
+    loadUserProfileAction,
 } from '../actions/entities.actions';
 import { LoadingState } from '../actions/requests.utils';
 import type { IAppStore } from '../interfaces/IAppStore';
@@ -27,6 +28,7 @@ const REFRESH_REQUEST_PREFIXES = [
     loadQuizzesAction,
     loadQuizAction,
     loadFriendsAction,
+    loadUserProfileAction,
     loadChatAction,
     loadTeamAction,
     loadTeamChatAction,

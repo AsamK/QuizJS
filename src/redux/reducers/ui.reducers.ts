@@ -10,6 +10,7 @@ import {
     loadGamesAction,
     loadQuizAction,
     loadQuizzesAction,
+    loadUserProfileAction,
     loginAction,
     playBotTurnAction,
     uploadQuizRoundAction,
@@ -114,6 +115,10 @@ export function selectedFriend(state: IUser | null = null, action: AppAction): t
             return null;
         case loadFriendsAction.RESPONSE:
             return action.response.friends.find(f => f.user_id === state?.user_id) ?? state;
+        case loadUserProfileAction.RESPONSE: {
+            const { user } = action.response;
+            return user && user.user_id === state?.user_id ? user : state;
+        }
         default:
             return state;
     }

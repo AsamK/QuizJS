@@ -23,7 +23,7 @@ import {
     createGame,
     declineGame,
     giveUpGame,
-    loadFriends,
+    loadFriendsIfNeeded,
     loadGame,
     uploadRoundForSelectedGame,
 } from '../redux/thunks';
@@ -87,7 +87,7 @@ function Game(): React.ReactElement {
 
     // The friends decide between the add and remove friend button.
     useRefresh(() => {
-        dispatch(loadFriends());
+        dispatch(loadFriendsIfNeeded());
     }, []);
 
     const [showQuestion, setShowQuestion] = React.useState<[number, number] | null>(null);

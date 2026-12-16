@@ -29,6 +29,7 @@ import {
     loadTeamChatAction,
     loadTeamInvitesAction,
     loadUserAction,
+    loadUserProfileAction,
     loginAction,
     playBotTurnAction,
     removeFriendAction,
@@ -94,6 +95,12 @@ export function friends(state: IUser[] = [], action: AppAction): typeof state {
     switch (action.type) {
         case loadFriendsAction.RESPONSE:
             return action.response.friends;
+        case loadUserProfileAction.RESPONSE: {
+            const { user: profile } = action.response;
+            return profile && state.some(f => f.user_id === profile.user_id)
+                ? state.map(f => (f.user_id === profile.user_id ? profile : f))
+                : state;
+        }
         case addFriendAction.RESPONSE: {
             if (state.some(f => f.user_id === action.requestInfo.id)) {
                 // Prevent dupliate entry

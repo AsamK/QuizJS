@@ -24,6 +24,7 @@ import type {
     loadTeamChatAction,
     loadTeamInvitesAction,
     loadUserAction,
+    loadUserProfileAction,
     loginAction,
     playBotTurnAction,
     removeFriendAction,
@@ -97,6 +98,7 @@ type AppBackendAction =
     | typeof loadGameListAction.ALL_ACTIONS_ONLY_TYPE
     | typeof loadQuizzesAction.ALL_ACTIONS_ONLY_TYPE
     | typeof loadFriendsAction.ALL_ACTIONS_ONLY_TYPE
+    | typeof loadUserProfileAction.ALL_ACTIONS_ONLY_TYPE
     | typeof loadChatAction.ALL_ACTIONS_ONLY_TYPE
     | typeof loadTeamAction.ALL_ACTIONS_ONLY_TYPE
     | typeof changeTeamAction.ALL_ACTIONS_ONLY_TYPE

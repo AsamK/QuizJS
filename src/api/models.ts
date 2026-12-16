@@ -71,7 +71,7 @@ export interface IMagUser {
     publicUserState: IMagPublicUserState | string | null;
 }
 
-/** `getFriends`, `globalTopList`, `friendsTopList`. */
+/** `getFriends`, `readUsers`, `globalTopList`, `friendsTopList`. */
 export interface IMagUserListResponse {
     // Single-or-array: a list with exactly one user arrives as a bare object.
     apiUserList: IMagUser | IMagUser[];

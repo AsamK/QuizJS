@@ -34,6 +34,7 @@ import {
     apiRequestTeamChat,
     apiRequestTeamInvites,
     apiRequestUser,
+    apiRequestUserProfile,
     apiRequestUploadQuizRound,
     apiRequestUploadRound,
     apiSendMessage,
@@ -73,6 +74,7 @@ import {
     loadTeamChatAction,
     loadTeamInvitesAction,
     loadUserAction,
+    loadUserProfileAction,
     loginAction,
     playBotTurnAction,
     removeFriendAction,
@@ -110,6 +112,7 @@ import {
     gameIdToGameStateSelector,
     mainViewSelector,
     quizIdToQuizStateSelector,
+    selectedFriendSelector,
     selectedGameIdSelector,
     selectedGameQuestionSelector,
     selectedGameQuestionsSelector,
@@ -325,6 +328,30 @@ export function loadFriends(): AppThunkAction {
     };
 }
 
+/**
+ * Load the friends unless they are already there. Enough to tell whether a user is a
+ * friend: adding and removing friends keeps the list up to date.
+ */
+export function loadFriendsIfNeeded(): AppThunkAction {
+    return (dispatch, getState) => {
+        const loadingState = loadFriendsAction.getLoadingState(loadingSelector(getState()));
+        if (loadingState !== LoadingState.SUCCESS && loadingState !== LoadingState.LOADING) {
+            dispatch(loadFriends());
+        }
+    };
+}
+
+/** The current profile of another user, friend or not. */
+export function loadUserProfile(userId: string): AppThunkAction {
+    return dispatch => {
+        load(
+            handleRequest(dispatch, () => apiRequestUserProfile(userId), loadUserProfileAction, {
+                id: userId,
+            }),
+        );
+    };
+}
+
 /** The chat history with one opponent. */
 export function loadChat(opponentUserId: string): AppThunkAction {
     return dispatch => {
@@ -533,7 +560,7 @@ export function loadGameScreen(gameId: number): AppThunkAction {
         if (opponentId) {
             dispatch(loadChat(opponentId));
         }
-        dispatch(loadFriends());
+        dispatch(loadFriendsIfNeeded());
     };
 }
 
@@ -569,8 +596,13 @@ export function loadProfileScreen(): AppThunkAction {
 
 /** Data of a friend's page, without the chat, which loads its own. */
 export function loadFriendScreen(): AppThunkAction {
-    return dispatch => {
-        dispatch(loadFriends());
+    return (dispatch, getState) => {
+        const userId = selectedFriendSelector(getState())?.user_id;
+        if (userId) {
+            dispatch(loadUserProfile(userId));
+        }
+        // For the add/remove friend button.
+        dispatch(loadFriendsIfNeeded());
         dispatch(loadFriendStats());
         dispatch(loadTeamInvites());
     };
@@ -708,7 +740,8 @@ export function addFriend(userId: string, name = ''): AppThunkAction {
         void handleRequest(dispatch, () => apiAddFriend(userId), addFriendAction, {
             id: userId,
             name,
-        });
+            // The new entry only has the name.
+        }).then(() => dispatch(loadUserProfile(userId)));
     };
 }
 

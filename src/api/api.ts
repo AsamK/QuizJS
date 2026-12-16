@@ -11,6 +11,7 @@ import {
     magAsList as asList,
     magAvatarParts,
     magReadPublicUserState,
+    magReadUsers,
     magUpdateAvatarComponents,
     magAuthFromSessionUser,
     magCancelClanRequest,
@@ -912,7 +913,18 @@ export async function apiRequestQuizzes(
 
 export async function apiRequestFriends(): Promise<{ friends: IApiUser[] }> {
     const res = await magGetFriends(getMagFetch(), getAuth());
-    return { friends: asList(res.apiUserList).map(magUserToApiUser) };
+    return { friends: asList(res?.apiUserList).map(magUserToApiUser) };
+}
+
+async function readUser(auth: IMagAuth, userId: string): Promise<IMagUser | undefined> {
+    const res = await magReadUsers(getMagFetch(), auth, [userId]);
+    return asList(res?.apiUserList).at(0);
+}
+
+/** Any user, friend or not; `user` is `null` if there is none with this id. */
+export async function apiRequestUserProfile(userId: string): Promise<{ user: IApiUser | null }> {
+    const user = await readUser(getAuth(), userId);
+    return { user: user ? magUserToApiUser(user) : null };
 }
 
 /** The chat history with one opponent (chat is per opponent, not per game). */
@@ -1308,9 +1320,8 @@ export async function apiInviteToTeam(
 ): Promise<IApiBooleanResult | IApiPopup> {
     const auth = getAuth();
     return teamChange(async () => {
-        const friends = asList((await magGetFriends(getMagFetch(), auth)).apiUserList);
-        const friend = friends.find(f => f.userId === userId);
-        if (friend && magRefusesClanInvites(friend.publicUserState)) {
+        const user = await readUser(auth, userId);
+        if (magRefusesClanInvites(user?.publicUserState)) {
             return teamPopup('Der Spieler möchte keine Einladungen in Teams erhalten.');
         }
         await magInviteToClan(getMagFetch(), auth, teamId, userId);
