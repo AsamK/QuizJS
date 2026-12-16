@@ -8,7 +8,11 @@ import type { IApiQuiz } from '../../api/IApiQuiz';
 import type { IApiQuizResponse } from '../../api/IApiQuizResponse';
 import type { IApiSendMessageResponse } from '../../api/IApiSendMessageResponse';
 import type { IApiStats } from '../../api/IApiStats';
-import type { IApiTeamChatResponse, IApiTeamResponse } from '../../api/IApiTeam';
+import type {
+    IApiTeamChatResponse,
+    IApiTeamInvitesResponse,
+    IApiTeamResponse,
+} from '../../api/IApiTeam';
 import type { IApiUser } from '../../api/IApiUser';
 import type { IApiUserSearchResponse } from '../../api/IApiUserSearchResponse';
 import type { AppAction } from '../interfaces/AppAction';
@@ -104,6 +108,54 @@ export const loadTeamAction = new ActionType<
     IApiTeamResponse,
     IApiPopup
 >('LOAD_TEAM_REQUEST', 'LOAD_TEAM_RESPONSE', 'LOAD_TEAM_ERROR');
+
+/** A change of the own team; `id` says which. The response has the team afterwards. */
+export const changeTeamAction = new ActionType<
+    'CHANGE_TEAM_REQUEST',
+    'CHANGE_TEAM_RESPONSE',
+    'CHANGE_TEAM_ERROR',
+    IApiTeamResponse,
+    IApiPopup,
+    { id: string }
+>('CHANGE_TEAM_REQUEST', 'CHANGE_TEAM_RESPONSE', 'CHANGE_TEAM_ERROR');
+
+export const loadTeamInvitesAction = new ActionType<
+    'LOAD_TEAM_INVITES_REQUEST',
+    'LOAD_TEAM_INVITES_RESPONSE',
+    'LOAD_TEAM_INVITES_ERROR',
+    IApiTeamInvitesResponse,
+    IApiPopup
+>('LOAD_TEAM_INVITES_REQUEST', 'LOAD_TEAM_INVITES_RESPONSE', 'LOAD_TEAM_INVITES_ERROR');
+
+/** Join a team one is invited to; `id` is the id of the team. */
+export const acceptTeamInviteAction = new ActionType<
+    'ACCEPT_TEAM_INVITE_REQUEST',
+    'ACCEPT_TEAM_INVITE_RESPONSE',
+    'ACCEPT_TEAM_INVITE_ERROR',
+    IApiTeamResponse,
+    IApiPopup,
+    { id: string }
+>('ACCEPT_TEAM_INVITE_REQUEST', 'ACCEPT_TEAM_INVITE_RESPONSE', 'ACCEPT_TEAM_INVITE_ERROR');
+
+/** `id` is the id of the team. */
+export const declineTeamInviteAction = new ActionType<
+    'DECLINE_TEAM_INVITE_REQUEST',
+    'DECLINE_TEAM_INVITE_RESPONSE',
+    'DECLINE_TEAM_INVITE_ERROR',
+    IApiBooleanResult,
+    IApiPopup,
+    { id: string }
+>('DECLINE_TEAM_INVITE_REQUEST', 'DECLINE_TEAM_INVITE_RESPONSE', 'DECLINE_TEAM_INVITE_ERROR');
+
+/** Invite a user to the own team; `id` is their user id. */
+export const inviteToTeamAction = new ActionType<
+    'INVITE_TO_TEAM_REQUEST',
+    'INVITE_TO_TEAM_RESPONSE',
+    'INVITE_TO_TEAM_ERROR',
+    IApiBooleanResult,
+    IApiPopup,
+    { id: string }
+>('INVITE_TO_TEAM_REQUEST', 'INVITE_TO_TEAM_RESPONSE', 'INVITE_TO_TEAM_ERROR');
 
 /** The team chat; `id` is the id of its chat thread. */
 export const loadTeamChatAction = new ActionType<

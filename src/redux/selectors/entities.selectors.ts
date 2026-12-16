@@ -9,6 +9,7 @@ import {
     loadQuizzesAction,
     loadTeamAction,
     loadTeamChatAction,
+    loadTeamInvitesAction,
     loadUserAction,
 } from '../actions/entities.actions';
 import { LoadingState } from '../actions/requests.utils';
@@ -29,6 +30,7 @@ const REFRESH_REQUEST_PREFIXES = [
     loadChatAction,
     loadTeamAction,
     loadTeamChatAction,
+    loadTeamInvitesAction,
 ].map(a => a.REQUEST);
 
 export const refreshLoadingSelector = createSelector(loadingSelector, loadingStates =>
@@ -93,3 +95,8 @@ export const friendStatsSelector = createSelector(
 export const teamSelector = createSelector(entitiesSelector, entities => entities.team);
 
 export const teamChatSelector = createSelector(entitiesSelector, entities => entities.teamChat);
+
+export const teamInvitesSelector = createSelector(
+    entitiesSelector,
+    entities => entities.teamInvites,
+);

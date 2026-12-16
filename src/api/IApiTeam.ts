@@ -1,4 +1,5 @@
 import type { IsoDate } from './types';
+import type { IApiPopup } from './IApiPopup';
 import type { IApiUser } from './IApiUser';
 
 export interface IApiTeamCrest {
@@ -33,6 +34,7 @@ export interface IApiTeam {
     motto: string | null;
     /** User id of the captain. */
     captain_id: string;
+    moderator_ids: string[];
     max_members: number;
     members: IApiTeamMember[];
     /** Names of former members by user id, as far as they are known. */
@@ -41,11 +43,39 @@ export interface IApiTeam {
     chat_thread_id: string | null;
     /** What happened in the team, e.g. who joined. Not part of the chat thread. */
     events: IApiTeamMessage[];
+    /** Who asks to join. The captain and the moderators can answer. */
+    requests: IApiTeamRequest[];
+}
+
+export interface IApiTeamRequest {
+    user: IApiUser;
+    type: string;
+    argument: string;
+}
+
+/** An invite of a user to a team. */
+export interface IApiTeamInvite {
+    team_id: string;
+    team_name: string;
+    crest: IApiTeamCrest | null;
+    member_count: number;
+    max_members: number;
+    inviter_id: string;
+    inviter_name: string;
+    invitee_id: string;
+    /** In ms since the epoch. */
+    expires_at: number;
+}
+
+export interface IApiTeamInvitesResponse {
+    invites: IApiTeamInvite[];
 }
 
 export interface IApiTeamResponse {
     /** `null` if the user is in no team. */
     team: IApiTeam | null;
+    /** Something to tell the user although the request succeeded. */
+    popup?: IApiPopup;
 }
 
 export interface IApiTeamChatResponse {

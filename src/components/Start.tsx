@@ -25,6 +25,7 @@ import Avatar from './Avatar';
 import { Button } from './Button';
 import './Start.css';
 import TeamCrest from './TeamCrest';
+import { TeamInvites } from './TeamInvites';
 import { Time } from './Time';
 import { activateOnKey, useRefresh } from './utils';
 
@@ -231,6 +232,7 @@ function Start(): React.ReactElement {
                     )
                 </>
             )}
+            <TeamInvites />
             <div className="qd-start_new-game">
                 <Button onClick={onNewGame}>Neues Spiel starten</Button>
             </div>

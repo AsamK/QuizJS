@@ -42,3 +42,22 @@
     font-size: 0.8em;
     margin-left: 10px;
 }
+
+.qd-team_request {
+    align-items: center;
+    display: flex;
+    gap: 10px;
+    margin-bottom: 5px;
+}
+
+.qd-team_request-name {
+    flex: auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.qd-team_leave {
+    margin-top: 2em;
+}

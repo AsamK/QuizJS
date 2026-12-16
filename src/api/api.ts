@@ -4,34 +4,46 @@ import { gameIdOfRoom } from '../utils/gameId';
 
 import type { MagRandomOpponent, MagRawFetch } from './api-mag';
 import {
+    magAcceptClanInvite,
     magAcceptRoomInvite,
     magAddFriend,
+    magApproveClanRequest,
     magAsList as asList,
     magAvatarParts,
     magReadPublicUserState,
     magUpdateAvatarComponents,
     magAuthFromSessionUser,
+    magCancelClanRequest,
     magClassicGameRooms,
+    magDeclineClanInvite,
     magDeclineRoomInvite,
+    magDeleteClan,
+    magDenyClanRequest,
     MagError,
     magFindUser,
     magForgotPassword,
     magGameResign,
+    magGetClanInvites,
     magGetFriendStatistics,
     magGetPlayerStatistics,
     magGetQuiz,
     magGetFriends,
     magGetOwnClans,
     magGetQuizzes,
+    magHandOverClan,
     magInviteFriendToGame,
+    magInviteToClan,
     magIsBot,
     magJoinClanChat,
+    magKickClanMember,
+    magLeaveClan,
     magLeaveRoom,
     magLogin,
     magMarkThreadAsRead,
     magPlayRounds,
     magReadGamePlayState,
     magRefreshGames,
+    magRefusesClanInvites,
     magRegister,
     magRemoveFriend,
     magRoomPlayers,
@@ -75,8 +87,11 @@ import type { IApiStats } from './IApiStats';
 import type {
     IApiTeam,
     IApiTeamChatResponse,
+    IApiTeamCrest,
+    IApiTeamInvitesResponse,
     IApiTeamMember,
     IApiTeamMessage,
+    IApiTeamRequest,
     IApiTeamResponse,
 } from './IApiTeam';
 import type { IApiUser } from './IApiUser';
@@ -91,6 +106,7 @@ import type {
     IMagClanDictionary,
     IMagClanMember,
     IMagClanPublicDictionary,
+    IMagClanRequestRef,
     IMagClassicGameRoom,
     IMagGameCategory,
     IMagGameQuestion,
@@ -992,19 +1008,23 @@ function parseJsonObject<T extends object>(json: string | undefined): Partial<T>
     }
 }
 
+function clanMemberToApiUser(member: IMagClanMember): IApiUser {
+    return {
+        ...magUserToApiUser({
+            userId: member.userId,
+            username: member.qdUsername ?? '',
+            avatarCode: member.avatarCode,
+            rating: '',
+            score: '',
+            publicUserState: member.publicClientReadWriteState ?? null,
+        }),
+        rating: null,
+    };
+}
+
 function mapClanMember(member: IMagClanMember): IApiTeamMember {
     return {
-        user: {
-            ...magUserToApiUser({
-                userId: member.userId,
-                username: member.qdUsername ?? '',
-                avatarCode: member.avatarCode,
-                rating: '',
-                score: '',
-                publicUserState: member.publicClientReadWriteState ?? null,
-            }),
-            rating: null,
-        },
+        user: clanMemberToApiUser(member),
         joined_at: Number(member.joinedClanUtcMs),
         last_active_at: Number(member.lastActiveUtcMs),
     };
@@ -1019,18 +1039,27 @@ function teamMessage(from: string, timestamp: string, text: string): IApiTeamMes
     };
 }
 
+function clanChatThreadId(clan: IMagClan): string | null {
+    const { __standardChatThreadId: id } = parseJsonObject<IMagClanDictionary>(clan.clanDictionary);
+    return id == null ? null : String(id);
+}
+
+function mapClanCrest(crest: IMagClanPublicDictionary['Crest']): IApiTeamCrest | null {
+    return crest?.iconId ? { icon: crest.iconId, color: crest.colorId ?? '' } : null;
+}
+
 function mapClan(clan: IMagClan): IApiTeam {
     const { Crest: crest, Motto: motto } = parseJsonObject<IMagClanPublicDictionary>(
         clan.publicDictionary,
     );
     const dictionary = parseJsonObject<IMagClanDictionary>(clan.clanDictionary);
-    const threadId = dictionary.__standardChatThreadId;
     return {
         team_id: clan.clanId,
         name: clan.name,
         motto: motto ?? null,
-        crest: crest?.iconId ? { icon: crest.iconId, color: crest.colorId ?? '' } : null,
+        crest: mapClanCrest(crest),
         captain_id: clan.leader,
+        moderator_ids: asList(clan.moderators).map(String),
         max_members: Number(clan.maxMembers),
         members: asList(clan.members).map(mapClanMember),
         former_member_names: Object.fromEntries(
@@ -1041,10 +1070,15 @@ function mapClan(clan: IMagClan): IApiTeam {
                     String(name),
                 ]),
         ),
-        chat_thread_id: threadId == null ? null : String(threadId),
+        chat_thread_id: clanChatThreadId(clan),
         events: asList(clan.chat?.messages).map(event =>
             teamMessage(event.senderUserId, event.timestamp, event.message),
         ),
+        requests: asList(clan.nonMemberActionList).map(({ type, argument, requester }) => ({
+            user: clanMemberToApiUser(requester),
+            type,
+            argument: argument ?? '',
+        })),
     };
 }
 
@@ -1062,6 +1096,226 @@ export async function apiRequestTeam(): Promise<IApiTeamResponse> {
         });
     }
     return { team: mapClan(clan) };
+}
+
+const TEAM_ERROR_TITLE = 'Team';
+
+function teamPopup(message: string): IApiPopup {
+    return { popup_title: TEAM_ERROR_TITLE, popup_mess: message, skip: true };
+}
+
+/** Texts for refused team changes, by what the backend's error contains. */
+const TEAM_ERRORS: [string, string][] = [
+    ['Invite not found', 'Die Einladung ist nicht mehr gültig.'],
+    ['Clan not found', 'Das Team gibt es nicht mehr.'],
+    ['already a member of the clan', 'Der Spieler ist schon im Team.'],
+    [
+        'MembershipRequestApprove',
+        'Der Spieler kann nicht aufgenommen werden. Vielleicht ist er inzwischen in einem anderen Team oder das Team ist voll.',
+    ],
+    ['permission_denied', 'Du darfst das in diesem Team nicht (mehr).'],
+];
+
+/** Run a change of a team; a refusal becomes a popup that says why. */
+async function teamChange<T>(change: () => Promise<T>): Promise<T | IApiPopup> {
+    try {
+        return await change();
+    } catch (error) {
+        console.warn('Could not change the team', error);
+        if (!(error instanceof MagError)) {
+            return teamPopup('Fehler bei der Verbindung zum Server.');
+        }
+        const known = TEAM_ERRORS.find(([text]) => error.responseText.includes(text));
+        return teamPopup(
+            known?.[1] ?? 'Das hat nicht geklappt. Bitte versuche es später noch einmal.',
+        );
+    }
+}
+
+const CAPTAIN_CANT_LEAVE = 'Als Kapitän musst du die Rolle erst an ein anderes Mitglied übergeben.';
+
+/** Whether the user leads a team with other members, which they can't just leave. */
+function isCaptainOfOthers(auth: IMagAuth, clan: IMagClan): boolean {
+    return clan.leader === String(auth.userId) && asList(clan.members).length > 1;
+}
+
+/** Leave a team. If nobody else is in it, it is deleted. */
+async function leaveClan(auth: IMagAuth, clan: IMagClan): Promise<void> {
+    const hasChat = clanChatThreadId(clan) != null;
+    const leave = clan.leader === String(auth.userId) ? magDeleteClan : magLeaveClan;
+    await leave(getMagFetch(), auth, clan.clanId, hasChat);
+}
+
+/** The invites the user received, and those to their own team. */
+export async function apiRequestTeamInvites(): Promise<IApiTeamInvitesResponse> {
+    const invites = await magGetClanInvites(getMagFetch(), getAuth());
+    return {
+        invites: invites
+            .map(({ clan, inviter, invitee, expiresAt }) => ({
+                team_id: clan.clanId,
+                team_name: clan.name,
+                crest: mapClanCrest(
+                    parseJsonObject<IMagClanPublicDictionary>(clan.publicDictionary).Crest,
+                ),
+                member_count: Number(clan.memberCount),
+                max_members: Number(clan.maxMembers),
+                inviter_id: inviter.userId,
+                inviter_name: inviter.qdUsername ?? '',
+                invitee_id: invitee.userId,
+                expires_at: Number(expiresAt),
+            }))
+            .filter(invite => invite.expires_at > Date.now()),
+    };
+}
+
+/** Decline the invites to a team, which can come from several of its members. */
+export async function apiDeclineTeamInvite(
+    teamId: string,
+    inviterIds: string[],
+): Promise<IApiBooleanResult | IApiPopup> {
+    const auth = getAuth();
+    return teamChange(async () => {
+        await Promise.all(
+            inviterIds.map(id => magDeclineClanInvite(getMagFetch(), auth, teamId, id)),
+        );
+        return { t: true };
+    });
+}
+
+/**
+ * Join a team by the invites to it and leave the current one. `currentTeamId` is the
+ * team the user agreed to leave, or `null` if they are in none as far as they know.
+ */
+export async function apiAcceptTeamInvite(
+    teamId: string,
+    [inviterId, ...otherInviterIds]: string[],
+    currentTeamId: string | null,
+): Promise<IApiTeamResponse | IApiPopup> {
+    const auth = getAuth();
+    return teamChange(async () => {
+        const oldClans = (await magGetOwnClans(getMagFetch(), auth)).filter(
+            clan => clan.clanId !== teamId,
+        );
+        if (oldClans.some(clan => clan.clanId !== currentTeamId)) {
+            return teamPopup('Du bist inzwischen in einem anderen Team.');
+        }
+        if (oldClans.some(clan => isCaptainOfOthers(auth, clan))) {
+            return teamPopup(CAPTAIN_CANT_LEAVE);
+        }
+        // Join first: if the invite is no longer valid, the user keeps their team.
+        const joined = await magAcceptClanInvite(getMagFetch(), auth, teamId, inviterId);
+        for (const clan of oldClans) {
+            try {
+                await leaveClan(auth, clan);
+            } catch (error) {
+                console.warn('Could not leave the old team', error);
+                return {
+                    team: mapClan(clan),
+                    popup: teamPopup(
+                        `Du bist jetzt in „${joined.name}“, konntest „${clan.name}“ aber nicht verlassen. Bitte verlasse es noch von Hand.`,
+                    ),
+                };
+            }
+        }
+        // Joining leaves these behind.
+        const ownRequest = asList(joined.nonMemberActionList).find(
+            request => request.requester.userId === String(auth.userId),
+        );
+        await Promise.allSettled([
+            ...otherInviterIds.map(id => magDeclineClanInvite(getMagFetch(), auth, teamId, id)),
+            ownRequest &&
+                magCancelClanRequest(getMagFetch(), auth, teamId, {
+                    type: ownRequest.type,
+                    requestee: Number(auth.userId),
+                    argument: ownRequest.argument ?? '',
+                }),
+        ]);
+        return { team: mapClan(joined) };
+    });
+}
+
+/** Leave the team, or delete it if nobody else is in it. */
+export async function apiLeaveTeam(teamId: string): Promise<IApiTeamResponse | IApiPopup> {
+    const auth = getAuth();
+    return teamChange(async () => {
+        const clans = await magGetOwnClans(getMagFetch(), auth);
+        const clan = clans.find(c => c.clanId === teamId);
+        if (clan) {
+            if (isCaptainOfOthers(auth, clan)) {
+                return teamPopup(CAPTAIN_CANT_LEAVE);
+            }
+            await leaveClan(auth, clan);
+        }
+        const other = clans.find(c => c.clanId !== teamId);
+        return { team: other ? mapClan(other) : null };
+    });
+}
+
+/** Make another member the captain of the own team. */
+export async function apiHandOverTeam(
+    teamId: string,
+    userId: string,
+): Promise<IApiTeamResponse | IApiPopup> {
+    const auth = getAuth();
+    return teamChange(async () => ({
+        team: mapClan(await magHandOverClan(getMagFetch(), auth, teamId, userId)),
+    }));
+}
+
+/** Remove a member from the own team. */
+export async function apiRemoveTeamMember(
+    team: IApiTeam,
+    userId: string,
+): Promise<IApiTeamResponse | IApiPopup> {
+    const auth = getAuth();
+    return teamChange(async () => ({
+        team: mapClan(
+            await magKickClanMember(getMagFetch(), auth, team.team_id, userId, {
+                isModerator: team.moderator_ids.includes(userId),
+                hasChat: team.chat_thread_id != null,
+            }),
+        ),
+    }));
+}
+
+/** Answer a request to join the own team. */
+export async function apiAnswerTeamRequest(
+    team: IApiTeam,
+    { user, type, argument }: IApiTeamRequest,
+    accept: boolean,
+): Promise<IApiTeamResponse | IApiPopup> {
+    const auth = getAuth();
+    const request: IMagClanRequestRef = { type, argument, requestee: Number(user.user_id) };
+    return teamChange(async () => ({
+        team: mapClan(
+            accept
+                ? await magApproveClanRequest(
+                      getMagFetch(),
+                      auth,
+                      team.team_id,
+                      request,
+                      team.chat_thread_id != null,
+                  )
+                : await magDenyClanRequest(getMagFetch(), auth, team.team_id, request),
+        ),
+    }));
+}
+
+/** Invite a user to the own team. */
+export async function apiInviteToTeam(
+    teamId: string,
+    userId: string,
+): Promise<IApiBooleanResult | IApiPopup> {
+    const auth = getAuth();
+    return teamChange(async () => {
+        const friends = asList((await magGetFriends(getMagFetch(), auth)).apiUserList);
+        const friend = friends.find(f => f.userId === userId);
+        if (friend && magRefusesClanInvites(friend.publicUserState)) {
+            return teamPopup('Der Spieler möchte keine Einladungen in Teams erhalten.');
+        }
+        await magInviteToClan(getMagFetch(), auth, teamId, userId);
+        return { t: true };
+    });
 }
 
 /** Run a request for the team chat; if the user isn't in the chat yet, join it first. */
@@ -1322,7 +1576,7 @@ export async function apiRequestStats(): Promise<IApiStats> {
 export async function apiRequestGameStats(): Promise<IApiGameStats> {
     const res = await magGetFriendStatistics(getMagFetch(), getAuth());
     return {
-        game_stats: asList(res.apiStatisticsResponse).map(f => ({
+        game_stats: asList(res?.apiStatisticsResponse).map(f => ({
             user_id: f.userId,
             name: f.username,
             avatar_code: f.avatarCode ?? null,

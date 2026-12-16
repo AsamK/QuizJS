@@ -1,0 +1,27 @@
+.qd-team-invites {
+    margin-bottom: 1em;
+    margin-top: 0.5em;
+}
+
+.qd-team-invites_title {
+    font-weight: bolder;
+}
+
+.qd-team-invites_entry {
+    align-items: center;
+    display: flex;
+    gap: 10px;
+    margin-top: 5px;
+}
+
+.qd-team-invites_team {
+    flex: auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.qd-team-invites_info {
+    font-size: 0.8rem;
+}

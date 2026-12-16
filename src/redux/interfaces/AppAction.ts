@@ -1,13 +1,17 @@
 import type { QuestionType } from '../../api/IApiGame';
 import type {
+    acceptTeamInviteAction,
     addFriendAction,
+    changeTeamAction,
     createGameAction,
     createUserAction,
     declineGameAction,
+    declineTeamInviteAction,
     findUserAction,
     giveUpGameAction,
     INITIAL_MESSAGES,
     inviteFromBotAction,
+    inviteToTeamAction,
     loadChatAction,
     loadFriendsAction,
     loadGameListAction,
@@ -18,6 +22,7 @@ import type {
     loadStatsAction,
     loadTeamAction,
     loadTeamChatAction,
+    loadTeamInvitesAction,
     loadUserAction,
     loginAction,
     playBotTurnAction,
@@ -94,6 +99,11 @@ type AppBackendAction =
     | typeof loadFriendsAction.ALL_ACTIONS_ONLY_TYPE
     | typeof loadChatAction.ALL_ACTIONS_ONLY_TYPE
     | typeof loadTeamAction.ALL_ACTIONS_ONLY_TYPE
+    | typeof changeTeamAction.ALL_ACTIONS_ONLY_TYPE
+    | typeof loadTeamInvitesAction.ALL_ACTIONS_ONLY_TYPE
+    | typeof acceptTeamInviteAction.ALL_ACTIONS_ONLY_TYPE
+    | typeof declineTeamInviteAction.ALL_ACTIONS_ONLY_TYPE
+    | typeof inviteToTeamAction.ALL_ACTIONS_ONLY_TYPE
     | typeof loadTeamChatAction.ALL_ACTIONS_ONLY_TYPE
     | typeof sendTeamMessageAction.ALL_ACTIONS_ONLY_TYPE
     | typeof createGameAction.ALL_ACTIONS_ONLY_TYPE

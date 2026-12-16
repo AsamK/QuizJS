@@ -1,19 +1,26 @@
 import type { ThunkAction, ThunkDispatch } from 'redux-thunk';
 
 import {
+    apiAcceptTeamInvite,
     apiAddFriend,
+    apiAnswerTeamRequest,
     apiContributeToTeamBoost,
     apiCreateGame,
     apiCreateRandomGame,
     apiCreateUser,
     apiDeclineGame,
+    apiDeclineTeamInvite,
     apiFindUser,
     apiForgotPassword,
     apiGiveUpGame,
+    apiHandOverTeam,
     apiInviteFromBot,
+    apiInviteToTeam,
+    apiLeaveTeam,
     apiLogin,
     apiPlayBotTurn,
     apiRemoveFriend,
+    apiRemoveTeamMember,
     apiRequestChatMessages,
     apiRequestDueBotEvents,
     apiRequestFriends,
@@ -25,6 +32,7 @@ import {
     apiRequestStats,
     apiRequestTeam,
     apiRequestTeamChat,
+    apiRequestTeamInvites,
     apiRequestUser,
     apiRequestUploadQuizRound,
     apiRequestUploadRound,
@@ -36,18 +44,23 @@ import {
 } from '../api/api';
 import type { IApiUserUpdate, RandomOpponent } from '../api/api';
 import { QuestionType } from '../api/IApiGame';
+import type { IApiTeam, IApiTeamInvite, IApiTeamRequest, IApiTeamResponse } from '../api/IApiTeam';
 import type { IApiAvatarPart } from '../api/IApiAvatarPart';
 import type { IApiPopup } from '../api/IApiPopup';
 import { QUESTIONS_PER_ROUND, STORAGE_KEY_COOKIE } from '../consts';
 
 import {
+    acceptTeamInviteAction,
     addFriendAction,
+    changeTeamAction,
     createGameAction,
     createUserAction,
     declineGameAction,
+    declineTeamInviteAction,
     findUserAction,
     giveUpGameAction,
     inviteFromBotAction,
+    inviteToTeamAction,
     loadChatAction,
     loadFriendsAction,
     loadGameListAction,
@@ -58,6 +71,7 @@ import {
     loadStatsAction,
     loadTeamAction,
     loadTeamChatAction,
+    loadTeamInvitesAction,
     loadUserAction,
     loginAction,
     playBotTurnAction,
@@ -80,6 +94,7 @@ import {
     selectAnswerQuiz,
     selectCategory,
     setShowAllQuizzes,
+    showTeam,
 } from './actions/ui.actions';
 import type { AppAction } from './interfaces/AppAction';
 import type { IAppStore } from './interfaces/IAppStore';
@@ -328,6 +343,137 @@ export function loadTeam(): AppThunkAction {
     };
 }
 
+/** The received invites to teams, and those to the own team. */
+export function loadTeamInvites(): AppThunkAction {
+    return dispatch => {
+        load(
+            handleRequest(
+                dispatch,
+                () => apiRequestTeamInvites(),
+                loadTeamInvitesAction,
+                undefined,
+            ),
+        );
+    };
+}
+
+/** Join the team of the given invites, leave the current one, and show the new one. */
+export function acceptTeamInvites(invites: IApiTeamInvite[]): AppThunkAction {
+    return (dispatch, getState) => {
+        const teamId = invites[0].team_id;
+        const currentTeamId = teamSelector(getState())?.team_id ?? null;
+        handleRequest(
+            dispatch,
+            () =>
+                apiAcceptTeamInvite(
+                    teamId,
+                    invites.map(i => i.inviter_id),
+                    currentTeamId,
+                ),
+            acceptTeamInviteAction,
+            { id: teamId },
+        )
+            .then(() => dispatch(showTeam()))
+            .catch(() => {
+                // The popup was shown. It means that what we have is outdated.
+                dispatch(loadTeam());
+                dispatch(loadTeamInvites());
+            });
+    };
+}
+
+/** Decline all given invites, which are to the same team. */
+export function declineTeamInvites(invites: IApiTeamInvite[]): AppThunkAction {
+    return dispatch => {
+        const teamId = invites[0].team_id;
+        handleRequest(
+            dispatch,
+            () =>
+                apiDeclineTeamInvite(
+                    teamId,
+                    invites.map(i => i.inviter_id),
+                ),
+            declineTeamInviteAction,
+            { id: teamId },
+        ).catch(() => dispatch(loadTeamInvites()));
+    };
+}
+
+/** Change the own team; `id` identifies the change. */
+function changeTeam(
+    id: string,
+    change: (team: IApiTeam) => Promise<IApiTeamResponse | IApiPopup>,
+): AppThunkAction<Promise<void>> {
+    return async (dispatch, getState) => {
+        const team = teamSelector(getState());
+        if (!team) {
+            return;
+        }
+        try {
+            await handleRequest(dispatch, () => change(team), changeTeamAction, { id });
+        } catch {
+            // The popup was shown. It means that what we have is outdated.
+            dispatch(loadTeam());
+        }
+    };
+}
+
+/** Leave the own team, and its page unless the user is in another one. */
+export function leaveTeam(): AppThunkAction {
+    return (dispatch, getState) => {
+        void dispatch(changeTeam('leave', team => apiLeaveTeam(team.team_id))).then(() => {
+            if (!teamSelector(getState())) {
+                dispatch(showTeam(false));
+            }
+        });
+    };
+}
+
+/** Make another member the captain. */
+export function handOverTeam(userId: string): AppThunkAction {
+    return dispatch => {
+        void dispatch(
+            changeTeam(`captain-${userId}`, team => apiHandOverTeam(team.team_id, userId)),
+        );
+    };
+}
+
+/** Remove a member from the own team. */
+export function removeTeamMember(userId: string): AppThunkAction {
+    return dispatch => {
+        void dispatch(changeTeam(`remove-${userId}`, team => apiRemoveTeamMember(team, userId)));
+    };
+}
+
+/** Accept or deny a request to join the own team. */
+export function answerTeamRequest(request: IApiTeamRequest, accept: boolean): AppThunkAction {
+    return dispatch => {
+        void dispatch(
+            changeTeam(`request-${request.user.user_id}`, team =>
+                apiAnswerTeamRequest(team, request, accept),
+            ),
+        );
+    };
+}
+
+/** Invite a user to the own team. */
+export function inviteToTeam(userId: string): AppThunkAction {
+    return (dispatch, getState) => {
+        const team = teamSelector(getState());
+        if (!team) {
+            return;
+        }
+        load(
+            handleRequest(
+                dispatch,
+                () => apiInviteToTeam(team.team_id, userId),
+                inviteToTeamAction,
+                { id: userId },
+            ).finally(() => dispatch(loadTeamInvites())),
+        );
+    };
+}
+
 /** Data of the team screen: the team and then its chat, which may be a new one. */
 export function loadTeamScreen(): AppThunkAction {
     return (dispatch, getState) => {
@@ -366,11 +512,12 @@ export function loadGame(gameId: number): AppThunkAction {
     };
 }
 
-/** Data of the start screen: own account and team, game list and quizzes. */
+/** Data of the start screen: own account, team and team invites, game list and quizzes. */
 export function loadStartScreen(): AppThunkAction {
     return dispatch => {
         dispatch(loadUser());
         dispatch(loadTeam());
+        dispatch(loadTeamInvites());
         dispatch(loadGameList());
         dispatch(loadQuizzes());
     };
@@ -402,8 +549,11 @@ export function refreshAfterPush(): AppThunkAction {
         if (chatUserId) {
             dispatch(loadChat(chatUserId));
         }
-        if (mainViewSelector(getState()) === MainView.TEAM) {
+        const mainView = mainViewSelector(getState());
+        if (mainView === MainView.TEAM) {
             dispatch(loadTeamScreen());
+        } else if (mainView === MainView.START) {
+            dispatch(loadTeamInvites());
         }
     };
 }
@@ -422,6 +572,7 @@ export function loadFriendScreen(): AppThunkAction {
     return dispatch => {
         dispatch(loadFriends());
         dispatch(loadFriendStats());
+        dispatch(loadTeamInvites());
     };
 }
 

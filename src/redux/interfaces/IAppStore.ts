@@ -1,7 +1,7 @@
 import type { QuestionType } from '../../api/IApiGame';
 import type { IApiGameStats } from '../../api/IApiGameStats';
 import type { IApiStats } from '../../api/IApiStats';
-import type { IApiTeam, IApiTeamMessage } from '../../api/IApiTeam';
+import type { IApiTeam, IApiTeamInvite, IApiTeamMessage } from '../../api/IApiTeam';
 import type { LoadingState } from '../actions/requests.utils';
 
 import type { ICategory } from './ICategory';
@@ -36,6 +36,8 @@ export interface IStoreEntities {
     /** The own team; `null` if there is none or it isn't loaded yet. */
     team: IApiTeam | null;
     teamChat: ITeamChat;
+    /** Received invites, and those to the own team. */
+    teamInvites: IApiTeamInvite[];
 }
 
 export interface ITeamChat {

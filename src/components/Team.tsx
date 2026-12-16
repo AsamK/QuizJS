@@ -1,20 +1,25 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 
-import type { IApiTeamMember } from '../api/IApiTeam';
+import type { IApiTeam, IApiTeamMember, IApiTeamRequest } from '../api/IApiTeam';
 import { selectFriend, showTeam } from '../redux/actions/ui.actions';
 import { teamSelector, userSelector } from '../redux/selectors/entities.selectors';
 import {
+    changeTeamLoadingSelector,
     sendTeamMessageLoadingSelector,
     teamChatItemsSelector,
 } from '../redux/selectors/ui.selectors';
 import { useThunkDispatch } from '../redux/store';
-import { loadTeamScreen, sendTeamMessage } from '../redux/thunks';
+import { answerTeamRequest, leaveTeam, loadTeamScreen, sendTeamMessage } from '../redux/thunks';
 import { teamMottoText } from '../utils/teamMottos';
 
 import Avatar from './Avatar';
 import { Button } from './Button';
 import { Messaging } from './Messaging';
+import { ConfirmDialog } from './modals/ConfirmDialog';
+import { Modal } from './modals/Modal';
+import { ModalDialog } from './modals/ModalDialog';
+import { ModalDialogOptions } from './modals/ModalDialogOptions';
 import './Team.css';
 import TeamCrest from './TeamCrest';
 import { Time } from './Time';
@@ -49,6 +54,93 @@ function Member({ member, isCaptain, onSelect }: IMemberProps): React.ReactEleme
     );
 }
 
+interface IRequestProps {
+    request: IApiTeamRequest;
+}
+
+/** A user who asks to join. */
+function Request({ request }: IRequestProps): React.ReactElement<IRequestProps> {
+    const { user } = request;
+    const isChanging = useSelector(changeTeamLoadingSelector);
+    const dispatch = useThunkDispatch();
+    return (
+        <div className="qd-team_request">
+            <span className="qd-team_request-name">
+                <Avatar avatarCode={user.avatar_code} avatarParts={user.avatar_parts} />
+                {user.name}
+            </span>
+            <Button
+                onClick={() => dispatch(answerTeamRequest(request, true))}
+                disabled={isChanging}
+                showLoadingIndicator={isChanging}
+            >
+                Annehmen
+            </Button>
+            <Button
+                onClick={() => dispatch(answerTeamRequest(request, false))}
+                disabled={isChanging}
+            >
+                Ablehnen
+            </Button>
+        </div>
+    );
+}
+
+interface ILeaveButtonProps {
+    team: IApiTeam;
+    isCaptain: boolean;
+}
+
+function LeaveButton({
+    team,
+    isCaptain,
+}: ILeaveButtonProps): React.ReactElement<ILeaveButtonProps> {
+    const isChanging = useSelector(changeTeamLoadingSelector);
+    const dispatch = useThunkDispatch();
+    const [isOpen, setIsOpen] = React.useState(false);
+    const onClose = () => setIsOpen(false);
+    const isAlone = team.members.length === 1;
+
+    const dialog =
+        isCaptain && !isAlone ? (
+            <Modal>
+                <ModalDialog>
+                    <ModalDialogOptions
+                        title="Du bist der Kapitän"
+                        text="Übergib die Rolle erst an ein anderes Mitglied: Tippe oben auf das Mitglied und dann auf „Zum Kapitän machen“."
+                        options={['OK']}
+                        onOptionClick={onClose}
+                    />
+                </ModalDialog>
+            </Modal>
+        ) : (
+            <ConfirmDialog
+                title={`„${team.name}“ verlassen?`}
+                text={
+                    isAlone
+                        ? 'Du bist das einzige Mitglied. Das Team wird dabei gelöscht.'
+                        : 'Du kannst danach auch den Team-Chat nicht mehr lesen.'
+                }
+                confirm={isAlone ? 'Team löschen' : 'Team verlassen'}
+                dangerous
+                onConfirm={() => dispatch(leaveTeam())}
+                onClose={onClose}
+            />
+        );
+    return (
+        <div className="qd-team_leave">
+            <Button
+                onClick={() => setIsOpen(true)}
+                disabled={isChanging}
+                showLoadingIndicator={isChanging}
+            >
+                Team verlassen
+            </Button>
+            {isOpen ? dialog : null}
+        </div>
+    );
+}
+
 /** The own team: its members and its chat. */
 function Team(): React.ReactElement {
     const team = useSelector(teamSelector);
@@ -72,6 +164,9 @@ function Team(): React.ReactElement {
         );
     }
 
+    const ownUserId = ownUser?.user_id ?? '';
+    const isCaptain = team.captain_id === ownUserId;
+    const canAnswerRequests = isCaptain || team.moderator_ids.includes(ownUserId);
     const motto = teamMottoText(team.motto);
     const members = [...team.members].sort((a, b) => b.last_active_at - a.last_active_at);
 
@@ -83,6 +178,14 @@ function Team(): React.ReactElement {
                 {team.name}
             </h2>
             {motto == null ? null : <div className="qd-team_motto">„{motto}“</div>}
+            {canAnswerRequests && team.requests.length > 0 ? (
+                <>
+                    <h3>Beitrittsanfragen:</h3>
+                    {team.requests.map(request => (
+                        <Request key={request.user.user_id} request={request} />
+                    ))}
+                </>
+            ) : null}
             <h3>
                 Mitglieder ({members.length}/{team.max_members}):
             </h3>
@@ -93,7 +196,7 @@ function Team(): React.ReactElement {
                         member={member}
                         isCaptain={member.user.user_id === team.captain_id}
                         onSelect={
-                            member.user.user_id === ownUser?.user_id
+                            member.user.user_id === ownUserId
                                 ? undefined
                                 : () => dispatch(selectFriend(member.user))
                         }
@@ -105,12 +208,13 @@ function Team(): React.ReactElement {
                     <h3>Team-Chat:</h3>
                     <Messaging
                         messages={chatItems}
-                        ownUserId={ownUser?.user_id ?? ''}
+                        ownUserId={ownUserId}
                         sendMessage={message => dispatch(sendTeamMessage(message))}
                         isSending={isSending}
                     />
                 </>
             )}
+            <LeaveButton team={team} isCaptain={isCaptain} />
         </div>
     );
 }

@@ -1,13 +1,18 @@
 import { createSelector } from 'reselect';
 
 import type { RandomOpponent } from '../../api/api';
+import type { IApiTeamInvite } from '../../api/IApiTeam';
 import { GameState } from '../../api/IApiGame';
 import { CATEGORIES_PER_ROUND, QUESTIONS_PER_ROUND } from '../../consts';
 import {
+    acceptTeamInviteAction,
     addFriendAction,
+    changeTeamAction,
     createGameAction,
     declineGameAction,
+    declineTeamInviteAction,
     giveUpGameAction,
+    inviteToTeamAction,
     removeFriendAction,
     sendMessageAction,
     sendTeamMessageAction,
@@ -46,7 +51,9 @@ import {
     quizQuestionsSelector,
     quizzesSelector,
     teamChatSelector,
+    teamInvitesSelector,
     teamSelector,
+    userSelector,
 } from './entities.selectors';
 
 const uiSelector = (state: IAppStore) => state.ui;
@@ -442,6 +449,57 @@ export const teamChatItemsSelector = createSelector(
             return text == null ? [] : [{ ...message, text, isEvent: true }];
         });
     },
+);
+
+/** The teams the user is invited to, each with all invites to it. */
+export const receivedTeamInvitesSelector = createSelector(
+    teamInvitesSelector,
+    userSelector,
+    (invites, user): IApiTeamInvite[][] => {
+        const byTeam = new Map<string, IApiTeamInvite[]>();
+        for (const invite of invites) {
+            if (invite.invitee_id === user?.user_id) {
+                byTeam.set(invite.team_id, [...(byTeam.get(invite.team_id) ?? []), invite]);
+            }
+        }
+        return [...byTeam.values()];
+    },
+);
+
+/** Whether a user has an open invite to the own team. */
+export const isInvitedToTeamSelector = createSelector(
+    teamInvitesSelector,
+    teamSelector,
+    userIdParameter,
+    (invites, team, userId): boolean =>
+        invites.some(i => i.invitee_id === userId && i.team_id === team?.team_id),
+);
+
+export const inviteToTeamLoadingSelector = createSelector(
+    loadingSelector,
+    userIdParameter,
+    (loadingStates, userId): boolean =>
+        inviteToTeamAction.getLoadingState(loadingStates, userId) === LoadingState.LOADING,
+);
+
+/** Whether an invite to any team is being accepted or declined. */
+export const answerTeamInviteLoadingSelector = createSelector(
+    loadingSelector,
+    teamInvitesSelector,
+    (loadingStates, invites): boolean =>
+        invites.some(({ team_id }) =>
+            [acceptTeamInviteAction, declineTeamInviteAction].some(
+                action => action.getLoadingState(loadingStates, team_id) === LoadingState.LOADING,
+            ),
+        ),
+);
+
+/** Whether any change of the own team is in progress. */
+export const changeTeamLoadingSelector = createSelector(loadingSelector, (loadingStates): boolean =>
+    Object.entries(loadingStates).some(
+        ([requestId, state]) =>
+            state === LoadingState.LOADING && requestId.startsWith(changeTeamAction.REQUEST),
+    ),
 );
 
 export const sendTeamMessageLoadingSelector = createSelector(

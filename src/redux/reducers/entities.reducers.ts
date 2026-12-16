@@ -5,12 +5,15 @@ import type { IApiQuestion } from '../../api/IApiQuestion';
 import type { IApiQuiz } from '../../api/IApiQuiz';
 import type { IApiQuizQuestion } from '../../api/IApiQuizQuestion';
 import type { IApiStats } from '../../api/IApiStats';
-import type { IApiTeam } from '../../api/IApiTeam';
+import type { IApiTeam, IApiTeamInvite } from '../../api/IApiTeam';
 import {
+    acceptTeamInviteAction,
     addFriendAction,
+    changeTeamAction,
     createGameAction,
     createUserAction,
     declineGameAction,
+    declineTeamInviteAction,
     findUserAction,
     giveUpGameAction,
     INITIAL_MESSAGES,
@@ -24,6 +27,7 @@ import {
     loadStatsAction,
     loadTeamAction,
     loadTeamChatAction,
+    loadTeamInvitesAction,
     loadUserAction,
     loginAction,
     playBotTurnAction,
@@ -547,6 +551,8 @@ export function friendStats(state: IApiGameStats | null = null, action: AppActio
 export function team(state: IApiTeam | null = null, action: AppAction): typeof state {
     switch (action.type) {
         case loadTeamAction.RESPONSE:
+        case changeTeamAction.RESPONSE:
+        case acceptTeamInviteAction.RESPONSE:
             return action.response.team;
         default:
             return state;
@@ -568,6 +574,18 @@ export function teamChat(state: ITeamChat = NO_TEAM_CHAT, action: AppAction): ty
                 messages: [...known, ...loaded.filter(m => known.every(k => k.id !== m.id))],
             };
         }
+        default:
+            return state;
+    }
+}
+
+export function teamInvites(state: IApiTeamInvite[] = [], action: AppAction): typeof state {
+    switch (action.type) {
+        case loadTeamInvitesAction.RESPONSE:
+            return action.response.invites;
+        case acceptTeamInviteAction.RESPONSE:
+        case declineTeamInviteAction.RESPONSE:
+            return state.filter(invite => invite.team_id !== action.requestInfo.id);
         default:
             return state;
     }

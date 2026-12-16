@@ -12,6 +12,7 @@ import { Button } from './Button';
 import { Chat } from './Chat';
 import { FriendButton } from './FriendButton';
 import './Friend.css';
+import { TeamActionButton } from './TeamActionButton';
 import { useRefresh } from './utils';
 
 function Friend(): React.ReactElement | null {
@@ -59,6 +60,7 @@ function Friend(): React.ReactElement | null {
                     Neues Spiel starten
                 </Button>
                 <FriendButton userId={friend.user_id} name={friend.name} />
+                <TeamActionButton userId={friend.user_id} name={friend.name} />
             </div>
             <Chat userId={friend.user_id} />
         </div>

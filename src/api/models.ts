@@ -137,7 +137,7 @@ export interface IMagFriendStatistics {
     publicUserState: IMagPublicUserState | string | null;
 }
 
-/** `getFriendStatistics`. */
+/** `getFriendStatistics`; `null` for a user who has none yet. */
 export interface IMagFriendStatisticsResponse {
     // Single-or-array: one friend's stats arrive as a bare object.
     apiStatisticsResponse: IMagFriendStatistics | IMagFriendStatistics[];
@@ -314,6 +314,9 @@ export interface IMagClan {
     name: string;
     /** User id of the captain. */
     leader: string;
+    /** User ids; absent if there are none. Single-or-array. */
+    moderators?: string | string[];
+    memberCount: string;
     maxMembers: string;
     // Single-or-array: one member arrives as a bare object.
     members: IMagClanMember | IMagClanMember[];
@@ -323,6 +326,41 @@ export interface IMagClan {
     clanDictionary?: string;
     /** The team's events. The chat messages are in the chat thread instead. */
     chat?: { messages?: IMagClanEvent | IMagClanEvent[] };
+    /** Pending requests to join the team. Single-or-array. */
+    nonMemberActionList?: IMagClanRequest | IMagClanRequest[];
+}
+
+/** A user's request to join a team. */
+export interface IMagClanRequest {
+    type: string;
+    argument?: string;
+    requester: IMagClanMember;
+}
+
+/** Names a {@link IMagClanRequest} in an action that answers or withdraws it. */
+export interface IMagClanRequestRef {
+    type: string;
+    /** User id of the requester. */
+    requestee: number;
+    argument: string;
+}
+
+/** `clan/execute`, `clan/invite/accept`: the changed team. */
+export interface IMagClanResponse {
+    clan: IMagClan;
+}
+
+export interface IMagClanInvite {
+    clan: IMagClan;
+    inviter: IMagClanMember;
+    invitee: IMagClanMember;
+    /** Epoch-millis, as a string. */
+    expiresAt: string;
+}
+
+/** `clan/invite/list`; without `invites` if there are none. */
+export interface IMagClanInvitesResponse {
+    invites?: IMagClanInvite | IMagClanInvite[];
 }
 
 export interface IMagClanPublicDictionary {

@@ -17,6 +17,10 @@ import type {
     IMagChatThreadsResponse,
     IMagClan,
     IMagClanAction,
+    IMagClanInvite,
+    IMagClanInvitesResponse,
+    IMagClanRequestRef,
+    IMagClanResponse,
     IMagClassicGameRoom,
     IMagEngineCommand,
     IMagForgotPasswordResponse,
@@ -179,6 +183,11 @@ async function magCall<T>(
     const encrypted = await magEncrypt(iv, compressed);
 
     const { status, body } = await fetchRaw(uri, encrypted, bytesToHex(iv));
+
+    // Some endpoints (e.g. `clan/invite/decline`) answer with nothing on success.
+    if (body.length === 0 && status >= 200 && status < 300) {
+        return null as T;
+    }
 
     let text: string;
     try {
@@ -500,8 +509,8 @@ export async function magGetPlayerStatistics(
 export async function magGetFriendStatistics(
     fetchRaw: MagRawFetch,
     auth: IMagAuth,
-): Promise<IMagFriendStatisticsResponse> {
-    return magAuthedCall<IMagFriendStatisticsResponse>(
+): Promise<IMagFriendStatisticsResponse | null> {
+    return magAuthedCall<IMagFriendStatisticsResponse | null>(
         fetchRaw,
         auth,
         `${MAG_USER}/getFriendStatistics`,
@@ -660,20 +669,29 @@ export async function magGetOwnClans(fetchRaw: MagRawFetch, auth: IMagAuth): Pro
     return magAsList(res.result);
 }
 
-/** Change a team. The actions run in order; if one is refused, none is applied. */
+/**
+ * Change a team; returns it as it is afterwards. The actions run in order; if one is
+ * refused, none is applied.
+ */
 async function magExecuteClanActions(
     fetchRaw: MagRawFetch,
     auth: IMagAuth,
     clanId: string,
     actions: IMagClanAction[],
-): Promise<void> {
-    await magAuthedCall<unknown>(fetchRaw, auth, 'clan/execute', {
+): Promise<IMagClan> {
+    const res = await magAuthedCall<IMagClanResponse>(fetchRaw, auth, 'clan/execute', {
         clanId: Number(clanId),
         actionInvocations: actions.map(({ actionId, argument }) => ({
             action: { actionId },
             argument,
         })),
     });
+    return res.clan;
+}
+
+/** An action on the user with the given id. */
+function magClanUserAction(actionId: string, userId: string): IMagClanAction {
+    return { actionId, argument: JSON.stringify({ id: Number(userId) }) };
 }
 
 /** Join the chat of the own team. Being a member of the team is not enough to use it. */
@@ -683,11 +701,183 @@ export async function magJoinClanChat(
     clanId: string,
 ): Promise<void> {
     await magExecuteClanActions(fetchRaw, auth, clanId, [
-        {
-            actionId: 'StandardChatAddMember',
-            argument: JSON.stringify({ id: Number(auth.userId) }),
-        },
+        magClanUserAction('StandardChatAddMember', auth.userId),
     ]);
+}
+
+/**
+ * Leave a team and its chat, if it has one: former members could still read it. The
+ * captain can't leave.
+ */
+export async function magLeaveClan(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    clanId: string,
+    hasChat: boolean,
+): Promise<void> {
+    await magExecuteClanActions(fetchRaw, auth, clanId, [
+        ...(hasChat ? [magClanUserAction('StandardChatRemoveMember', auth.userId)] : []),
+        { actionId: 'MembershipLeave', argument: '' },
+    ]);
+}
+
+/** Delete a team and its chat, if it has one. For a captain who is the only member. */
+export async function magDeleteClan(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    clanId: string,
+    hasChat: boolean,
+): Promise<void> {
+    if (hasChat) {
+        await magExecuteClanActions(fetchRaw, auth, clanId, [
+            { actionId: 'StandardChatDelete', argument: '' },
+        ]);
+    }
+    await magAuthedCall<unknown>(fetchRaw, auth, 'clan/delete', { clanId: Number(clanId) });
+}
+
+/** Make another member the captain. Only the captain can do that. */
+export async function magHandOverClan(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    clanId: string,
+    userId: string,
+): Promise<IMagClan> {
+    return magExecuteClanActions(fetchRaw, auth, clanId, [
+        magClanUserAction('LeadershipHandover', userId),
+    ]);
+}
+
+/**
+ * Remove a member from a team and its chat, if it has one. The captain can remove
+ * everybody else, moderators only ordinary members.
+ */
+export async function magKickClanMember(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    clanId: string,
+    userId: string,
+    { isModerator, hasChat }: { isModerator: boolean; hasChat: boolean },
+): Promise<IMagClan> {
+    return magExecuteClanActions(fetchRaw, auth, clanId, [
+        // Moderators can't be removed.
+        ...(isModerator ? [magClanUserAction('ModeratorDemote', userId)] : []),
+        magClanUserAction('MembershipKickout', userId),
+        ...(hasChat ? [magClanUserAction('StandardChatRemoveMember', userId)] : []),
+    ]);
+}
+
+function magClanRequestAction(actionId: string, request: IMagClanRequestRef): IMagClanAction {
+    return { actionId, argument: JSON.stringify(request) };
+}
+
+/** Accept a request to join a team and add the user to its chat, if it has one. */
+export async function magApproveClanRequest(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    clanId: string,
+    request: IMagClanRequestRef,
+    hasChat: boolean,
+): Promise<IMagClan> {
+    return magExecuteClanActions(fetchRaw, auth, clanId, [
+        magClanRequestAction('MembershipRequestApprove', request),
+        ...(hasChat ? [magClanUserAction('StandardChatAddMember', String(request.requestee))] : []),
+    ]);
+}
+
+export async function magDenyClanRequest(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    clanId: string,
+    request: IMagClanRequestRef,
+): Promise<IMagClan> {
+    return magExecuteClanActions(fetchRaw, auth, clanId, [
+        magClanRequestAction('MembershipRequestDeny', request),
+    ]);
+}
+
+/** Withdraw the own request to join a team. */
+export async function magCancelClanRequest(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    clanId: string,
+    request: IMagClanRequestRef,
+): Promise<void> {
+    await magExecuteClanActions(fetchRaw, auth, clanId, [
+        magClanRequestAction('MembershipRequestCancel', request),
+    ]);
+}
+
+/** The invites the own user received, and those to their team (also by other members). */
+export async function magGetClanInvites(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+): Promise<IMagClanInvite[]> {
+    const res = await magAuthedCall<IMagClanInvitesResponse>(
+        fetchRaw,
+        auth,
+        'clan/invite/list',
+        {},
+    );
+    return magAsList(res.invites);
+}
+
+/** Invite a user to the own team. Every member can do that. */
+export async function magInviteToClan(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    clanId: string,
+    inviteeId: string,
+): Promise<void> {
+    await magAuthedCall<unknown>(fetchRaw, auth, 'clan/invite/player', {
+        clanId: Number(clanId),
+        inviteeId: Number(inviteeId),
+    });
+}
+
+function magReceivedInvite(
+    auth: IMagAuth,
+    clanId: string,
+    inviterId: string,
+): Record<string, unknown> {
+    return {
+        clanId: Number(clanId),
+        inviterId: Number(inviterId),
+        inviteeId: Number(auth.userId),
+    };
+}
+
+/**
+ * Join a team by a received invite; returns the team. That works even for a member of
+ * another team, who is then in both. The chat has to be joined separately.
+ */
+export async function magAcceptClanInvite(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    clanId: string,
+    inviterId: string,
+): Promise<IMagClan> {
+    const res = await magAuthedCall<IMagClanResponse>(
+        fetchRaw,
+        auth,
+        'clan/invite/accept',
+        magReceivedInvite(auth, clanId, inviterId),
+    );
+    return res.clan;
+}
+
+export async function magDeclineClanInvite(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    clanId: string,
+    inviterId: string,
+): Promise<void> {
+    await magAuthedCall<unknown>(
+        fetchRaw,
+        auth,
+        'clan/invite/decline',
+        magReceivedInvite(auth, clanId, inviterId),
+    );
 }
 
 /**
@@ -758,29 +948,45 @@ export function magClassicGameRooms(
     return [...rooms, ...invites];
 }
 
+/** What we read of a user's public profile. */
+interface IMagPublicProfile {
+    CosmeticsPublicData?: {
+        AvatarData?: { Components?: IMagAvatarComponent[] } | null;
+    } | null;
+    TeamInfo?: { invitesDisabled?: boolean } | null;
+}
+
 /**
- * The composed avatar from a public profile: a user's `publicUserState` or a
- * room participant's `publicWriteState` (both carry the serialized profile with
- * `CosmeticsPublicData.AvatarData.Components`). `null` if there is none.
+ * Parse a public profile: a user's `publicUserState` or a room participant's
+ * `publicWriteState`, which both carry it serialized. `null` if there is none.
  */
-export function magAvatarParts(
+function magPublicProfile(
     state: IMagPublicUserState | string | null | undefined,
-): IMagAvatarComponent[] | null {
+): IMagPublicProfile | null {
     const json = typeof state === 'object' && state != null ? state.readWriteState : state;
     if (!json || !json.startsWith('{')) {
         return null;
     }
     try {
-        const profile = JSON.parse(json) as {
-            CosmeticsPublicData?: {
-                AvatarData?: { Components?: IMagAvatarComponent[] } | null;
-            } | null;
-        };
-        const components = profile.CosmeticsPublicData?.AvatarData?.Components;
-        return components && components.length > 0 ? components : null;
+        return JSON.parse(json) as IMagPublicProfile;
     } catch {
         return null;
     }
+}
+
+/** The composed avatar from a public profile. `null` if there is none. */
+export function magAvatarParts(
+    state: IMagPublicUserState | string | null | undefined,
+): IMagAvatarComponent[] | null {
+    const components = magPublicProfile(state)?.CosmeticsPublicData?.AvatarData?.Components;
+    return components && components.length > 0 ? components : null;
+}
+
+/** Whether a user has turned off invites to teams in their public profile. */
+export function magRefusesClanInvites(
+    state: IMagPublicUserState | string | null | undefined,
+): boolean {
+    return magPublicProfile(state)?.TeamInfo?.invitesDisabled === true;
 }
 
 // ---------------------------------------------------------------------------
