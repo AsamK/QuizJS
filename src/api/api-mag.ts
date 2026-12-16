@@ -12,6 +12,8 @@ import type {
     IMagAuth,
     IMagAvatarComponent,
     IMagChatThread,
+    IMagChatThreadMessage,
+    IMagChatThreadStripped,
     IMagChatThreadsResponse,
     IMagClassicGameRoom,
     IMagEngineCommand,
@@ -571,9 +573,10 @@ export async function magUploadQuizAnswers(
 // ---------------------------------------------------------------------------
 
 /**
- * Find-or-create the 1:1 chat thread with `recipientUserIds` and post `message`
- * in one call (`tryFindExistingThread: true`). Game chat uses this per-opponent
- * thread: it is keyed by the opponent, not the game room.
+ * Create the 1:1 chat thread with `recipientUserIds` and post its first `message`
+ * in one call. Game chat uses this per-opponent thread: it is keyed by the opponent,
+ * not the game room. An existing thread is reused (`tryFindExistingThread: true`),
+ * but the backend sends no push for this call: use {@link magSendChatMessage} there.
  */
 export async function magStartChatThread(
     fetchRaw: MagRawFetch,
@@ -588,6 +591,40 @@ export async function magStartChatThread(
         tryFindExistingThread: true,
         system,
     });
+}
+
+/**
+ * Post `message` to an existing chat thread. The other members get a push. Returns
+ * the thread with its messages.
+ */
+export async function magSendChatMessage(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    chatThreadId: string,
+    message: string,
+): Promise<IMagChatThread> {
+    return magAuthedCall<IMagChatThread>(fetchRaw, auth, 'chatthread/sendMessageToThread', {
+        chatThreadId: Number(chatThreadId),
+        message,
+        system: false,
+    });
+}
+
+/** The other member of a 1:1 chat thread; `null` for a group's thread. */
+export function magChatPartner(thread: IMagChatThreadStripped, myUserId: string): string | null {
+    const members = magAsList(thread.threadMemberUserIds).map(String);
+    const others = members.filter(id => id !== String(myUserId));
+    return members.length === 2 && others.length === 1 ? others[0] : null;
+}
+
+/** The messages of a thread that others sent and I haven't marked as read yet. */
+export function magUnreadMessages(
+    thread: IMagChatThread,
+    myUserId: string,
+): IMagChatThreadMessage[] {
+    return magAsList(thread.messages).filter(
+        m => m.seenByRequestingUser !== 'true' && String(m.senderUserId) !== String(myUserId),
+    );
 }
 
 export async function magGetChatThread(

@@ -37,6 +37,9 @@ import {
     magRemoveFriend,
     magRoomPlayers,
     magStartChatThread,
+    magSendChatMessage,
+    magChatPartner,
+    magUnreadMessages,
     magGetChatThread,
     magGetAllMyChatThreads,
     magStartRandomGame,
@@ -685,26 +688,28 @@ function threadMessages(thread: IMagChatThread): IApiMessage[] {
     return asList(thread.messages).map(m => mapThreadMessage(m, members));
 }
 
+/** The id of the (most recently used) 1:1 chat thread with a user, if there is one. */
+async function findChatThreadId(auth: IMagAuth, userId: string): Promise<string | undefined> {
+    const { chatThreadsStripped } = await magGetAllMyChatThreads(getMagFetch(), auth);
+    return asList(chatThreadsStripped)
+        .filter(thread => magChatPartner(thread, auth.userId) === String(userId))
+        .sort((a, b) => Number(b.lastUpdated ?? 0) - Number(a.lastUpdated ?? 0))
+        .at(0)?.chatThreadId;
+}
+
 /**
  * Load the chat history with one opponent. Chat is a per-opponent 1:1 thread
- * (not per room), so find the thread that has the opponent as a member and load
- * only that one. No thread yet means no messages. The chat is shown once loaded,
+ * (not per room). No thread yet means no messages. The chat is shown once loaded,
  * so unseen messages are marked as read.
  */
 async function loadChatWith(auth: IMagAuth, opponentUserId: string): Promise<IApiMessage[]> {
-    const res = await magGetAllMyChatThreads(getMagFetch(), auth);
-    const stripped = asList(res.chatThreadsStripped).find(t =>
-        asList(t.threadMemberUserIds).map(String).includes(opponentUserId),
-    );
-    if (!stripped) {
+    const threadId = await findChatThreadId(auth, opponentUserId);
+    if (threadId == null) {
         return [];
     }
-    const thread = await magGetChatThread(getMagFetch(), auth, stripped.chatThreadId);
-    const unseen = asList(thread.messages).some(
-        m => m.seenByRequestingUser !== 'true' && String(m.senderUserId) !== String(auth.userId),
-    );
-    if (unseen) {
-        void magMarkThreadAsRead(getMagFetch(), auth, stripped.chatThreadId).catch(() => {
+    const thread = await magGetChatThread(getMagFetch(), auth, threadId);
+    if (magUnreadMessages(thread, auth.userId).length > 0) {
+        void magMarkThreadAsRead(getMagFetch(), auth, threadId).catch(() => {
             /* only the read marker; the chat is loaded */
         });
     }
@@ -1024,11 +1029,14 @@ export async function apiSendMessage(
     if (!opponentId) {
         throw new Error(`No opponent to chat with for game ${gameId}`);
     }
-    // Chat is a per-opponent thread (chatthread service), not per room. Posting
-    // via startNewChatThread with tryFindExistingThread reuses the existing 1:1
-    // thread (or creates it) and returns the whole history, which the reducer
-    // dedupes by id.
-    const thread = await magStartChatThread(getMagFetch(), auth, [opponentId], text);
+    // Chat is a per-opponent thread (chatthread service), not per room. Only posting
+    // to the existing thread notifies the opponent; the first message creates it. Both
+    // return the whole history, which the reducer dedupes by id.
+    const threadId = await findChatThreadId(auth, opponentId);
+    const thread =
+        threadId == null
+            ? await magStartChatThread(getMagFetch(), auth, [opponentId], text)
+            : await magSendChatMessage(getMagFetch(), auth, threadId, text);
     return { m: threadMessages(thread) };
 }
 
