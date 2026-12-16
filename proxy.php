@@ -90,9 +90,6 @@ $options = array(
 		'content' => $input_data,
 		'ignore_errors' => TRUE,
 	),
-	'ssl' => array(
-		'verify_peer' => FALSE,
-	)
 );
 $context  = stream_context_create($options);
 $stream = fopen($url, 'r', false, $context);
