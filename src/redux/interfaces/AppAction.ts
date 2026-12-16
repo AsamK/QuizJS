@@ -54,6 +54,7 @@ import type {
     SHOW_AVATAR_EDITOR,
     SHOW_PROFILE,
     SHOW_TEAM,
+    SHOW_TEAM_EDITOR,
     START_PLAYING,
     START_PLAYING_QUIZ,
 } from '../actions/ui.actions';
@@ -68,6 +69,7 @@ type AppUiAction =
     | { type: typeof SHOW_PROFILE; show: boolean }
     | { type: typeof SELECT_FRIEND; friend: IUser | null }
     | { type: typeof SHOW_TEAM; show: boolean }
+    | { type: typeof SHOW_TEAM_EDITOR; show: boolean }
     | { type: typeof SHOW_AVATAR_EDITOR; show: boolean }
     | { type: typeof SET_SHOW_ALL_QUIZZES; showAll: boolean }
     | { type: typeof SELECT_GAME; gameId: number | null }

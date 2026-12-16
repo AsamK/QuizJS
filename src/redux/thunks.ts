@@ -7,6 +7,7 @@ import {
     apiContributeToTeamBoost,
     apiCreateGame,
     apiCreateRandomGame,
+    apiCreateTeam,
     apiCreateUser,
     apiDeclineGame,
     apiDeclineTeamInvite,
@@ -42,11 +43,18 @@ import {
     apiSetTeamModerator,
     apiSubmitsEveryRound,
     apiUpdateAvatarParts,
+    apiUpdateTeam,
     apiUpdateUser,
 } from '../api/api';
 import type { IApiUserUpdate, RandomOpponent } from '../api/api';
 import { QuestionType } from '../api/IApiGame';
-import type { IApiTeam, IApiTeamInvite, IApiTeamRequest, IApiTeamResponse } from '../api/IApiTeam';
+import type {
+    IApiTeam,
+    IApiTeamInvite,
+    IApiTeamRequest,
+    IApiTeamResponse,
+    IApiTeamSettings,
+} from '../api/IApiTeam';
 import type { IApiAvatarPart } from '../api/IApiAvatarPart';
 import type { IApiPopup } from '../api/IApiPopup';
 import { QUESTIONS_PER_ROUND, STORAGE_KEY_COOKIE } from '../consts';
@@ -98,6 +106,7 @@ import {
     selectCategory,
     setShowAllQuizzes,
     showTeam,
+    showTeamEditor,
 } from './actions/ui.actions';
 import type { AppAction } from './interfaces/AppAction';
 import type { IAppStore } from './interfaces/IAppStore';
@@ -427,21 +436,65 @@ export function declineTeamInvites(invites: IApiTeamInvite[]): AppThunkAction {
     };
 }
 
-/** Change the own team; `id` identifies the change. */
+/** Change the own team; `id` identifies the change. Resolves to whether it succeeded. */
 function changeTeam(
     id: string,
     change: (team: IApiTeam) => Promise<IApiTeamResponse | IApiPopup>,
-): AppThunkAction<Promise<void>> {
+): AppThunkAction<Promise<boolean>> {
     return async (dispatch, getState) => {
         const team = teamSelector(getState());
         if (!team) {
-            return;
+            return false;
         }
         try {
             await handleRequest(dispatch, () => change(team), changeTeamAction, { id });
+            return true;
         } catch {
-            // The popup was shown. It means that what we have is outdated.
+            // The popup was shown. It can mean that what we have is outdated.
             dispatch(loadTeam());
+            return false;
+        }
+    };
+}
+
+/** Create a team and show it. If that fails, the editor stays open. */
+export function createTeam(settings: IApiTeamSettings): AppThunkAction {
+    return async dispatch => {
+        try {
+            await handleRequest(dispatch, () => apiCreateTeam(settings), changeTeamAction, {
+                id: 'create',
+            });
+        } catch {
+            // The popup was shown.
+            return;
+        }
+        dispatch(showTeam());
+        dispatch(showTeamEditor(false));
+    };
+}
+
+/**
+ * Save the settings that differ from those of the given `team`, and close the editor.
+ * If saving fails, it stays open.
+ */
+export function updateTeam(team: IApiTeamSettings, settings: IApiTeamSettings): AppThunkAction {
+    return async dispatch => {
+        const { name, motto, crest, is_open } = settings;
+        const changes: Partial<IApiTeamSettings> = {
+            ...(name !== team.name && { name }),
+            ...(motto !== team.motto && { motto }),
+            ...((crest?.icon !== team.crest?.icon || crest?.color !== team.crest?.color) && {
+                crest,
+            }),
+            ...(is_open !== team.is_open && { is_open }),
+        };
+        if (
+            Object.keys(changes).length === 0 ||
+            (await dispatch(
+                changeTeam('settings', ({ team_id }) => apiUpdateTeam(team_id, changes)),
+            ))
+        ) {
+            dispatch(showTeamEditor(false));
         }
     };
 }
@@ -660,6 +713,9 @@ export function refreshCurrentView(): AppThunkAction {
             }
             case MainView.TEAM:
                 dispatch(loadTeamScreen());
+                break;
+            case MainView.TEAM_EDITOR:
+                dispatch(loadTeam());
                 break;
             case MainView.AVATAR_EDITOR:
                 dispatch(loadUser());

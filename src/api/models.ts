@@ -318,6 +318,8 @@ export interface IMagClan {
     moderators?: string | string[];
     memberCount: string;
     maxMembers: string;
+    /** `"true"` if everybody can join. */
+    open: string;
     // Single-or-array: one member arrives as a bare object.
     members: IMagClanMember | IMagClanMember[];
     /** Serialized {@link IMagClanPublicDictionary}. */
@@ -364,12 +366,18 @@ export interface IMagClanInvitesResponse {
 }
 
 export interface IMagClanPublicDictionary {
+    /** Locale of the team, e.g. `de_DE`. */
+    Language?: string;
     Crest?: { iconId?: string; colorId?: string };
     /** Key of one of the predefined mottos, e.g. `teams_motto1`. */
     Motto?: string;
 }
 
 export interface IMagClanDictionary {
+    /** Whether inactive members are removed. */
+    AutoKick?: boolean;
+    /** Whether finished tasks of team events are posted in the chat. */
+    PostTaskCompletion?: boolean;
     /** Absent if the team has no chat. */
     __standardChatThreadId?: number;
     /** `<userId>_Username` and `<userId>_boost_ts`, among others. */
@@ -379,6 +387,13 @@ export interface IMagClanDictionary {
 /** `clan/playerClans`; without `result` if the user is in no team. */
 export interface IMagPlayerClansResponse {
     result?: IMagClan | IMagClan[];
+}
+
+/** What to change of a team; everything that is not given stays as it is. */
+export interface IMagClanChanges {
+    name?: string;
+    publicDictionary?: IMagClanPublicDictionary;
+    open?: boolean;
 }
 
 /** One change to a team; `argument` is empty or serialized JSON. */

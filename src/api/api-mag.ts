@@ -17,6 +17,8 @@ import type {
     IMagChatThreadsResponse,
     IMagClan,
     IMagClanAction,
+    IMagClanChanges,
+    IMagClanDictionary,
     IMagClanInvite,
     IMagClanInvitesResponse,
     IMagClanRequestRef,
@@ -71,6 +73,8 @@ const MAG_CLASSIC_GAME_TYPE = 'nqd_engine_v2';
 const MAG_PUBLIC_USER_STATE_TYPE = 'public_client_read_write_type';
 // Type of the chat threads that belong to a team.
 const MAG_CLAN_THREAD_TYPE = 'clan';
+// The kind of team in the game.
+const MAG_CLAN_DEFINITION = 'quiz_team';
 // Percentage of image questions requested for a new game.
 const MAG_IMAGE_QUESTION_PERCENT = '20';
 
@@ -681,6 +685,10 @@ export async function magGetOwnClans(fetchRaw: MagRawFetch, auth: IMagAuth): Pro
     return magAsList(res.result);
 }
 
+function magClanActionInvocations(actions: IMagClanAction[]): unknown[] {
+    return actions.map(({ actionId, argument }) => ({ action: { actionId }, argument }));
+}
+
 /**
  * Change a team; returns it as it is afterwards. The actions run in order; if one is
  * refused, none is applied.
@@ -693,10 +701,60 @@ async function magExecuteClanActions(
 ): Promise<IMagClan> {
     const res = await magAuthedCall<IMagClanResponse>(fetchRaw, auth, 'clan/execute', {
         clanId: Number(clanId),
-        actionInvocations: actions.map(({ actionId, argument }) => ({
-            action: { actionId },
-            argument,
-        })),
+        actionInvocations: magClanActionInvocations(actions),
+    });
+    return res.clan;
+}
+
+function magClanChangeActions({ name, publicDictionary, open }: IMagClanChanges): IMagClanAction[] {
+    const actions: IMagClanAction[] = [];
+    if (name != null) {
+        actions.push({ actionId: 'ClanNameUpdate', argument: JSON.stringify({ name }) });
+    }
+    if (publicDictionary) {
+        actions.push({
+            actionId: 'PublicDictionaryUpdateAdditive',
+            argument: JSON.stringify(publicDictionary),
+        });
+    }
+    if (open != null) {
+        actions.push({
+            actionId: open ? 'MembershipIsOpen' : 'MembershipIsPrivate',
+            argument: '',
+        });
+    }
+    return actions;
+}
+
+/**
+ * Change a team's name, look or openness. Only the captain can change everything. The
+ * current name counts as taken, so don't give it.
+ */
+export async function magUpdateClan(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    clanId: string,
+    changes: IMagClanChanges,
+): Promise<IMagClan> {
+    return magExecuteClanActions(fetchRaw, auth, clanId, magClanChangeActions(changes));
+}
+
+/** Create a team with a chat; the own user becomes its captain. */
+export async function magCreateClan(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    name: string,
+    settings: Omit<IMagClanChanges, 'name'>,
+): Promise<IMagClan> {
+    const dictionary: IMagClanDictionary = { AutoKick: true, PostTaskCompletion: false };
+    const res = await magAuthedCall<IMagClanResponse>(fetchRaw, auth, 'clan/createClan', {
+        definitionName: MAG_CLAN_DEFINITION,
+        clanName: name,
+        actionInvocations: magClanActionInvocations([
+            ...magClanChangeActions(settings),
+            { actionId: 'ClanDictionaryUpdateAdditive', argument: JSON.stringify(dictionary) },
+            { actionId: 'StandardChatCreate', argument: '' },
+        ]),
     });
     return res.clan;
 }

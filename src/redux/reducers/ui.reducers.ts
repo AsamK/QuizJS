@@ -35,6 +35,7 @@ import {
     SHOW_AVATAR_EDITOR,
     SHOW_PROFILE,
     SHOW_TEAM,
+    SHOW_TEAM_EDITOR,
     START_PLAYING,
     START_PLAYING_QUIZ,
 } from '../actions/ui.actions';
@@ -98,6 +99,17 @@ export function showAvatarEditor(state = false, action: AppAction): typeof state
 export function showTeam(state = false, action: AppAction): typeof state {
     switch (action.type) {
         case SHOW_TEAM:
+            return action.show;
+        case SHOW_PROFILE:
+            return false;
+        default:
+            return state;
+    }
+}
+
+export function showTeamEditor(state = false, action: AppAction): typeof state {
+    switch (action.type) {
+        case SHOW_TEAM_EDITOR:
             return action.show;
         case SHOW_PROFILE:
             return false;

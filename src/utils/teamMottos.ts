@@ -1,5 +1,5 @@
 /** The mottos a team can choose from, by key. */
-const MOTTOS: Record<string, string> = {
+export const TEAM_MOTTOS: Record<string, string> = {
     teams_motto1: 'Wir wissen, dass wir nichts wissen',
     teams_motto2: 'Dabei sein ist alles',
     teams_motto3: 'Gemütliche Quiz-Familie',
@@ -14,5 +14,5 @@ const MOTTOS: Record<string, string> = {
 
 /** The text of a team's motto, or `null` if there is none or it is unknown. */
 export function teamMottoText(motto: string | null): string | null {
-    return (motto && MOTTOS[motto]) || null;
+    return (motto && TEAM_MOTTOS[motto]) || null;
 }

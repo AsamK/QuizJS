@@ -16,6 +16,7 @@ import {
     magAuthFromSessionUser,
     magCancelClanRequest,
     magClassicGameRooms,
+    magCreateClan,
     magDeclineClanInvite,
     magDeclineRoomInvite,
     magDeleteClan,
@@ -56,6 +57,7 @@ import {
     magGetAllMyChatThreads,
     magSetClanModerator,
     magStartRandomGame,
+    magUpdateClan,
     magUpdateClanDictionary,
     magUpdateClanLastSeen,
     magUpdateUser,
@@ -94,6 +96,7 @@ import type {
     IApiTeamMember,
     IApiTeamMessage,
     IApiTeamRequest,
+    IApiTeamSettings,
     IApiTeamResponse,
 } from './IApiTeam';
 import type { IApiUser } from './IApiUser';
@@ -1071,6 +1074,7 @@ function mapClan(clan: IMagClan): IApiTeam {
         name: clan.name,
         motto: motto ?? null,
         crest: mapClanCrest(crest),
+        is_open: clan.open === 'true',
         captain_id: clan.leader,
         moderator_ids: asList(clan.moderators).map(String),
         max_members: Number(clan.maxMembers),
@@ -1121,6 +1125,10 @@ function teamPopup(message: string): IApiPopup {
 const TEAM_ERRORS: [string, string][] = [
     ['Invite not found', 'Die Einladung ist nicht mehr gültig.'],
     ['Clan not found', 'Das Team gibt es nicht mehr.'],
+    ['already a member of a another clan', 'Du bist schon in einem Team.'],
+    ['clan_name_already_exist', 'Ein Team mit diesem Namen gibt es schon.'],
+    ['clan_name_contain_emojis', 'Der Name darf keine Emojis enthalten.'],
+    ['Forbidden name', 'Dieser Name ist nicht erlaubt.'],
     ['already a member of the clan', 'Der Spieler ist schon im Team.'],
     [
         'MembershipRequestApprove',
@@ -1262,6 +1270,50 @@ export async function apiLeaveTeam(teamId: string): Promise<IApiTeamResponse | I
         const other = clans.find(c => c.clanId !== teamId);
         return { team: other ? mapClan(other) : null };
     });
+}
+
+/** Create a team; the own user becomes its captain. */
+export async function apiCreateTeam({
+    name,
+    motto,
+    crest,
+    is_open,
+}: IApiTeamSettings): Promise<IApiTeamResponse | IApiPopup> {
+    const auth = getAuth();
+    return teamChange(async () => ({
+        team: mapClan(
+            await magCreateClan(getMagFetch(), auth, name, {
+                publicDictionary: {
+                    Language: auth.locale,
+                    ...(motto && { Motto: motto }),
+                    ...(crest && { Crest: { iconId: crest.icon, colorId: crest.color } }),
+                },
+                open: is_open,
+            }),
+        ),
+    }));
+}
+
+/** Change the given settings of the own team; the others stay as they are. */
+export async function apiUpdateTeam(
+    teamId: string,
+    { name, motto, crest, is_open }: Partial<IApiTeamSettings>,
+): Promise<IApiTeamResponse | IApiPopup> {
+    const auth = getAuth();
+    const publicDictionary: IMagClanPublicDictionary = {
+        ...(motto && { Motto: motto }),
+        ...(crest && { Crest: { iconId: crest.icon, colorId: crest.color } }),
+    };
+    return teamChange(async () => ({
+        team: mapClan(
+            await magUpdateClan(getMagFetch(), auth, teamId, {
+                name,
+                publicDictionary:
+                    Object.keys(publicDictionary).length > 0 ? publicDictionary : undefined,
+                open: is_open,
+            }),
+        ),
+    }));
 }
 
 /** Make another member the captain of the own team. */

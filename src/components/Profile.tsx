@@ -1,7 +1,13 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectFriend, showAvatarEditor, showProfile, showTeam } from '../redux/actions/ui.actions';
+import {
+    selectFriend,
+    showAvatarEditor,
+    showProfile,
+    showTeam,
+    showTeamEditor,
+} from '../redux/actions/ui.actions';
 import { friendsSelector, teamSelector, userSelector } from '../redux/selectors/entities.selectors';
 import { useThunkDispatch } from '../redux/store';
 import { loadProfileScreen, updateUser } from '../redux/thunks';
@@ -101,7 +107,12 @@ function Profile(): React.ReactElement | null {
             <div className="qd-profile_team">
                 Team:{' '}
                 {team == null ? (
-                    'keins'
+                    <>
+                        keins{' '}
+                        <Button onClick={() => dispatch(showTeamEditor())}>
+                            Neues Team erstellen
+                        </Button>
+                    </>
                 ) : (
                     <span
                         role="button"

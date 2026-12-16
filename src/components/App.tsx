@@ -24,6 +24,7 @@ import QuizGame from './QuizGame';
 import QuizInterrogation from './QuizInterrogation';
 import Start from './Start';
 import Team from './Team';
+import TeamEditor from './TeamEditor';
 import { useGameNotifications } from './useGameNotifications';
 
 function App(): React.ReactElement {
@@ -112,6 +113,8 @@ function renderContent(mainView: MainView): React.ReactNode {
             return <Friend />;
         case MainView.TEAM:
             return <Team />;
+        case MainView.TEAM_EDITOR:
+            return <TeamEditor />;
         case MainView.AVATAR_EDITOR:
             return <AvatarEditor />;
         case MainView.START:

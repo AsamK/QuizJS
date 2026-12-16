@@ -64,6 +64,7 @@ export const showCreateNewGameSelector = createSelector(uiSelector, ui => ui.sho
 
 export const showProfileSelector = createSelector(uiSelector, ui => ui.showProfile);
 export const showTeamSelector = createSelector(uiSelector, ui => ui.showTeam);
+export const showTeamEditorSelector = createSelector(uiSelector, ui => ui.showTeamEditor);
 export const showAvatarEditorSelector = createSelector(uiSelector, ui => ui.showAvatarEditor);
 
 /** The user whose page is open; not necessarily a friend. */
@@ -648,6 +649,7 @@ export const mainViewSelector = createSelector(
     showProfileSelector,
     showAvatarEditorSelector,
     showTeamSelector,
+    showTeamEditorSelector,
     selectedFriendSelector,
     (
         isPlaying,
@@ -658,6 +660,7 @@ export const mainViewSelector = createSelector(
         showProfile,
         showAvatarEditor,
         showTeam,
+        showTeamEditor,
         friend,
     ) => {
         if (showCreateNewGame) {
@@ -667,6 +670,9 @@ export const mainViewSelector = createSelector(
             return MainView.AVATAR_EDITOR;
         }
         // Opened from the profile or the team, which is open below.
+        if (showTeamEditor) {
+            return MainView.TEAM_EDITOR;
+        }
         if (friend) {
             return MainView.FRIEND;
         }

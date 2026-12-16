@@ -2,7 +2,7 @@ import React from 'react';
 import { useSelector } from 'react-redux';
 
 import type { IApiTeam, IApiTeamMember, IApiTeamRequest } from '../api/IApiTeam';
-import { selectFriend, showTeam } from '../redux/actions/ui.actions';
+import { selectFriend, showTeam, showTeamEditor } from '../redux/actions/ui.actions';
 import { teamSelector, userSelector } from '../redux/selectors/entities.selectors';
 import {
     changeTeamLoadingSelector,
@@ -186,6 +186,11 @@ function Team(): React.ReactElement {
                 {team.name}
             </h2>
             {motto == null ? null : <div className="qd-team_motto">„{motto}“</div>}
+            {isCaptain ? (
+                <div className="qd-team_edit">
+                    <Button onClick={() => dispatch(showTeamEditor())}>Bearbeiten</Button>
+                </div>
+            ) : null}
             {canAnswerRequests && team.requests.length > 0 ? (
                 <>
                     <h3>Beitrittsanfragen:</h3>

@@ -26,12 +26,18 @@ export interface IApiTeamMessage {
     created_at: IsoDate;
 }
 
-export interface IApiTeam {
-    team_id: string;
+/** What the captain can change. */
+export interface IApiTeamSettings {
     name: string;
     crest: IApiTeamCrest | null;
     /** Key of the motto (see `teamMottoText`). */
     motto: string | null;
+    /** Whether everybody can join, without an invite or a request. */
+    is_open: boolean;
+}
+
+export interface IApiTeam extends IApiTeamSettings {
+    team_id: string;
     /** User id of the captain. */
     captain_id: string;
     moderator_ids: string[];

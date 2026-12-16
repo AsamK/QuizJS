@@ -1,0 +1,30 @@
+.qd-team-editor_form {
+    align-items: flex-start;
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+}
+
+.qd-team-editor_form label {
+    display: block;
+}
+
+.qd-team-editor_choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 5px;
+}
+
+.qd-team-editor_choice {
+    background: none;
+    border: 3px solid transparent;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 3px 0;
+}
+
+.qd-team-editor_choice--selected {
+    border-color: var(--color-primary);
+}

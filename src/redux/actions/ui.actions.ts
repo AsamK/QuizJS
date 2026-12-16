@@ -40,6 +40,14 @@ export const showTeam = (show = true): AppAction => ({
     type: SHOW_TEAM,
 });
 
+export const SHOW_TEAM_EDITOR = 'SHOW_TEAM_EDITOR';
+
+/** Open the page to change the own team or to create one, or go back with `false`. */
+export const showTeamEditor = (show = true): AppAction => ({
+    show,
+    type: SHOW_TEAM_EDITOR,
+});
+
 export const SHOW_AVATAR_EDITOR = 'SHOW_AVATAR_EDITOR';
 
 export const showAvatarEditor = (show = true): AppAction => ({
