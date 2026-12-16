@@ -558,23 +558,22 @@ function uploadRound(gameId: number): AppThunkAction {
                 : [...gameState.pendingQuestionTypes, gameState.pendingSelectedQuestionType];
 
         const answers = [...game.your_answers, ...pendingAnswers];
-        load(
-            handleRequest(
-                dispatch,
-                () =>
-                    apiRequestUploadRound(
-                        gameId,
-                        0,
-                        gameState.selectedCategoryIndex || 0,
-                        answers,
-                        [...game.your_question_types, ...pendingQuestionTypes],
-                    ),
-                uploadRoundAction,
-                { id: gameId },
-            )
-                .then(() => dispatch(playBotTurns()))
-                .finally(() => dispatch(uploadRoundFinishedSince(gameId, answers.length))),
-        );
+        void handleRequest(
+            dispatch,
+            () =>
+                apiRequestUploadRound(gameId, 0, gameState.selectedCategoryIndex || 0, answers, [
+                    ...game.your_question_types,
+                    ...pendingQuestionTypes,
+                ]),
+            uploadRoundAction,
+            { id: gameId },
+        )
+            .then(() => dispatch(playBotTurns()))
+            .catch((error: unknown) => {
+                // The answers stay pending, see nextQuestionSelectedGame.
+                console.warn('Could not upload the answers', error);
+            })
+            .finally(() => dispatch(uploadRoundFinishedSince(gameId, answers.length)));
     };
 }
 
