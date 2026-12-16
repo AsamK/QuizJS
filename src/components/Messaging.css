@@ -15,3 +15,9 @@
 .qd-messaging_time {
     color: gray;
 }
+
+.qd-messaging_event {
+    color: gray;
+    font-size: 0.8em;
+    text-align: center;
+}

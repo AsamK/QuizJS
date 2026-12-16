@@ -10,6 +10,7 @@ import {
     giveUpGameAction,
     removeFriendAction,
     sendMessageAction,
+    sendTeamMessageAction,
     uploadQuizRoundAction,
     uploadRoundAction,
 } from '../actions/entities.actions';
@@ -18,9 +19,11 @@ import type { IAppStore, IGameState, IQuizState } from '../interfaces/IAppStore'
 import type { ICategory } from '../interfaces/ICategory';
 import type { IGameRoundState } from '../interfaces/IGameRoundState';
 import { AnswerType } from '../interfaces/IGameRoundState';
+import type { IChatItem } from '../interfaces/IChatItem';
 import type { IMessage } from '../interfaces/IMessage';
 import type { IQuestion } from '../interfaces/IQuestion';
 import type { IQuizAnswer } from '../interfaces/IQuizAnswer';
+import { isTeamEvent, teamEventText } from '../../utils/teamEvents';
 import { MainView } from '../MainView';
 import {
     finishedQuizAnswersLength,
@@ -42,6 +45,8 @@ import {
     questionsSelector,
     quizQuestionsSelector,
     quizzesSelector,
+    teamChatSelector,
+    teamSelector,
 } from './entities.selectors';
 
 const uiSelector = (state: IAppStore) => state.ui;
@@ -51,9 +56,10 @@ export const loggedInSelector = createSelector(uiSelector, ui => ui.loggedIn);
 export const showCreateNewGameSelector = createSelector(uiSelector, ui => ui.showCreateNewGame);
 
 export const showProfileSelector = createSelector(uiSelector, ui => ui.showProfile);
+export const showTeamSelector = createSelector(uiSelector, ui => ui.showTeam);
 export const showAvatarEditorSelector = createSelector(uiSelector, ui => ui.showAvatarEditor);
 
-/** The user whose friend page is open, even if they are no longer a friend. */
+/** The user whose page is open; not necessarily a friend. */
 export const selectedFriendSelector = createSelector(uiSelector, ui => ui.selectedFriend);
 
 export const showAllQuizzesSelector = createSelector(uiSelector, ui => ui.showAllQuizzes);
@@ -414,6 +420,39 @@ export const sendMessageLoadingSelector = createSelector(
         sendMessageAction.getLoadingState(loadingStates, userId) === LoadingState.LOADING,
 );
 
+/** The team chat: the messages and what happened in the team, in any order. */
+export const teamChatItemsSelector = createSelector(
+    teamSelector,
+    teamChatSelector,
+    (team, chat): IChatItem[] => {
+        if (!team) {
+            return [];
+        }
+        const names = new Map(Object.entries(team.former_member_names));
+        for (const { user } of team.members) {
+            names.set(user.user_id, user.name);
+        }
+        const nameOf = (userId: string) => names.get(userId) ?? 'Ehemaliges Mitglied';
+        const messages = chat.chatThreadId === team.chat_thread_id ? chat.messages : [];
+        return [...team.events, ...messages].flatMap((message): IChatItem[] => {
+            if (!isTeamEvent(message.text)) {
+                return [{ ...message, sender: nameOf(message.from) }];
+            }
+            const text = teamEventText(message.text, message.from, nameOf);
+            return text == null ? [] : [{ ...message, text, isEvent: true }];
+        });
+    },
+);
+
+export const sendTeamMessageLoadingSelector = createSelector(
+    loadingSelector,
+    teamSelector,
+    (loadingStates, team): boolean =>
+        team?.chat_thread_id != null &&
+        sendTeamMessageAction.getLoadingState(loadingStates, team.chat_thread_id) ===
+            LoadingState.LOADING,
+);
+
 export const selectedQuizIdSelector = createSelector(uiSelector, ui => ui.selectedQuizId);
 
 export const selectedQuizSelector = createSelector(
@@ -550,6 +589,7 @@ export const mainViewSelector = createSelector(
     showCreateNewGameSelector,
     showProfileSelector,
     showAvatarEditorSelector,
+    showTeamSelector,
     selectedFriendSelector,
     (
         isPlaying,
@@ -559,6 +599,7 @@ export const mainViewSelector = createSelector(
         showCreateNewGame,
         showProfile,
         showAvatarEditor,
+        showTeam,
         friend,
     ) => {
         if (showCreateNewGame) {
@@ -567,8 +608,13 @@ export const mainViewSelector = createSelector(
         if (showProfile && showAvatarEditor) {
             return MainView.AVATAR_EDITOR;
         }
-        if (showProfile && friend) {
+        // Opened from the profile or the team, which is open below.
+        if (friend) {
             return MainView.FRIEND;
+        }
+        // Opened from the start screen or the profile.
+        if (showTeam) {
+            return MainView.TEAM;
         }
         if (showProfile) {
             return MainView.PROFILE;

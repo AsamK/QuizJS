@@ -5,6 +5,7 @@ import type { IApiQuestion } from '../../api/IApiQuestion';
 import type { IApiQuiz } from '../../api/IApiQuiz';
 import type { IApiQuizQuestion } from '../../api/IApiQuizQuestion';
 import type { IApiStats } from '../../api/IApiStats';
+import type { IApiTeam } from '../../api/IApiTeam';
 import {
     addFriendAction,
     createGameAction,
@@ -21,11 +22,14 @@ import {
     loadQuizAction,
     loadQuizzesAction,
     loadStatsAction,
+    loadTeamAction,
+    loadTeamChatAction,
     loadUserAction,
     loginAction,
     playBotTurnAction,
     removeFriendAction,
     sendMessageAction,
+    sendTeamMessageAction,
     updateAvatarAction,
     updateUserAction,
     uploadQuizRoundAction,
@@ -34,6 +38,7 @@ import {
 import type { LoadingState } from '../actions/requests.utils';
 import { getNextLoadingState } from '../actions/requests.utils';
 import type { AppAction } from '../interfaces/AppAction';
+import type { ITeamChat } from '../interfaces/IAppStore';
 import type { ICategory } from '../interfaces/ICategory';
 import type { IGame } from '../interfaces/IGame';
 import type { IMessage } from '../interfaces/IMessage';
@@ -534,6 +539,35 @@ export function friendStats(state: IApiGameStats | null = null, action: AppActio
     switch (action.type) {
         case loadGameStatsAction.RESPONSE:
             return action.response;
+        default:
+            return state;
+    }
+}
+
+export function team(state: IApiTeam | null = null, action: AppAction): typeof state {
+    switch (action.type) {
+        case loadTeamAction.RESPONSE:
+            return action.response.team;
+        default:
+            return state;
+    }
+}
+
+const NO_TEAM_CHAT: ITeamChat = { chatThreadId: null, messages: [] };
+
+export function teamChat(state: ITeamChat = NO_TEAM_CHAT, action: AppAction): typeof state {
+    switch (action.type) {
+        case loadTeamChatAction.RESPONSE:
+        case sendTeamMessageAction.RESPONSE: {
+            const { messages: loaded } = action.response;
+            const chatThreadId = action.requestInfo.id;
+            // Keep what we have: a response can be older than a message sent meanwhile.
+            const known = state.chatThreadId === chatThreadId ? state.messages : [];
+            return {
+                chatThreadId,
+                messages: [...known, ...loaded.filter(m => known.every(k => k.id !== m.id))],
+            };
+        }
         default:
             return state;
     }

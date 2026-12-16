@@ -1,13 +1,13 @@
 import React from 'react';
 
-import type { IMessage } from '../redux/interfaces/IMessage';
+import type { IChatItem } from '../redux/interfaces/IChatItem';
 
 import { Button } from './Button';
 import './Messaging.css';
 
 interface IMessagesProps {
     isSending: boolean;
-    messages: IMessage[];
+    messages: IChatItem[];
     ownUserId: string;
     sendMessage: (message: string) => void;
 }
@@ -47,7 +47,19 @@ export function Messaging({
             </form>
             <div className="qd-messaging_messages">
                 {sortedMessages.map(message => (
-                    <div className={ownUserId === message.from ? 'self' : ''} key={message.id}>
+                    <div
+                        className={
+                            message.isEvent
+                                ? 'qd-messaging_event'
+                                : ownUserId === message.from
+                                  ? 'self'
+                                  : ''
+                        }
+                        key={message.id}
+                    >
+                        {message.sender && ownUserId !== message.from ? (
+                            <strong>{message.sender}: </strong>
+                        ) : null}
                         {message.text}{' '}
                         <small className="qd-messaging_time">{message.created_at}</small>
                     </div>

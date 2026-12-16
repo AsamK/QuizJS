@@ -1,6 +1,7 @@
 import type { QuestionType } from '../../api/IApiGame';
 import type { IApiGameStats } from '../../api/IApiGameStats';
 import type { IApiStats } from '../../api/IApiStats';
+import type { IApiTeam, IApiTeamMessage } from '../../api/IApiTeam';
 import type { LoadingState } from '../actions/requests.utils';
 
 import type { ICategory } from './ICategory';
@@ -32,6 +33,14 @@ export interface IStoreEntities {
     quizQuestions: Map<number, IQuestion>;
     userStats: IApiStats | null;
     friendStats: IApiGameStats | null;
+    /** The own team; `null` if there is none or it isn't loaded yet. */
+    team: IApiTeam | null;
+    teamChat: ITeamChat;
+}
+
+export interface ITeamChat {
+    chatThreadId: string | null;
+    messages: IApiTeamMessage[];
 }
 
 export interface IGameState {
@@ -55,6 +64,7 @@ export interface IQuizState {
 export interface IStoreUi {
     showCreateNewGame: boolean;
     showProfile: boolean;
+    showTeam: boolean;
     showAvatarEditor: boolean;
     /** Whose page is open; they may have been removed from the friends since. */
     selectedFriend: IUser | null;

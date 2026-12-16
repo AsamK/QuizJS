@@ -8,6 +8,7 @@ import type { IApiQuiz } from '../../api/IApiQuiz';
 import type { IApiQuizResponse } from '../../api/IApiQuizResponse';
 import type { IApiSendMessageResponse } from '../../api/IApiSendMessageResponse';
 import type { IApiStats } from '../../api/IApiStats';
+import type { IApiTeamChatResponse, IApiTeamResponse } from '../../api/IApiTeam';
 import type { IApiUser } from '../../api/IApiUser';
 import type { IApiUserSearchResponse } from '../../api/IApiUserSearchResponse';
 import type { AppAction } from '../interfaces/AppAction';
@@ -95,6 +96,34 @@ export const loadChatAction = new ActionType<
     IApiPopup,
     { id: string }
 >('LOAD_CHAT_REQUEST', 'LOAD_CHAT_RESPONSE', 'LOAD_CHAT_ERROR');
+
+export const loadTeamAction = new ActionType<
+    'LOAD_TEAM_REQUEST',
+    'LOAD_TEAM_RESPONSE',
+    'LOAD_TEAM_ERROR',
+    IApiTeamResponse,
+    IApiPopup
+>('LOAD_TEAM_REQUEST', 'LOAD_TEAM_RESPONSE', 'LOAD_TEAM_ERROR');
+
+/** The team chat; `id` is the id of its chat thread. */
+export const loadTeamChatAction = new ActionType<
+    'LOAD_TEAM_CHAT_REQUEST',
+    'LOAD_TEAM_CHAT_RESPONSE',
+    'LOAD_TEAM_CHAT_ERROR',
+    IApiTeamChatResponse,
+    IApiPopup,
+    { id: string }
+>('LOAD_TEAM_CHAT_REQUEST', 'LOAD_TEAM_CHAT_RESPONSE', 'LOAD_TEAM_CHAT_ERROR');
+
+/** A message to the team chat; `id` is the id of its chat thread. */
+export const sendTeamMessageAction = new ActionType<
+    'SEND_TEAM_MESSAGE_REQUEST',
+    'SEND_TEAM_MESSAGE_RESPONSE',
+    'SEND_TEAM_MESSAGE_ERROR',
+    IApiTeamChatResponse,
+    IApiPopup,
+    { id: string }
+>('SEND_TEAM_MESSAGE_REQUEST', 'SEND_TEAM_MESSAGE_RESPONSE', 'SEND_TEAM_MESSAGE_ERROR');
 
 export const createGameAction = new ActionType<
     'CREATE_GAME_REQUEST',

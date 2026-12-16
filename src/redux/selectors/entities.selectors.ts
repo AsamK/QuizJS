@@ -7,6 +7,8 @@ import {
     loadGamesAction,
     loadQuizAction,
     loadQuizzesAction,
+    loadTeamAction,
+    loadTeamChatAction,
     loadUserAction,
 } from '../actions/entities.actions';
 import { LoadingState } from '../actions/requests.utils';
@@ -25,6 +27,8 @@ const REFRESH_REQUEST_PREFIXES = [
     loadQuizAction,
     loadFriendsAction,
     loadChatAction,
+    loadTeamAction,
+    loadTeamChatAction,
 ].map(a => a.REQUEST);
 
 export const refreshLoadingSelector = createSelector(loadingSelector, loadingStates =>
@@ -84,3 +88,8 @@ export const friendStatsSelector = createSelector(
     entitiesSelector,
     entities => entities.friendStats,
 );
+
+/** The own team; `null` if there is none or it isn't loaded yet. */
+export const teamSelector = createSelector(entitiesSelector, entities => entities.team);
+
+export const teamChatSelector = createSelector(entitiesSelector, entities => entities.teamChat);

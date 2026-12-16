@@ -21,9 +21,11 @@ import {
     magGetPlayerStatistics,
     magGetQuiz,
     magGetFriends,
+    magGetOwnClans,
     magGetQuizzes,
     magInviteFriendToGame,
     magIsBot,
+    magJoinClanChat,
     magLeaveRoom,
     magLogin,
     magMarkThreadAsRead,
@@ -40,6 +42,8 @@ import {
     magGetChatThread,
     magGetAllMyChatThreads,
     magStartRandomGame,
+    magUpdateClanDictionary,
+    magUpdateClanLastSeen,
     magUpdateUser,
     magUploadQuizAnswers,
 } from './api-mag';
@@ -68,6 +72,13 @@ import type { IApiQuizQuestion } from './IApiQuizQuestion';
 import type { IApiQuizResponse } from './IApiQuizResponse';
 import type { IApiSendMessageResponse } from './IApiSendMessageResponse';
 import type { IApiStats } from './IApiStats';
+import type {
+    IApiTeam,
+    IApiTeamChatResponse,
+    IApiTeamMember,
+    IApiTeamMessage,
+    IApiTeamResponse,
+} from './IApiTeam';
 import type { IApiUser } from './IApiUser';
 import type { IApiUserSearchResponse } from './IApiUserSearchResponse';
 import type {
@@ -76,6 +87,10 @@ import type {
     IMagBotsSettings,
     IMagChatThread,
     IMagChatThreadMessage,
+    IMagClan,
+    IMagClanDictionary,
+    IMagClanMember,
+    IMagClanPublicDictionary,
     IMagClassicGameRoom,
     IMagGameCategory,
     IMagGameQuestion,
@@ -91,6 +106,7 @@ import type {
     IMagUser,
     MagBotAvatars,
 } from './models';
+import { boostDayStart, boostEntry, boostKey, boostTime } from './teamBoost';
 import type { IsoDate } from './types';
 
 // ---------------------------------------------------------------------------
@@ -636,12 +652,17 @@ async function loadChatWith(auth: IMagAuth, opponentUserId: string): Promise<IAp
         return [];
     }
     const thread = await magGetChatThread(getMagFetch(), auth, threadId);
+    markReadIfUnread(auth, thread);
+    return threadMessages(thread);
+}
+
+/** Mark a loaded chat as read if it has unseen messages. */
+function markReadIfUnread(auth: IMagAuth, thread: IMagChatThread): void {
     if (magUnreadMessages(thread, auth.userId).length > 0) {
-        void magMarkThreadAsRead(getMagFetch(), auth, threadId).catch(() => {
+        void magMarkThreadAsRead(getMagFetch(), auth, thread.chatThreadId).catch(() => {
             /* only the read marker; the chat is loaded */
         });
     }
-    return threadMessages(thread);
 }
 
 /**
@@ -957,6 +978,161 @@ export async function apiSendMessage(
             ? await magStartChatThread(getMagFetch(), auth, [userId], text)
             : await magSendChatMessage(getMagFetch(), auth, threadId, text);
     return { m: threadMessages(thread) };
+}
+
+/** Update the own last activity in the team if the last update is older than this. */
+const TEAM_LAST_SEEN_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const TEAM_FORMER_MEMBER_NAME_SUFFIX = '_Username';
+
+function parseJsonObject<T extends object>(json: string | undefined): Partial<T> {
+    try {
+        return (JSON.parse(json || '{}') as T | null) ?? {};
+    } catch {
+        return {};
+    }
+}
+
+function mapClanMember(member: IMagClanMember): IApiTeamMember {
+    return {
+        user: {
+            ...magUserToApiUser({
+                userId: member.userId,
+                username: member.qdUsername ?? '',
+                avatarCode: member.avatarCode,
+                rating: '',
+                score: '',
+                publicUserState: member.publicClientReadWriteState ?? null,
+            }),
+            rating: null,
+        },
+        joined_at: Number(member.joinedClanUtcMs),
+        last_active_at: Number(member.lastActiveUtcMs),
+    };
+}
+
+function teamMessage(from: string, timestamp: string, text: string): IApiTeamMessage {
+    return {
+        id: `${from}_${timestamp}`,
+        from,
+        text,
+        created_at: new Date(Number(timestamp)).toISOString(),
+    };
+}
+
+function mapClan(clan: IMagClan): IApiTeam {
+    const crest = parseJsonObject<IMagClanPublicDictionary>(clan.publicDictionary).Crest;
+    const dictionary = parseJsonObject<IMagClanDictionary>(clan.clanDictionary);
+    const threadId = dictionary.__standardChatThreadId;
+    return {
+        team_id: clan.clanId,
+        name: clan.name,
+        crest: crest?.iconId ? { icon: crest.iconId, color: crest.colorId ?? '' } : null,
+        captain_id: clan.leader,
+        max_members: Number(clan.maxMembers),
+        members: asList(clan.members).map(mapClanMember),
+        former_member_names: Object.fromEntries(
+            Object.entries(dictionary)
+                .filter(([key]) => key.endsWith(TEAM_FORMER_MEMBER_NAME_SUFFIX))
+                .map(([key, name]) => [
+                    key.slice(0, -TEAM_FORMER_MEMBER_NAME_SUFFIX.length),
+                    String(name),
+                ]),
+        ),
+        chat_thread_id: threadId == null ? null : String(threadId),
+        events: asList(clan.chat?.messages).map(event =>
+            teamMessage(event.senderUserId, event.timestamp, event.message),
+        ),
+    };
+}
+
+/** The own team. Also keeps the user active in it. */
+export async function apiRequestTeam(): Promise<IApiTeamResponse> {
+    const auth = getAuth();
+    const clan = (await magGetOwnClans(getMagFetch(), auth)).at(0);
+    if (clan == null) {
+        return { team: null };
+    }
+    const self = asList(clan.members).find(member => member.userId === String(auth.userId));
+    if (self && Date.now() - Number(self.lastActiveUtcMs) > TEAM_LAST_SEEN_INTERVAL_MS) {
+        void magUpdateClanLastSeen(getMagFetch(), auth, clan.clanId).catch(() => {
+            /* tried again the next time the team is loaded */
+        });
+    }
+    return { team: mapClan(clan) };
+}
+
+/** Run a request for the team chat; if the user isn't in the chat yet, join it first. */
+async function withTeamChat(
+    auth: IMagAuth,
+    teamId: string,
+    request: () => Promise<IMagChatThread>,
+): Promise<IMagChatThread> {
+    try {
+        return await request();
+    } catch (error) {
+        if (!(error instanceof MagError && error.responseText.includes('not a member'))) {
+            throw error;
+        }
+        await magJoinClanChat(getMagFetch(), auth, teamId);
+        return request();
+    }
+}
+
+function teamThreadMessages(thread: IMagChatThread): IApiTeamMessage[] {
+    return asList(thread.messages).map(m =>
+        teamMessage(String(m.senderUserId), m.timeStamp, m.message),
+    );
+}
+
+/** The chat of the own team. It is shown once loaded, so it is marked as read. */
+export async function apiRequestTeamChat(
+    teamId: string,
+    chatThreadId: string,
+): Promise<IApiTeamChatResponse> {
+    const auth = getAuth();
+    const thread = await withTeamChat(auth, teamId, () =>
+        magGetChatThread(getMagFetch(), auth, chatThreadId),
+    );
+    markReadIfUnread(auth, thread);
+    return { messages: teamThreadMessages(thread) };
+}
+
+/** Post to the chat of the own team; returns the whole chat. */
+export async function apiSendTeamMessage(
+    teamId: string,
+    chatThreadId: string,
+    text: string,
+): Promise<IApiTeamChatResponse> {
+    const auth = getAuth();
+    const thread = await withTeamChat(auth, teamId, () =>
+        magSendChatMessage(getMagFetch(), auth, chatThreadId, text),
+    );
+    return { messages: teamThreadMessages(thread) };
+}
+
+/**
+ * Contribute to the daily boost of the own team, if there is one. Call this when the
+ * user started a game; only the first one of a boost day counts.
+ */
+export async function apiContributeToTeamBoost(): Promise<void> {
+    const auth = getAuth();
+    const settings = await loadSettings(getMagFetch(), auth.locale);
+    const now = Date.now();
+    const dayStart = boostDayStart(settings?.properties.TeamBoostConfig, now);
+    if (dayStart == null) {
+        return;
+    }
+    const clan = (await magGetOwnClans(getMagFetch(), auth)).at(0);
+    const self = asList(clan?.members).find(member => member.userId === String(auth.userId));
+    // New members can only contribute from the next boost day on.
+    if (clan == null || self == null || Number(self.joinedClanUtcMs) >= dayStart) {
+        return;
+    }
+    const dictionary = parseJsonObject<IMagClanDictionary>(clan.clanDictionary);
+    if (boostTime(dictionary[boostKey(auth.userId)]) >= dayStart) {
+        return;
+    }
+    await magUpdateClanDictionary(getMagFetch(), auth, clan.clanId, boostEntry(auth.userId, now));
 }
 
 export async function apiRemoveFriend(userId: string): Promise<{ removed_id: string }> {

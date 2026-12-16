@@ -15,6 +15,8 @@ import type {
     IMagChatThreadMessage,
     IMagChatThreadStripped,
     IMagChatThreadsResponse,
+    IMagClan,
+    IMagClanAction,
     IMagClassicGameRoom,
     IMagEngineCommand,
     IMagForgotPasswordResponse,
@@ -25,6 +27,7 @@ import type {
     IMagMultiplayerRoom,
     IMagParsedGameState,
     IMagPlayer,
+    IMagPlayerClansResponse,
     IMagPlayerStatistics,
     IMagPublicUserState,
     IMagQuizAnswerInput,
@@ -62,6 +65,8 @@ const MAG_CLASSIC_GAME_TYPE = 'nqd_engine_v2';
 // User state type of the public profile (level, cosmetics incl. the composed
 // avatar, …) that other players see as `publicUserState` / `publicWriteState`.
 const MAG_PUBLIC_USER_STATE_TYPE = 'public_client_read_write_type';
+// Type of the chat threads that belong to a team.
+const MAG_CLAN_THREAD_TYPE = 'clan';
 // Percentage of image questions requested for a new game.
 const MAG_IMAGE_QUESTION_PERCENT = '20';
 
@@ -589,8 +594,12 @@ export async function magSendChatMessage(
     });
 }
 
-/** The other member of a 1:1 chat thread; `null` for a group's thread. */
+/** The other member of a 1:1 chat thread; `null` for a group's or team's thread. */
 export function magChatPartner(thread: IMagChatThreadStripped, myUserId: string): string | null {
+    // The thread of a team with two members looks like a 1:1 thread otherwise.
+    if (thread.type === MAG_CLAN_THREAD_TYPE) {
+        return null;
+    }
     const members = magAsList(thread.threadMemberUserIds).map(String);
     const others = members.filter(id => id !== String(myUserId));
     return members.length === 2 && others.length === 1 ? others[0] : null;
@@ -637,6 +646,74 @@ export async function magMarkThreadAsRead(
     await magAuthedCall<unknown>(fetchRaw, auth, 'chatthread/markThreadAsRead', {
         chatThreadId: Number(chatThreadId),
     });
+}
+
+// ---------------------------------------------------------------------------
+// Teams  (clan/*)
+// ---------------------------------------------------------------------------
+
+/** The teams of the own user: at most one, normally. */
+export async function magGetOwnClans(fetchRaw: MagRawFetch, auth: IMagAuth): Promise<IMagClan[]> {
+    const res = await magAuthedCall<IMagPlayerClansResponse>(fetchRaw, auth, 'clan/playerClans', {
+        readClansForUserId: Number(auth.userId),
+    });
+    return magAsList(res.result);
+}
+
+/** Change a team. The actions run in order; if one is refused, none is applied. */
+async function magExecuteClanActions(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    clanId: string,
+    actions: IMagClanAction[],
+): Promise<void> {
+    await magAuthedCall<unknown>(fetchRaw, auth, 'clan/execute', {
+        clanId: Number(clanId),
+        actionInvocations: actions.map(({ actionId, argument }) => ({
+            action: { actionId },
+            argument,
+        })),
+    });
+}
+
+/** Join the chat of the own team. Being a member of the team is not enough to use it. */
+export async function magJoinClanChat(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    clanId: string,
+): Promise<void> {
+    await magExecuteClanActions(fetchRaw, auth, clanId, [
+        {
+            actionId: 'StandardChatAddMember',
+            argument: JSON.stringify({ id: Number(auth.userId) }),
+        },
+    ]);
+}
+
+/**
+ * Mark the own user as active in their team. Nothing else does, and teams can remove
+ * inactive members.
+ */
+export async function magUpdateClanLastSeen(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    clanId: string,
+): Promise<void> {
+    await magExecuteClanActions(fetchRaw, auth, clanId, [
+        { actionId: 'MembershipUpdateLastSeen', argument: '' },
+    ]);
+}
+
+/** Set entries of the team's dictionary; `entries` is a serialized JSON object. */
+export async function magUpdateClanDictionary(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    clanId: string,
+    entries: string,
+): Promise<void> {
+    await magExecuteClanActions(fetchRaw, auth, clanId, [
+        { actionId: 'ClanDictionaryUpdateAdditive', argument: entries },
+    ]);
 }
 
 // ---------------------------------------------------------------------------

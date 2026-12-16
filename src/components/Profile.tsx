@@ -1,8 +1,8 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectFriend, showAvatarEditor, showProfile } from '../redux/actions/ui.actions';
-import { friendsSelector, userSelector } from '../redux/selectors/entities.selectors';
+import { selectFriend, showAvatarEditor, showProfile, showTeam } from '../redux/actions/ui.actions';
+import { friendsSelector, teamSelector, userSelector } from '../redux/selectors/entities.selectors';
 import { useThunkDispatch } from '../redux/store';
 import { loadProfileScreen, updateUser } from '../redux/thunks';
 
@@ -10,6 +10,7 @@ import Avatar from './Avatar';
 import { Button } from './Button';
 import { FriendStatistics } from './FriendStatistics';
 import './Profile.css';
+import TeamCrest from './TeamCrest';
 import { UserStatistics } from './UserStatistics';
 import { useNotificationsEnabled, useNotificationsSupported } from './useGameNotifications';
 import { activateOnKey, useRefresh } from './utils';
@@ -23,6 +24,7 @@ const LOGOUT_UNREGISTER_TIMEOUT_MS = 5000;
 function Profile(): React.ReactElement | null {
     const friends = useSelector(friendsSelector);
     const user = useSelector(userSelector);
+    const team = useSelector(teamSelector);
 
     const dispatch = useThunkDispatch();
 
@@ -95,6 +97,22 @@ function Profile(): React.ReactElement | null {
             <div className="qd-profile_avatar">
                 Avatar: <Avatar avatarCode={user.avatar_code} avatarParts={user.avatar_parts} />
                 <Button onClick={() => dispatch(showAvatarEditor())}>Bearbeiten</Button>
+            </div>
+            <div className="qd-profile_team">
+                Team:{' '}
+                {team == null ? (
+                    'keins'
+                ) : (
+                    <span
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => dispatch(showTeam())}
+                        onKeyDown={activateOnKey(() => dispatch(showTeam()))}
+                    >
+                        <TeamCrest crest={team.crest} />
+                        {team.name}
+                    </span>
+                )}
             </div>
             {updatePassword ? (
                 <form

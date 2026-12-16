@@ -26,10 +26,18 @@ export const showProfile = (show = true): AppAction => ({
 
 export const SELECT_FRIEND = 'SELECT_FRIEND';
 
-/** Open the page of a friend from the profile, or go back to the profile with `null`. */
+/** Open the page of a user, or go back to where it was opened from with `null`. */
 export const selectFriend = (friend: IUser | null): AppAction => ({
     friend,
     type: SELECT_FRIEND,
+});
+
+export const SHOW_TEAM = 'SHOW_TEAM';
+
+/** Open the page of the own team, or go back to where it was opened from. */
+export const showTeam = (show = true): AppAction => ({
+    show,
+    type: SHOW_TEAM,
 });
 
 export const SHOW_AVATAR_EDITOR = 'SHOW_AVATAR_EDITOR';

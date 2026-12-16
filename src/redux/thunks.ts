@@ -2,6 +2,7 @@ import type { ThunkAction, ThunkDispatch } from 'redux-thunk';
 
 import {
     apiAddFriend,
+    apiContributeToTeamBoost,
     apiCreateGame,
     apiCreateRandomGame,
     apiCreateUser,
@@ -22,10 +23,13 @@ import {
     apiRequestQuiz,
     apiRequestQuizzes,
     apiRequestStats,
+    apiRequestTeam,
+    apiRequestTeamChat,
     apiRequestUser,
     apiRequestUploadQuizRound,
     apiRequestUploadRound,
     apiSendMessage,
+    apiSendTeamMessage,
     apiSubmitsEveryRound,
     apiUpdateAvatarParts,
     apiUpdateUser,
@@ -52,11 +56,14 @@ import {
     loadQuizAction,
     loadQuizzesAction,
     loadStatsAction,
+    loadTeamAction,
+    loadTeamChatAction,
     loadUserAction,
     loginAction,
     playBotTurnAction,
     removeFriendAction,
     sendMessageAction,
+    sendTeamMessageAction,
     updateAvatarAction,
     updateUserAction,
     uploadQuizRoundAction,
@@ -82,6 +89,7 @@ import {
     gamesSelector,
     loadingSelector,
     quizzesSelector,
+    teamSelector,
 } from './selectors/entities.selectors';
 import {
     gameIdToGameStateSelector,
@@ -313,6 +321,33 @@ export function loadChat(opponentUserId: string): AppThunkAction {
     };
 }
 
+/** The own team, without its chat messages. */
+export function loadTeam(): AppThunkAction {
+    return dispatch => {
+        load(handleRequest(dispatch, () => apiRequestTeam(), loadTeamAction, undefined));
+    };
+}
+
+/** Data of the team screen: the team and then its chat, which may be a new one. */
+export function loadTeamScreen(): AppThunkAction {
+    return (dispatch, getState) => {
+        load(
+            handleRequest(dispatch, () => apiRequestTeam(), loadTeamAction, undefined).then(() => {
+                const team = teamSelector(getState());
+                const chatThreadId = team?.chat_thread_id;
+                return team && chatThreadId
+                    ? handleRequest(
+                          dispatch,
+                          () => apiRequestTeamChat(team.team_id, chatThreadId),
+                          loadTeamChatAction,
+                          { id: chatThreadId },
+                      )
+                    : undefined;
+            }),
+        );
+    };
+}
+
 /** Switch between only active and all (incl. past) quizzes and reload them. */
 export function changeShowAllQuizzes(showAll: boolean): AppThunkAction {
     return dispatch => {
@@ -331,10 +366,11 @@ export function loadGame(gameId: number): AppThunkAction {
     };
 }
 
-/** Data of the start screen: own account, game list and quizzes. */
+/** Data of the start screen: own account and team, game list and quizzes. */
 export function loadStartScreen(): AppThunkAction {
     return dispatch => {
         dispatch(loadUser());
+        dispatch(loadTeam());
         dispatch(loadGameList());
         dispatch(loadQuizzes());
     };
@@ -366,6 +402,9 @@ export function refreshAfterPush(): AppThunkAction {
         if (chatUserId) {
             dispatch(loadChat(chatUserId));
         }
+        if (mainViewSelector(getState()) === MainView.TEAM) {
+            dispatch(loadTeamScreen());
+        }
     };
 }
 
@@ -373,6 +412,7 @@ export function refreshAfterPush(): AppThunkAction {
 export function loadProfileScreen(): AppThunkAction {
     return dispatch => {
         dispatch(loadUser());
+        dispatch(loadTeam());
         dispatch(loadFriends());
     };
 }
@@ -423,6 +463,9 @@ export function refreshCurrentView(): AppThunkAction {
                 }
                 break;
             }
+            case MainView.TEAM:
+                dispatch(loadTeamScreen());
+                break;
             case MainView.AVATAR_EDITOR:
                 dispatch(loadUser());
                 break;
@@ -526,12 +569,22 @@ export function removeFriend(userId: string): AppThunkAction {
     };
 }
 
+/** Let a started game count for the team. Runs in the background: the game matters more. */
+function contributeToTeamBoost(): void {
+    apiContributeToTeamBoost().catch((error: unknown) => {
+        console.warn('Could not contribute to the team boost', error);
+    });
+}
+
 export function createRandomGame(opponent: RandomOpponent = 'human'): AppThunkAction {
     return dispatch => {
         void handleRequest(dispatch, () => apiCreateRandomGame(opponent), createGameAction, {
             id: opponent,
         })
-            .then(() => dispatch(playBotTurns()))
+            .then(() => {
+                contributeToTeamBoost();
+                dispatch(playBotTurns());
+            })
             .catch(() => {
                 // A "no opponent found" popup was already shown and dispatched as an
                 // error action; swallow it so it does not bubble as an unhandled rejection.
@@ -543,7 +596,10 @@ export function createGame(userId: string): AppThunkAction {
     return dispatch => {
         void handleRequest(dispatch, () => apiCreateGame(userId), createGameAction, {
             id: userId,
-        }).then(() => dispatch(playBotTurns()));
+        }).then(() => {
+            contributeToTeamBoost();
+            dispatch(playBotTurns());
+        });
     };
 }
 
@@ -570,6 +626,23 @@ export function sendMessage(userId: string, message: string): AppThunkAction {
             id: userId,
             message,
         });
+    };
+}
+
+/** Post to the chat of the own team. */
+export function sendTeamMessage(message: string): AppThunkAction {
+    return (dispatch, getState) => {
+        const team = teamSelector(getState());
+        const chatThreadId = team?.chat_thread_id;
+        if (!team || !chatThreadId) {
+            return;
+        }
+        void handleRequest(
+            dispatch,
+            () => apiSendTeamMessage(team.team_id, chatThreadId, message),
+            sendTeamMessageAction,
+            { id: chatThreadId },
+        );
     };
 }
 

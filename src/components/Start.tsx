@@ -7,12 +7,14 @@ import {
     selectQuiz,
     showCreateNewGame,
     showProfile,
+    showTeam,
 } from '../redux/actions/ui.actions';
 import type { IGame } from '../redux/interfaces/IGame';
 import type { IQuiz } from '../redux/interfaces/IQuiz';
 import {
     gamesSelector,
     quizzesSelector,
+    teamSelector,
     userSelector,
 } from '../redux/selectors/entities.selectors';
 import { showAllQuizzesSelector } from '../redux/selectors/ui.selectors';
@@ -22,6 +24,7 @@ import { changeShowAllQuizzes, loadStartScreen } from '../redux/thunks';
 import Avatar from './Avatar';
 import { Button } from './Button';
 import './Start.css';
+import TeamCrest from './TeamCrest';
 import { Time } from './Time';
 import { activateOnKey, useRefresh } from './utils';
 
@@ -133,6 +136,7 @@ function Start(): React.ReactElement {
     const games = useSelector(gamesSelector);
     const quizzes = useSelector(quizzesSelector);
     const user = useSelector(userSelector);
+    const team = useSelector(teamSelector);
     const showAllQuizzes = useSelector(showAllQuizzesSelector);
     const onShowAllQuizzesChanged = React.useCallback(
         (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -150,6 +154,7 @@ function Start(): React.ReactElement {
         [dispatch],
     );
     const onShowProfile = React.useCallback(() => dispatch(showProfile()), [dispatch]);
+    const onShowTeam = React.useCallback(() => dispatch(showTeam()), [dispatch]);
 
     const requestedGames = games
         .filter(game => game.your_turn && game.state === GameState.REQUESTED)
@@ -211,6 +216,21 @@ function Start(): React.ReactElement {
                 )}
                 {user ? user.name : 'Unbekannt'}
             </span>
+            {team == null ? null : (
+                <>
+                    {' ('}
+                    <span
+                        role="button"
+                        tabIndex={0}
+                        onClick={onShowTeam}
+                        onKeyDown={activateOnKey(onShowTeam)}
+                    >
+                        <TeamCrest crest={team.crest} />
+                        {team.name}
+                    </span>
+                    )
+                </>
+            )}
             <div className="qd-start_new-game">
                 <Button onClick={onNewGame}>Neues Spiel starten</Button>
             </div>

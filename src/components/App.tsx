@@ -23,6 +23,7 @@ import AvatarEditor from './AvatarEditor';
 import QuizGame from './QuizGame';
 import QuizInterrogation from './QuizInterrogation';
 import Start from './Start';
+import Team from './Team';
 import { useGameNotifications } from './useGameNotifications';
 
 function App(): React.ReactElement {
@@ -109,6 +110,8 @@ function renderContent(mainView: MainView): React.ReactNode {
             return <Profile />;
         case MainView.FRIEND:
             return <Friend />;
+        case MainView.TEAM:
+            return <Team />;
         case MainView.AVATAR_EDITOR:
             return <AvatarEditor />;
         case MainView.START:

@@ -277,10 +277,83 @@ export interface IMagChatThreadStripped {
     /** Epoch-millis of the newest message, as a string. */
     lastUpdated?: string;
     threadMemberUserIds?: string[];
+    /** `clan` for the chat of a team; absent for a 1:1 thread. */
+    type?: string;
 }
 
 export interface IMagChatThreadsResponse {
     chatThreadsStripped?: IMagChatThreadStripped | IMagChatThreadStripped[];
+}
+
+// ---------------------------------------------------------------------------
+// Teams (called clans in the API)
+// ---------------------------------------------------------------------------
+
+export interface IMagClanMember {
+    userId: string;
+    /** The global account name; may be generated. */
+    username: string;
+    /** The Quiz name; may be empty. */
+    qdUsername?: string;
+    avatarCode?: string;
+    /** The serialized public profile. */
+    publicClientReadWriteState?: string;
+    joinedClanUtcMs: string;
+    lastActiveUtcMs: string;
+}
+
+/** Something that happened in a team; `message` is a serialized `{ [event]: details }`. */
+export interface IMagClanEvent {
+    message: string;
+    senderUserId: string;
+    timestamp: string;
+}
+
+export interface IMagClan {
+    clanId: string;
+    name: string;
+    /** User id of the captain. */
+    leader: string;
+    maxMembers: string;
+    // Single-or-array: one member arrives as a bare object.
+    members: IMagClanMember | IMagClanMember[];
+    /** Serialized {@link IMagClanPublicDictionary}. */
+    publicDictionary?: string;
+    /** Serialized {@link IMagClanDictionary}; empty for non-members. */
+    clanDictionary?: string;
+    /** The team's events. The chat messages are in the chat thread instead. */
+    chat?: { messages?: IMagClanEvent | IMagClanEvent[] };
+}
+
+export interface IMagClanPublicDictionary {
+    Crest?: { iconId?: string; colorId?: string };
+}
+
+export interface IMagClanDictionary {
+    /** Absent if the team has no chat. */
+    __standardChatThreadId?: number;
+    /** `<userId>_Username` and `<userId>_boost_ts`, among others. */
+    [key: string]: unknown;
+}
+
+/** `clan/playerClans`; without `result` if the user is in no team. */
+export interface IMagPlayerClansResponse {
+    result?: IMagClan | IMagClan[];
+}
+
+/** One change to a team; `argument` is empty or serialized JSON. */
+export interface IMagClanAction {
+    actionId: string;
+    argument: string;
+}
+
+/** The daily team boost. */
+export interface IMagTeamBoostConfig {
+    Enabled?: boolean;
+    /** Start of the first boost day, `YYYY/MM/DD hh:mm` in UTC. */
+    StartTime?: string;
+    /** Length of a boost day, `days:hours:minutes:seconds`. */
+    Duration?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -501,6 +574,7 @@ export interface IMagSettingsProperties {
     BotsSettings?: IMagBotsSettings;
     ClassicGameConfig?: IMagClassicGameConfig;
     EventBotsSettings?: IMagEventBotsSettings;
+    TeamBoostConfig?: IMagTeamBoostConfig;
     [name: string]: unknown;
 }
 
