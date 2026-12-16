@@ -1,0 +1,28 @@
+.qd-team-search_form {
+    display: flex;
+    gap: 10px;
+}
+
+.qd-team-search_form input {
+    flex: auto;
+    min-width: 0;
+}
+
+.qd-team-search_entry {
+    align-items: center;
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.qd-team-search_team {
+    flex: auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.qd-team-search_info {
+    font-size: 0.8rem;
+}

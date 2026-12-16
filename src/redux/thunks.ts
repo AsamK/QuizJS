@@ -4,6 +4,7 @@ import {
     apiAcceptTeamInvite,
     apiAddFriend,
     apiAnswerTeamRequest,
+    apiCancelTeamRequest,
     apiContributeToTeamBoost,
     apiCreateGame,
     apiCreateRandomGame,
@@ -17,6 +18,7 @@ import {
     apiHandOverTeam,
     apiInviteFromBot,
     apiInviteToTeam,
+    apiJoinTeam,
     apiLeaveTeam,
     apiLogin,
     apiPlayBotTurn,
@@ -34,10 +36,13 @@ import {
     apiRequestTeam,
     apiRequestTeamChat,
     apiRequestTeamInvites,
+    apiRequestTeamRequest,
+    apiRequestToJoinTeam,
     apiRequestUser,
     apiRequestUserProfile,
     apiRequestUploadQuizRound,
     apiRequestUploadRound,
+    apiSearchTeams,
     apiSendMessage,
     apiSendTeamMessage,
     apiSetTeamModerator,
@@ -54,6 +59,7 @@ import type {
     IApiTeamRequest,
     IApiTeamResponse,
     IApiTeamSettings,
+    IApiTeamSummary,
 } from '../api/IApiTeam';
 import type { IApiAvatarPart } from '../api/IApiAvatarPart';
 import type { IApiPopup } from '../api/IApiPopup';
@@ -63,6 +69,7 @@ import {
     acceptTeamInviteAction,
     addFriendAction,
     changeTeamAction,
+    changeTeamRequestAction,
     createGameAction,
     createUserAction,
     declineGameAction,
@@ -82,11 +89,13 @@ import {
     loadTeamAction,
     loadTeamChatAction,
     loadTeamInvitesAction,
+    loadTeamRequestAction,
     loadUserAction,
     loadUserProfileAction,
     loginAction,
     playBotTurnAction,
     removeFriendAction,
+    searchTeamsAction,
     sendMessageAction,
     sendTeamMessageAction,
     updateAvatarAction,
@@ -107,6 +116,7 @@ import {
     setShowAllQuizzes,
     showTeam,
     showTeamEditor,
+    showTeamSearch,
 } from './actions/ui.actions';
 import type { AppAction } from './interfaces/AppAction';
 import type { IAppStore } from './interfaces/IAppStore';
@@ -116,6 +126,7 @@ import {
     gamesSelector,
     loadingSelector,
     quizzesSelector,
+    teamSearchSelector,
     teamSelector,
 } from './selectors/entities.selectors';
 import {
@@ -457,6 +468,72 @@ function changeTeam(
     };
 }
 
+/** Find teams by name or id, or suggest some if `text` is empty. */
+export function searchTeams(text: string): AppThunkAction {
+    return dispatch => {
+        load(handleRequest(dispatch, () => apiSearchTeams(text), searchTeamsAction, { id: text }));
+    };
+}
+
+/** The team the user asked to join, if there is no answer yet. */
+export function loadTeamRequest(): AppThunkAction {
+    return dispatch => {
+        load(
+            handleRequest(
+                dispatch,
+                () => apiRequestTeamRequest(),
+                loadTeamRequestAction,
+                undefined,
+            ),
+        );
+    };
+}
+
+/** Join an open team and show it. */
+export function joinTeam({ team_id }: IApiTeamSummary): AppThunkAction {
+    return async (dispatch, getState) => {
+        try {
+            await handleRequest(dispatch, () => apiJoinTeam(team_id), changeTeamAction, {
+                id: `join-${team_id}`,
+            });
+        } catch {
+            // The popup was shown. It can mean that what we have is outdated.
+            dispatch(loadTeam());
+            dispatch(searchTeams(teamSearchSelector(getState()).text));
+            return;
+        }
+        dispatch(showTeam());
+        dispatch(showTeamSearch(false));
+    };
+}
+
+/** Ask to join a team. */
+export function requestToJoinTeam({ team_id }: IApiTeamSummary): AppThunkAction {
+    return async dispatch => {
+        try {
+            await handleRequest(
+                dispatch,
+                () => apiRequestToJoinTeam(team_id),
+                changeTeamRequestAction,
+                { id: team_id },
+            );
+        } catch {
+            // The popup was shown. It can mean that what we have is outdated.
+            dispatch(loadTeam());
+            dispatch(loadTeamRequest());
+        }
+    };
+}
+
+/** Withdraw the request to join a team. */
+export function cancelTeamRequest(): AppThunkAction {
+    return dispatch => {
+        handleRequest(dispatch, () => apiCancelTeamRequest(), changeTeamRequestAction, {
+            id: 'cancel',
+        }).catch(() => dispatch(loadTeamRequest()));
+    };
+}
+
 /** Create a team and show it. If that fails, the editor stays open. */
 export function createTeam(settings: IApiTeamSettings): AppThunkAction {
     return async dispatch => {
@@ -655,6 +732,7 @@ export function loadProfileScreen(): AppThunkAction {
     return dispatch => {
         dispatch(loadUser());
         dispatch(loadTeam());
+        dispatch(loadTeamRequest());
         dispatch(loadFriends());
     };
 }
@@ -713,6 +791,11 @@ export function refreshCurrentView(): AppThunkAction {
             }
             case MainView.TEAM:
                 dispatch(loadTeamScreen());
+                break;
+            case MainView.TEAM_SEARCH:
+                dispatch(loadTeam());
+                dispatch(loadTeamRequest());
+                dispatch(searchTeams(teamSearchSelector(state).text));
                 break;
             case MainView.TEAM_EDITOR:
                 dispatch(loadTeam());

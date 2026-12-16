@@ -11,7 +11,9 @@ import type { IApiStats } from '../../api/IApiStats';
 import type {
     IApiTeamChatResponse,
     IApiTeamInvitesResponse,
+    IApiTeamRequestResponse,
     IApiTeamResponse,
+    IApiTeamSearchResponse,
 } from '../../api/IApiTeam';
 import type { IApiUser } from '../../api/IApiUser';
 import type { IApiUserSearchResponse } from '../../api/IApiUserSearchResponse';
@@ -128,6 +130,35 @@ export const changeTeamAction = new ActionType<
     IApiPopup,
     { id: string }
 >('CHANGE_TEAM_REQUEST', 'CHANGE_TEAM_RESPONSE', 'CHANGE_TEAM_ERROR');
+
+/** `id` is the text that is searched, or empty for suggestions. */
+export const searchTeamsAction = new ActionType<
+    'SEARCH_TEAMS_REQUEST',
+    'SEARCH_TEAMS_RESPONSE',
+    'SEARCH_TEAMS_ERROR',
+    IApiTeamSearchResponse,
+    IApiPopup,
+    { id: string }
+>('SEARCH_TEAMS_REQUEST', 'SEARCH_TEAMS_RESPONSE', 'SEARCH_TEAMS_ERROR');
+
+/** The user's request to join a team. */
+export const loadTeamRequestAction = new ActionType<
+    'LOAD_TEAM_REQUEST_REQUEST',
+    'LOAD_TEAM_REQUEST_RESPONSE',
+    'LOAD_TEAM_REQUEST_ERROR',
+    IApiTeamRequestResponse,
+    IApiPopup
+>('LOAD_TEAM_REQUEST_REQUEST', 'LOAD_TEAM_REQUEST_RESPONSE', 'LOAD_TEAM_REQUEST_ERROR');
+
+/** Make or withdraw the request to join a team; `id` says which. */
+export const changeTeamRequestAction = new ActionType<
+    'CHANGE_TEAM_REQUEST_REQUEST',
+    'CHANGE_TEAM_REQUEST_RESPONSE',
+    'CHANGE_TEAM_REQUEST_ERROR',
+    IApiTeamRequestResponse,
+    IApiPopup,
+    { id: string }
+>('CHANGE_TEAM_REQUEST_REQUEST', 'CHANGE_TEAM_REQUEST_RESPONSE', 'CHANGE_TEAM_REQUEST_ERROR');
 
 export const loadTeamInvitesAction = new ActionType<
     'LOAD_TEAM_INVITES_REQUEST',

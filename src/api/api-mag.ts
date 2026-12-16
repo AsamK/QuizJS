@@ -23,6 +23,7 @@ import type {
     IMagClanInvitesResponse,
     IMagClanRequestRef,
     IMagClanResponse,
+    IMagClanSearchResponse,
     IMagClassicGameRoom,
     IMagEngineCommand,
     IMagForgotPasswordResponse,
@@ -685,6 +686,62 @@ export async function magGetOwnClans(fetchRaw: MagRawFetch, auth: IMagAuth): Pro
     return magAsList(res.result);
 }
 
+/**
+ * Search teams by `name`: at most 20, by part of the name and regardless of case. With an
+ * empty name these are random active teams with free places, others with every call.
+ */
+export async function magSearchClans(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    name: string,
+): Promise<IMagClan[]> {
+    const res = await magAuthedCall<IMagClanSearchResponse>(fetchRaw, auth, 'clan/search', {
+        definitionName: MAG_CLAN_DEFINITION,
+        clanId: 0,
+        clanName: name || null,
+        onlyClansWithOpenSeats: !name,
+        searchExpressions: [
+            // The language of the team
+            { parameter: 'SEARCH_CRITERIA_A', operator: 'EQUALS', argument: auth.locale },
+        ],
+    });
+    return magAsList(res?.result);
+}
+
+/** Any team by id. Others than the own one come without their dictionary. */
+export async function magGetClan(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    clanId: string,
+): Promise<IMagClan> {
+    const res = await magAuthedCall<IMagClanResponse>(fetchRaw, auth, 'clan/refresh', {
+        clanId: Number(clanId),
+    });
+    return res.clan;
+}
+
+/** Join a team that is open to everybody. The chat has to be joined separately. */
+export async function magJoinOpenClan(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    clanId: string,
+): Promise<IMagClan> {
+    return magExecuteClanActions(fetchRaw, auth, clanId, [
+        { actionId: 'MembershipJoinOpenClan', argument: '' },
+    ]);
+}
+
+/** Ask to join a team. It works even for a member of another team, but is refused then. */
+export async function magRequestClanMembership(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    clanId: string,
+): Promise<IMagClan> {
+    return magExecuteClanActions(fetchRaw, auth, clanId, [
+        { actionId: 'MembershipRequest', argument: '' },
+    ]);
+}
+
 function magClanActionInvocations(actions: IMagClanAction[]): unknown[] {
     return actions.map(({ actionId, argument }) => ({ action: { actionId }, argument }));
 }
@@ -1036,7 +1093,8 @@ interface IMagPublicProfile {
     CosmeticsPublicData?: {
         AvatarData?: { Components?: IMagAvatarComponent[] } | null;
     } | null;
-    TeamInfo?: { invitesDisabled?: boolean } | null;
+    /** `requestTeamId` is the team the user asked to join, 0 for none. */
+    TeamInfo?: { invitesDisabled?: boolean; requestTeamId?: number } | null;
 }
 
 /**
@@ -1063,6 +1121,14 @@ export function magAvatarParts(
 ): IMagAvatarComponent[] | null {
     const components = magPublicProfile(state)?.CosmeticsPublicData?.AvatarData?.Components;
     return components && components.length > 0 ? components : null;
+}
+
+/** The team a user asked to join according to their public profile, if any. */
+export function magRequestedClanId(
+    state: IMagPublicUserState | string | null | undefined,
+): string | null {
+    const id = magPublicProfile(state)?.TeamInfo?.requestTeamId;
+    return id ? String(id) : null;
 }
 
 /** Whether a user has turned off invites to teams in their public profile. */

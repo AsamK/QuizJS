@@ -11,4 +11,5 @@ export const enum MainView {
     FRIEND,
     TEAM,
     TEAM_EDITOR,
+    TEAM_SEARCH,
 }

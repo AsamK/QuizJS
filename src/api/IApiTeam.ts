@@ -36,6 +36,22 @@ export interface IApiTeamSettings {
     is_open: boolean;
 }
 
+/** A team as others see it. */
+export interface IApiTeamSummary extends IApiTeamSettings {
+    team_id: string;
+    member_count: number;
+    max_members: number;
+}
+
+export interface IApiTeamSearchResponse {
+    teams: IApiTeamSummary[];
+}
+
+export interface IApiTeamRequestResponse {
+    /** The team the user asked to join; `null` without an open request. */
+    request: IApiTeamSummary | null;
+}
+
 export interface IApiTeam extends IApiTeamSettings {
     team_id: string;
     /** User id of the captain. */
@@ -53,6 +69,7 @@ export interface IApiTeam extends IApiTeamSettings {
     requests: IApiTeamRequest[];
 }
 
+/** Somebody's request to join the own team. */
 export interface IApiTeamRequest {
     user: IApiUser;
     type: string;

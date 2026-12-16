@@ -36,6 +36,7 @@ import {
     SHOW_PROFILE,
     SHOW_TEAM,
     SHOW_TEAM_EDITOR,
+    SHOW_TEAM_SEARCH,
     START_PLAYING,
     START_PLAYING_QUIZ,
 } from '../actions/ui.actions';
@@ -110,6 +111,17 @@ export function showTeam(state = false, action: AppAction): typeof state {
 export function showTeamEditor(state = false, action: AppAction): typeof state {
     switch (action.type) {
         case SHOW_TEAM_EDITOR:
+            return action.show;
+        case SHOW_PROFILE:
+            return false;
+        default:
+            return state;
+    }
+}
+
+export function showTeamSearch(state = false, action: AppAction): typeof state {
+    switch (action.type) {
+        case SHOW_TEAM_SEARCH:
             return action.show;
         case SHOW_PROFILE:
             return false;

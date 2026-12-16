@@ -5,11 +5,12 @@ import type { IApiQuestion } from '../../api/IApiQuestion';
 import type { IApiQuiz } from '../../api/IApiQuiz';
 import type { IApiQuizQuestion } from '../../api/IApiQuizQuestion';
 import type { IApiStats } from '../../api/IApiStats';
-import type { IApiTeam, IApiTeamInvite } from '../../api/IApiTeam';
+import type { IApiTeam, IApiTeamInvite, IApiTeamSummary } from '../../api/IApiTeam';
 import {
     acceptTeamInviteAction,
     addFriendAction,
     changeTeamAction,
+    changeTeamRequestAction,
     createGameAction,
     createUserAction,
     declineGameAction,
@@ -28,11 +29,13 @@ import {
     loadTeamAction,
     loadTeamChatAction,
     loadTeamInvitesAction,
+    loadTeamRequestAction,
     loadUserAction,
     loadUserProfileAction,
     loginAction,
     playBotTurnAction,
     removeFriendAction,
+    searchTeamsAction,
     sendMessageAction,
     sendTeamMessageAction,
     updateAvatarAction,
@@ -43,7 +46,7 @@ import {
 import type { LoadingState } from '../actions/requests.utils';
 import { getNextLoadingState } from '../actions/requests.utils';
 import type { AppAction } from '../interfaces/AppAction';
-import type { ITeamChat } from '../interfaces/IAppStore';
+import type { ITeamChat, ITeamSearch } from '../interfaces/IAppStore';
 import type { ICategory } from '../interfaces/ICategory';
 import type { IGame } from '../interfaces/IGame';
 import type { IMessage } from '../interfaces/IMessage';
@@ -593,6 +596,39 @@ export function teamInvites(state: IApiTeamInvite[] = [], action: AppAction): ty
         case acceptTeamInviteAction.RESPONSE:
         case declineTeamInviteAction.RESPONSE:
             return state.filter(invite => invite.team_id !== action.requestInfo.id);
+        default:
+            return state;
+    }
+}
+
+export function teamRequest(state: IApiTeamSummary | null = null, action: AppAction): typeof state {
+    switch (action.type) {
+        case loadTeamRequestAction.RESPONSE:
+        case changeTeamRequestAction.RESPONSE:
+            return action.response.request;
+        case loadTeamAction.RESPONSE:
+        case changeTeamAction.RESPONSE:
+        case acceptTeamInviteAction.RESPONSE:
+            // Somebody in a team doesn't wait for another one.
+            return action.response.team ? null : state;
+        default:
+            return state;
+    }
+}
+
+const NO_TEAM_SEARCH: ITeamSearch = { text: '', teams: [] };
+
+/** Answers to earlier searches can arrive later and are ignored. */
+export function teamSearch(state: ITeamSearch = NO_TEAM_SEARCH, action: AppAction): typeof state {
+    switch (action.type) {
+        case searchTeamsAction.REQUEST:
+            return action.requestInfo.id === state.text
+                ? state
+                : { text: action.requestInfo.id, teams: [] };
+        case searchTeamsAction.RESPONSE:
+            return action.requestInfo.id === state.text
+                ? { ...state, teams: action.response.teams }
+                : state;
         default:
             return state;
     }

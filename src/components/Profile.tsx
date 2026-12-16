@@ -7,6 +7,7 @@ import {
     showProfile,
     showTeam,
     showTeamEditor,
+    showTeamSearch,
 } from '../redux/actions/ui.actions';
 import { friendsSelector, teamSelector, userSelector } from '../redux/selectors/entities.selectors';
 import { useThunkDispatch } from '../redux/store';
@@ -17,6 +18,7 @@ import { Button } from './Button';
 import { FriendStatistics } from './FriendStatistics';
 import './Profile.css';
 import TeamCrest from './TeamCrest';
+import { TeamRequest } from './TeamRequest';
 import { UserStatistics } from './UserStatistics';
 import { useNotificationsEnabled, useNotificationsSupported } from './useGameNotifications';
 import { activateOnKey, useRefresh } from './utils';
@@ -111,7 +113,9 @@ function Profile(): React.ReactElement | null {
                         keins{' '}
                         <Button onClick={() => dispatch(showTeamEditor())}>
                             Neues Team erstellen
-                        </Button>
+                        </Button>{' '}
+                        <Button onClick={() => dispatch(showTeamSearch())}>Team beitreten</Button>
+                        <TeamRequest />
                     </>
                 ) : (
                     <span

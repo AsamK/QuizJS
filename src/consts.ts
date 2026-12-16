@@ -9,6 +9,8 @@ export const STORAGE_KEY_NOTIFICATIONS = 'qd-notifications';
 export const STORAGE_KEY_GAME_STATE = 'gameState';
 export const STORAGE_KEY_QUIZ_STATE = 'quizState';
 export const STORAGE_KEY_MESSAGES = 'gameMessages';
+/** Id of the team the user asked to join. */
+export const STORAGE_KEY_TEAM_REQUEST = 'qd-team-request';
 
 /** Message posted by the service worker when one of its notifications is clicked. */
 export const NOTIFICATION_CLICK_MESSAGE = 'qd-notification-click';

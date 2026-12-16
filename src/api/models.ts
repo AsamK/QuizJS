@@ -389,6 +389,9 @@ export interface IMagPlayerClansResponse {
     result?: IMagClan | IMagClan[];
 }
 
+/** `clan/search`; `null` if nothing was found. */
+export type IMagClanSearchResponse = IMagPlayerClansResponse | null;
+
 /** What to change of a team; everything that is not given stays as it is. */
 export interface IMagClanChanges {
     name?: string;

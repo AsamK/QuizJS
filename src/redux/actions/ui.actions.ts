@@ -48,6 +48,14 @@ export const showTeamEditor = (show = true): AppAction => ({
     type: SHOW_TEAM_EDITOR,
 });
 
+export const SHOW_TEAM_SEARCH = 'SHOW_TEAM_SEARCH';
+
+/** Open the page to find a team to join, or go back with `false`. */
+export const showTeamSearch = (show = true): AppAction => ({
+    show,
+    type: SHOW_TEAM_SEARCH,
+});
+
 export const SHOW_AVATAR_EDITOR = 'SHOW_AVATAR_EDITOR';
 
 export const showAvatarEditor = (show = true): AppAction => ({

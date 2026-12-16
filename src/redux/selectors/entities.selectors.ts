@@ -10,8 +10,10 @@ import {
     loadTeamAction,
     loadTeamChatAction,
     loadTeamInvitesAction,
+    loadTeamRequestAction,
     loadUserAction,
     loadUserProfileAction,
+    searchTeamsAction,
 } from '../actions/entities.actions';
 import { LoadingState } from '../actions/requests.utils';
 import type { IAppStore } from '../interfaces/IAppStore';
@@ -33,6 +35,8 @@ const REFRESH_REQUEST_PREFIXES = [
     loadTeamAction,
     loadTeamChatAction,
     loadTeamInvitesAction,
+    loadTeamRequestAction,
+    searchTeamsAction,
 ].map(a => a.REQUEST);
 
 export const refreshLoadingSelector = createSelector(loadingSelector, loadingStates =>
@@ -102,3 +106,10 @@ export const teamInvitesSelector = createSelector(
     entitiesSelector,
     entities => entities.teamInvites,
 );
+
+export const teamRequestSelector = createSelector(
+    entitiesSelector,
+    entities => entities.teamRequest,
+);
+
+export const teamSearchSelector = createSelector(entitiesSelector, entities => entities.teamSearch);

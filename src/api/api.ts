@@ -1,4 +1,4 @@
-import { STORAGE_KEY_COOKIE } from '../consts';
+import { STORAGE_KEY_COOKIE, STORAGE_KEY_TEAM_REQUEST } from '../consts';
 import { createMagFetch, QD_SERVER } from '../settings';
 import { gameIdOfRoom } from '../utils/gameId';
 
@@ -25,6 +25,7 @@ import {
     magFindUser,
     magForgotPassword,
     magGameResign,
+    magGetClan,
     magGetClanInvites,
     magGetFriendStatistics,
     magGetPlayerStatistics,
@@ -37,6 +38,7 @@ import {
     magInviteToClan,
     magIsBot,
     magJoinClanChat,
+    magJoinOpenClan,
     magKickClanMember,
     magLeaveClan,
     magLeaveRoom,
@@ -48,6 +50,8 @@ import {
     magRefusesClanInvites,
     magRegister,
     magRemoveFriend,
+    magRequestClanMembership,
+    magRequestedClanId,
     magRoomPlayers,
     magStartChatThread,
     magSendChatMessage,
@@ -55,6 +59,7 @@ import {
     magUnreadMessages,
     magGetChatThread,
     magGetAllMyChatThreads,
+    magSearchClans,
     magSetClanModerator,
     magStartRandomGame,
     magUpdateClan,
@@ -96,7 +101,10 @@ import type {
     IApiTeamMember,
     IApiTeamMessage,
     IApiTeamRequest,
+    IApiTeamRequestResponse,
+    IApiTeamSearchResponse,
     IApiTeamSettings,
+    IApiTeamSummary,
     IApiTeamResponse,
 } from './IApiTeam';
 import type { IApiUser } from './IApiUser';
@@ -1064,20 +1072,27 @@ function mapClanCrest(crest: IMagClanPublicDictionary['Crest']): IApiTeamCrest |
     return crest?.iconId ? { icon: crest.iconId, color: crest.colorId ?? '' } : null;
 }
 
-function mapClan(clan: IMagClan): IApiTeam {
+function mapClanSummary(clan: IMagClan): IApiTeamSummary {
     const { Crest: crest, Motto: motto } = parseJsonObject<IMagClanPublicDictionary>(
         clan.publicDictionary,
     );
-    const dictionary = parseJsonObject<IMagClanDictionary>(clan.clanDictionary);
     return {
         team_id: clan.clanId,
         name: clan.name,
         motto: motto ?? null,
         crest: mapClanCrest(crest),
         is_open: clan.open === 'true',
+        member_count: Number(clan.memberCount),
+        max_members: Number(clan.maxMembers),
+    };
+}
+
+function mapClan(clan: IMagClan): IApiTeam {
+    const dictionary = parseJsonObject<IMagClanDictionary>(clan.clanDictionary);
+    return {
+        ...mapClanSummary(clan),
         captain_id: clan.leader,
         moderator_ids: asList(clan.moderators).map(String),
-        max_members: Number(clan.maxMembers),
         members: asList(clan.members).map(mapClanMember),
         former_member_names: Object.fromEntries(
             Object.entries(dictionary)
@@ -1133,6 +1148,10 @@ const TEAM_ERRORS: [string, string][] = [
     [
         'MembershipRequestApprove',
         'Der Spieler kann nicht aufgenommen werden. Vielleicht ist er inzwischen in einem anderen Team oder das Team ist voll.',
+    ],
+    [
+        'MembershipJoinOpenClan',
+        'Du kannst diesem Team nicht beitreten. Vielleicht ist es inzwischen voll oder privat.',
     ],
     ['permission_denied', 'Du darfst das in diesem Team nicht (mehr).'],
 ];
@@ -1223,6 +1242,7 @@ export async function apiAcceptTeamInvite(
         if (oldClans.some(clan => isCaptainOfOthers(auth, clan))) {
             return teamPopup(CAPTAIN_CANT_LEAVE);
         }
+        await withdrawRequestTo(auth, teamId);
         // Join first: if the invite is no longer valid, the user keeps their team.
         const joined = await magAcceptClanInvite(getMagFetch(), auth, teamId, inviterId);
         for (const clan of oldClans) {
@@ -1239,18 +1259,10 @@ export async function apiAcceptTeamInvite(
             }
         }
         // Joining leaves these behind.
-        const ownRequest = asList(joined.nonMemberActionList).find(
-            request => request.requester.userId === String(auth.userId),
+        await Promise.allSettled(
+            otherInviterIds.map(id => magDeclineClanInvite(getMagFetch(), auth, teamId, id)),
         );
-        await Promise.allSettled([
-            ...otherInviterIds.map(id => magDeclineClanInvite(getMagFetch(), auth, teamId, id)),
-            ownRequest &&
-                magCancelClanRequest(getMagFetch(), auth, teamId, {
-                    type: ownRequest.type,
-                    requestee: Number(auth.userId),
-                    argument: ownRequest.argument ?? '',
-                }),
-        ]);
+        cleanUpRequests(auth);
         return { team: mapClan(joined) };
     });
 }
@@ -1272,6 +1284,146 @@ export async function apiLeaveTeam(teamId: string): Promise<IApiTeamResponse | I
     });
 }
 
+/** Teams by name or id; some random ones that can be joined for an empty text. */
+export async function apiSearchTeams(text: string): Promise<IApiTeamSearchResponse> {
+    const auth = getAuth();
+    const [byId, byName] = await Promise.all([
+        /^\d+$/.test(text) ? magGetClan(getMagFetch(), auth, text).catch(() => null) : null,
+        magSearchClans(getMagFetch(), auth, text),
+    ]);
+    // The backend doesn't put the best match first.
+    const rank = ({ clanId, name }: IMagClan): number => {
+        if (clanId === byId?.clanId) {
+            return 0;
+        }
+        return name.toLowerCase() === text.toLowerCase() ? 1 : 2;
+    };
+    const clans = byId ? [byId, ...byName.filter(c => c.clanId !== byId.clanId)] : byName;
+    return { teams: clans.sort((a, b) => rank(a) - rank(b)).map(mapClanSummary) };
+}
+
+/** The own user's open request in a team, to withdraw it. */
+function findOwnRequest(auth: IMagAuth, clan: IMagClan): IMagClanRequestRef | undefined {
+    return asList(clan.nonMemberActionList)
+        .filter(({ requester }) => requester.userId === String(auth.userId))
+        .map(({ type, argument }) => ({
+            type,
+            requestee: Number(auth.userId),
+            argument: argument ?? '',
+        }))
+        .at(0);
+}
+
+/**
+ * The teams with an open request of the own user. The backend has no list of them: we
+ * know of the last one from here and of the one in the public profile, if another client
+ * made one.
+ */
+async function loadRequestedClans(auth: IMagAuth): Promise<IMagClan[]> {
+    const profile = await magReadPublicUserState(getMagFetch(), auth).catch(() => null);
+    const ids = new Set(
+        [localStorage.getItem(STORAGE_KEY_TEAM_REQUEST), magRequestedClanId(profile)].filter(
+            id => id != null,
+        ),
+    );
+    const clans = await Promise.all(
+        // A deleted team has no request any more.
+        [...ids].map(id => magGetClan(getMagFetch(), auth, id).catch(() => null)),
+    );
+    return clans.filter(clan => clan != null).filter(clan => findOwnRequest(auth, clan));
+}
+
+/** Withdraw the open requests, which would be left behind after joining another team. */
+async function withdrawRequests(auth: IMagAuth): Promise<void> {
+    for (const clan of await loadRequestedClans(auth)) {
+        const request = findOwnRequest(auth, clan);
+        if (request) {
+            await magCancelClanRequest(getMagFetch(), auth, clan.clanId, request);
+        }
+    }
+    localStorage.removeItem(STORAGE_KEY_TEAM_REQUEST);
+}
+
+/**
+ * Withdraw the request to a team the user is about to join in another way. Joining leaves
+ * it behind, and members may not withdraw it any more.
+ */
+async function withdrawRequestTo(auth: IMagAuth, teamId: string): Promise<void> {
+    try {
+        const request = findOwnRequest(auth, await magGetClan(getMagFetch(), auth, teamId));
+        if (request) {
+            await magCancelClanRequest(getMagFetch(), auth, teamId, request);
+        }
+    } catch (error) {
+        // It is no reason not to join.
+        console.warn('Could not withdraw the request to join the team', error);
+    }
+}
+
+/** {@link withdrawRequests} in the background, after the user joined a team. */
+function cleanUpRequests(auth: IMagAuth): void {
+    withdrawRequests(auth).catch((error: unknown) => {
+        console.warn('Could not withdraw the request to join another team', error);
+    });
+}
+
+/** The team the user asked to join, if there is no answer yet. */
+export async function apiRequestTeamRequest(): Promise<IApiTeamRequestResponse> {
+    const clan = (await loadRequestedClans(getAuth())).at(0);
+    return { request: clan ? mapClanSummary(clan) : null };
+}
+
+/** Remove all invites of the own user to a team. */
+async function declineInvitesTo(auth: IMagAuth, teamId: string): Promise<void> {
+    const invites = await magGetClanInvites(getMagFetch(), auth);
+    await Promise.all(
+        invites
+            .filter(i => i.clan.clanId === teamId && i.invitee.userId === String(auth.userId))
+            .map(i => magDeclineClanInvite(getMagFetch(), auth, teamId, i.inviter.userId)),
+    );
+}
+
+/** Join a team that is open to everybody. Only for users without a team. */
+export async function apiJoinTeam(teamId: string): Promise<IApiTeamResponse | IApiPopup> {
+    const auth = getAuth();
+    return teamChange(async () => {
+        await withdrawRequestTo(auth, teamId);
+        const team = mapClan(await magJoinOpenClan(getMagFetch(), auth, teamId));
+        cleanUpRequests(auth);
+        // Joining leaves these behind.
+        await declineInvitesTo(auth, teamId).catch((error: unknown) => {
+            console.warn('Could not remove the invites to the joined team', error);
+        });
+        return { team };
+    });
+}
+
+/** Ask to join a team. An earlier request to another team is withdrawn. */
+export async function apiRequestToJoinTeam(
+    teamId: string,
+): Promise<IApiTeamRequestResponse | IApiPopup> {
+    const auth = getAuth();
+    return teamChange(async () => {
+        // The backend would take the request, but it could never be accepted.
+        if ((await magGetOwnClans(getMagFetch(), auth)).length > 0) {
+            return teamPopup('Du bist schon in einem Team.');
+        }
+        await withdrawRequests(auth);
+        const clan = await magRequestClanMembership(getMagFetch(), auth, teamId);
+        localStorage.setItem(STORAGE_KEY_TEAM_REQUEST, teamId);
+        return { request: mapClanSummary(clan) };
+    });
+}
+
+/** Withdraw the request to join a team. */
+export async function apiCancelTeamRequest(): Promise<IApiTeamRequestResponse | IApiPopup> {
+    const auth = getAuth();
+    return teamChange(async () => {
+        await withdrawRequests(auth);
+        return { request: null };
+    });
+}
+
 /** Create a team; the own user becomes its captain. */
 export async function apiCreateTeam({
     name,
@@ -1280,18 +1432,18 @@ export async function apiCreateTeam({
     is_open,
 }: IApiTeamSettings): Promise<IApiTeamResponse | IApiPopup> {
     const auth = getAuth();
-    return teamChange(async () => ({
-        team: mapClan(
-            await magCreateClan(getMagFetch(), auth, name, {
-                publicDictionary: {
-                    Language: auth.locale,
-                    ...(motto && { Motto: motto }),
-                    ...(crest && { Crest: { iconId: crest.icon, colorId: crest.color } }),
-                },
-                open: is_open,
-            }),
-        ),
-    }));
+    return teamChange(async () => {
+        const clan = await magCreateClan(getMagFetch(), auth, name, {
+            publicDictionary: {
+                Language: auth.locale,
+                ...(motto && { Motto: motto }),
+                ...(crest && { Crest: { iconId: crest.icon, colorId: crest.color } }),
+            },
+            open: is_open,
+        });
+        cleanUpRequests(auth);
+        return { team: mapClan(clan) };
+    });
 }
 
 /** Change the given settings of the own team; the others stay as they are. */

@@ -8,12 +8,14 @@ import {
     acceptTeamInviteAction,
     addFriendAction,
     changeTeamAction,
+    changeTeamRequestAction,
     createGameAction,
     declineGameAction,
     declineTeamInviteAction,
     giveUpGameAction,
     inviteToTeamAction,
     removeFriendAction,
+    searchTeamsAction,
     sendMessageAction,
     sendTeamMessageAction,
     uploadQuizRoundAction,
@@ -52,6 +54,7 @@ import {
     quizzesSelector,
     teamChatSelector,
     teamInvitesSelector,
+    teamSearchSelector,
     teamSelector,
     userSelector,
 } from './entities.selectors';
@@ -65,6 +68,7 @@ export const showCreateNewGameSelector = createSelector(uiSelector, ui => ui.sho
 export const showProfileSelector = createSelector(uiSelector, ui => ui.showProfile);
 export const showTeamSelector = createSelector(uiSelector, ui => ui.showTeam);
 export const showTeamEditorSelector = createSelector(uiSelector, ui => ui.showTeamEditor);
+export const showTeamSearchSelector = createSelector(uiSelector, ui => ui.showTeamSearch);
 export const showAvatarEditorSelector = createSelector(uiSelector, ui => ui.showAvatarEditor);
 
 /** The user whose page is open; not necessarily a friend. */
@@ -495,11 +499,21 @@ export const answerTeamInviteLoadingSelector = createSelector(
         ),
 );
 
-/** Whether any change of the own team is in progress. */
+export const searchTeamsLoadingSelector = createSelector(
+    loadingSelector,
+    teamSearchSelector,
+    (loadingStates, { text }): boolean =>
+        searchTeamsAction.getLoadingState(loadingStates, text) === LoadingState.LOADING,
+);
+
+/** Whether any change of the own team, or of a request to join one, is in progress. */
 export const changeTeamLoadingSelector = createSelector(loadingSelector, (loadingStates): boolean =>
     Object.entries(loadingStates).some(
         ([requestId, state]) =>
-            state === LoadingState.LOADING && requestId.startsWith(changeTeamAction.REQUEST),
+            state === LoadingState.LOADING &&
+            [changeTeamAction, changeTeamRequestAction].some(action =>
+                requestId.startsWith(action.REQUEST),
+            ),
     ),
 );
 
@@ -650,6 +664,7 @@ export const mainViewSelector = createSelector(
     showAvatarEditorSelector,
     showTeamSelector,
     showTeamEditorSelector,
+    showTeamSearchSelector,
     selectedFriendSelector,
     (
         isPlaying,
@@ -661,6 +676,7 @@ export const mainViewSelector = createSelector(
         showAvatarEditor,
         showTeam,
         showTeamEditor,
+        showTeamSearch,
         friend,
     ) => {
         if (showCreateNewGame) {
@@ -675,6 +691,9 @@ export const mainViewSelector = createSelector(
         }
         if (friend) {
             return MainView.FRIEND;
+        }
+        if (showTeamSearch) {
+            return MainView.TEAM_SEARCH;
         }
         // Opened from the start screen or the profile.
         if (showTeam) {

@@ -3,6 +3,7 @@ import type {
     acceptTeamInviteAction,
     addFriendAction,
     changeTeamAction,
+    changeTeamRequestAction,
     createGameAction,
     createUserAction,
     declineGameAction,
@@ -23,11 +24,13 @@ import type {
     loadTeamAction,
     loadTeamChatAction,
     loadTeamInvitesAction,
+    loadTeamRequestAction,
     loadUserAction,
     loadUserProfileAction,
     loginAction,
     playBotTurnAction,
     removeFriendAction,
+    searchTeamsAction,
     sendMessageAction,
     sendTeamMessageAction,
     updateAvatarAction,
@@ -55,6 +58,7 @@ import type {
     SHOW_PROFILE,
     SHOW_TEAM,
     SHOW_TEAM_EDITOR,
+    SHOW_TEAM_SEARCH,
     START_PLAYING,
     START_PLAYING_QUIZ,
 } from '../actions/ui.actions';
@@ -70,6 +74,7 @@ type AppUiAction =
     | { type: typeof SELECT_FRIEND; friend: IUser | null }
     | { type: typeof SHOW_TEAM; show: boolean }
     | { type: typeof SHOW_TEAM_EDITOR; show: boolean }
+    | { type: typeof SHOW_TEAM_SEARCH; show: boolean }
     | { type: typeof SHOW_AVATAR_EDITOR; show: boolean }
     | { type: typeof SET_SHOW_ALL_QUIZZES; showAll: boolean }
     | { type: typeof SELECT_GAME; gameId: number | null }
@@ -104,6 +109,9 @@ type AppBackendAction =
     | typeof loadChatAction.ALL_ACTIONS_ONLY_TYPE
     | typeof loadTeamAction.ALL_ACTIONS_ONLY_TYPE
     | typeof changeTeamAction.ALL_ACTIONS_ONLY_TYPE
+    | typeof searchTeamsAction.ALL_ACTIONS_ONLY_TYPE
+    | typeof loadTeamRequestAction.ALL_ACTIONS_ONLY_TYPE
+    | typeof changeTeamRequestAction.ALL_ACTIONS_ONLY_TYPE
     | typeof loadTeamInvitesAction.ALL_ACTIONS_ONLY_TYPE
     | typeof acceptTeamInviteAction.ALL_ACTIONS_ONLY_TYPE
     | typeof declineTeamInviteAction.ALL_ACTIONS_ONLY_TYPE
