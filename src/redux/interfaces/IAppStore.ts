@@ -6,11 +6,11 @@ import type { LoadingState } from '../actions/requests.utils';
 import type { ICategory } from './ICategory';
 import type { IGame } from './IGame';
 import type { IMessage } from './IMessage';
-import type { IOpponent } from './IOpponent';
 import type { IQuestion } from './IQuestion';
 import type { IQuiz } from './IQuiz';
 import type { IQuizAnswer } from './IQuizAnswer';
 import type { IUser } from './IUser';
+import type { IUserSearch } from './IUserSearch';
 
 export interface IAppStore {
     entities: IStoreEntities;
@@ -22,7 +22,7 @@ export interface IStoreEntities {
     categories: Map<number, ICategory>;
     friends: IUser[];
     user: IUser | null;
-    foundUser: IOpponent | null;
+    userSearch: IUserSearch;
     gameQuestions: Map<number, number[]>;
     games: IGame[];
     questions: Map<number, IQuestion>;

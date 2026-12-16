@@ -972,10 +972,10 @@ export async function apiAddFriend(userId: string): Promise<{ added_id: string }
     return { added_id: userId };
 }
 
-export async function apiFindUser(searchName: string): Promise<IApiUserSearchResponse | IApiPopup> {
+/** Find a user by exact name; `qdOpponent` is `null` if there is none. */
+export async function apiFindUser(searchName: string): Promise<IApiUserSearchResponse> {
     const res = await magFindUser(getMagFetch(), getAuth(), searchName);
-    const opponent = magUserToOpponent(res.apiUser);
-    return { qdOpponent: opponent, users: [opponent] };
+    return { qdOpponent: res?.apiUser ? magUserToOpponent(res.apiUser) : null };
 }
 
 /**

@@ -37,7 +37,10 @@ export const refreshLoadingSelector = createSelector(loadingSelector, loadingSta
 
 export const userSelector = createSelector(entitiesSelector, entities => entities.user);
 
-export const foundUserSelector = createSelector(entitiesSelector, entities => entities.foundUser);
+export const foundUserSelector = createSelector(
+    entitiesSelector,
+    entities => entities.userSearch.user,
+);
 
 /** The games as loaded; a new list only if a game changed. */
 export const unsortedGamesSelector = createSelector(entitiesSelector, entities => entities.games);

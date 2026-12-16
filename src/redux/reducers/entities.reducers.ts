@@ -37,10 +37,10 @@ import type { AppAction } from '../interfaces/AppAction';
 import type { ICategory } from '../interfaces/ICategory';
 import type { IGame } from '../interfaces/IGame';
 import type { IMessage } from '../interfaces/IMessage';
-import type { IOpponent } from '../interfaces/IOpponent';
 import type { IQuestion } from '../interfaces/IQuestion';
 import type { IQuiz } from '../interfaces/IQuiz';
 import type { IUser } from '../interfaces/IUser';
+import type { IUserSearch } from '../interfaces/IUserSearch';
 import { immutableModifyAtPosition, immutableReplaceAtPositionOrAppend } from '../utils';
 
 export function loadingStates(
@@ -116,12 +116,19 @@ export function friends(state: IUser[] = [], action: AppAction): typeof state {
     }
 }
 
-export function foundUser(state: IOpponent | null = null, action: AppAction): typeof state {
+const NO_USER_SEARCH: IUserSearch = { name: null, user: null };
+
+/** The last user search. Answers to earlier searches can arrive later and are ignored. */
+export function userSearch(state: IUserSearch = NO_USER_SEARCH, action: AppAction): typeof state {
     switch (action.type) {
+        case findUserAction.REQUEST:
+            return { ...state, name: action.requestInfo.id };
         case findUserAction.RESPONSE:
-            return action.response.qdOpponent;
+            return action.requestInfo.id === state.name
+                ? { ...state, user: action.response.qdOpponent }
+                : state;
         case findUserAction.ERROR:
-            return null;
+            return action.requestInfo.id === state.name ? { ...state, user: null } : state;
         default:
             return state;
     }

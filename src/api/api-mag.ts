@@ -447,12 +447,15 @@ export async function magGetFriends(
     return magAuthedCall<IMagUserListResponse>(fetchRaw, auth, `${MAG_USER}/getFriends`);
 }
 
+/** Look a user up by exact name. The backend answers `null` if there is none. */
 export async function magFindUser(
     fetchRaw: MagRawFetch,
     auth: IMagAuth,
     username: string,
-): Promise<IMagUserResponse> {
-    return magAuthedCall<IMagUserResponse>(fetchRaw, auth, `${MAG_USER}/findUser`, { username });
+): Promise<IMagUserResponse | null> {
+    return magAuthedCall<IMagUserResponse | null>(fetchRaw, auth, `${MAG_USER}/findUser`, {
+        username,
+    });
 }
 
 export async function magAddFriend(
