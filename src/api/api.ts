@@ -48,7 +48,7 @@ import { botChance, mayBeFirstGame } from './botChances';
 import { botStrategy, botTurn, isBotTurn } from './botPlayer';
 import { dueBotEvents } from './eventBots';
 import type { IBotEvent } from './eventBots';
-import { loadSettings } from './gameSettings';
+import { cachedSettings, loadSettings } from './gameSettings';
 import type { IApiAvatarPart } from './IApiAvatarPart';
 import type { IApiBooleanResult } from './IApiBooleanResult';
 import type { IApiCategory } from './IApiCategory';
@@ -1042,6 +1042,17 @@ export async function apiFindUser(searchName: string): Promise<IApiUserSearchRes
     const res = await magFindUser(getMagFetch(), getAuth(), searchName);
     const opponent = magUserToOpponent(res.apiUser);
     return { qdOpponent: opponent, users: [opponent] };
+}
+
+/**
+ * Whether a finished round is submitted right away, even if the player's turn goes
+ * on. Uses the game settings loaded last, so that playing never waits for them.
+ */
+export function apiSubmitsEveryRound(): boolean {
+    const { locale } = getAuth();
+    const locales =
+        cachedSettings(locale)?.properties.ClassicGameConfig?.SubmitAnswersEveryRoundEnabledLocales;
+    return locales?.some(l => l.toLowerCase() === locale.toLowerCase()) ?? false;
 }
 
 /**

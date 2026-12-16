@@ -152,10 +152,18 @@ const mapApiGameToGame = (game: IApiGame): IGame => ({
     bot_turn: game.bot_turn,
 });
 
+/** Whether a response is older than the game we have: the backend never drops answers. */
+const isOutdated = (game: IApiGame, current: IGame): boolean =>
+    current.your_answers.length > game.your_answers.length ||
+    current.opponent_answers.length > game.opponent_answers.length;
+
 export function games(state: IGame[] = [], action: AppAction): typeof state {
     switch (action.type) {
         case loadGameListAction.RESPONSE:
-            return action.response.games.map(mapApiGameToGame);
+            return action.response.games.map(game => {
+                const oldGame = state.find(g => g.game_id === game.game_id);
+                return oldGame && isOutdated(game, oldGame) ? oldGame : mapApiGameToGame(game);
+            });
         case createGameAction.RESPONSE:
         case loadGameAction.RESPONSE:
         case giveUpGameAction.RESPONSE:
@@ -169,15 +177,9 @@ export function games(state: IGame[] = [], action: AppAction): typeof state {
             let newState = state;
             for (const game of action.response.games) {
                 const index = newState.findIndex(g => g.game_id === game.game_id);
-                newState = immutableModifyAtPosition(newState, index, oldGame => {
-                    if (
-                        oldGame.your_answers.length > game.your_answers.length ||
-                        oldGame.opponent_answers.length > game.opponent_answers.length
-                    ) {
-                        return oldGame;
-                    }
-                    return mapApiGameToGame(game);
-                });
+                newState = immutableModifyAtPosition(newState, index, oldGame =>
+                    isOutdated(game, oldGame) ? oldGame : mapApiGameToGame(game),
+                );
             }
             return newState;
         }

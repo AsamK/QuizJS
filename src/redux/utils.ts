@@ -1,4 +1,7 @@
+import { CATEGORIES_PER_ROUND, QUESTIONS_PER_ROUND } from '../consts';
+
 import type { IGameState, IQuizState } from './interfaces/IAppStore';
+import type { IGame } from './interfaces/IGame';
 import type { IQuestion } from './interfaces/IQuestion';
 
 export function getGameStateOrDefault(
@@ -11,6 +14,14 @@ export function getGameStateOrDefault(
     }
 
     return getDefaultGameState();
+}
+
+/** Whether our turn is over once we have given `answersLength` answers in total. */
+export function isTurnOver(game: IGame, answersLength: number, questionsLength: number): boolean {
+    return (
+        game.opponent_answers.length + QUESTIONS_PER_ROUND <= answersLength ||
+        answersLength >= questionsLength / CATEGORIES_PER_ROUND
+    );
 }
 
 export function getDefaultGameState(): IGameState {

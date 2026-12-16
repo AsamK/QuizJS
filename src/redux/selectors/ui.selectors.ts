@@ -25,6 +25,7 @@ import {
     getGameStateOrDefault,
     getOpponentAnswerIndexByPercentage,
     getQuizStateOrDefault,
+    isTurnOver,
 } from '../utils';
 
 import {
@@ -207,15 +208,12 @@ export const selectedGameShouldUpload = createSelector(
             return false;
         }
 
-        const questionsCount = questions == null ? QUESTIONS_PER_ROUND * 6 : questions.length;
+        const questionsCount =
+            questions == null ? QUESTIONS_PER_ROUND * CATEGORIES_PER_ROUND * 6 : questions.length;
         const pendingAnswersLength =
             gameState.pendingAnswers.length + (gameState.pendingSelectedAnswer === null ? 0 : 1);
 
-        return (
-            game.opponent_answers.length + QUESTIONS_PER_ROUND <=
-                game.your_answers.length + pendingAnswersLength ||
-            game.your_answers.length + pendingAnswersLength >= questionsCount / CATEGORIES_PER_ROUND
-        );
+        return isTurnOver(game, game.your_answers.length + pendingAnswersLength, questionsCount);
     },
 );
 

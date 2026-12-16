@@ -496,8 +496,18 @@ export interface IMagSettings {
 /** The game settings by name; only the ones used here are typed. */
 export interface IMagSettingsProperties {
     BotsSettings?: IMagBotsSettings;
+    ClassicGameConfig?: IMagClassicGameConfig;
     EventBotsSettings?: IMagEventBotsSettings;
     [name: string]: unknown;
+}
+
+/** The `ClassicGameConfig` property, as far as it is used here. */
+export interface IMagClassicGameConfig {
+    /**
+     * Locales in which every round is submitted by itself. Elsewhere the rounds of
+     * a turn are submitted together.
+     */
+    SubmitAnswersEveryRoundEnabledLocales?: string[];
 }
 
 /** The `BotsSettings` property or one of its overrides, as far as it is used here. */

@@ -1,3 +1,5 @@
+import type { IApiGame } from '../../api/IApiGame';
+import { QUESTIONS_PER_ROUND } from '../../consts';
 import {
     createGameAction,
     createUserAction,
@@ -149,6 +151,49 @@ export function showAnswer(state = false, action: AppAction): typeof state {
     }
 }
 
+/**
+ * The state of a game after the backend returned it. Answers it now has are no
+ * longer pending; a later round that is already being played goes on.
+ */
+function updateGameState(prev: IGameState | undefined, game: IApiGame): IGameState {
+    const answersLength = game.your_answers.length;
+    const newAnswers = answersLength - (prev?.current_answers_length ?? 0);
+    if (prev && newAnswers <= 0) {
+        // Nothing new, or an outdated response: the backend never drops answers.
+        return prev;
+    }
+    if (!prev || newAnswers > prev.pendingAnswers.length) {
+        return { ...getDefaultGameState(), current_answers_length: answersLength };
+    }
+    // A category we picked is only still of use if the next round has none yet.
+    const isCategoryOpen =
+        game.your_turn && game.cat_choices.length * QUESTIONS_PER_ROUND === answersLength;
+    return {
+        ...prev,
+        current_answers_length: answersLength,
+        pendingAnswers: prev.pendingAnswers.slice(newAnswers),
+        pendingQuestionTypes: prev.pendingQuestionTypes.slice(newAnswers),
+        selectedCategoryIndex: isCategoryOpen ? prev.selectedCategoryIndex : null,
+    };
+}
+
+function updateGameStates(
+    state: Map<number, IGameState>,
+    games: IApiGame[],
+): Map<number, IGameState> {
+    const newState = new Map(state);
+    let changed = false;
+    for (const game of games) {
+        const prev = state.get(game.game_id);
+        const next = updateGameState(prev, game);
+        if (next !== prev) {
+            newState.set(game.game_id, next);
+            changed = true;
+        }
+    }
+    return changed ? newState : state;
+}
+
 export function gameState(
     state: Map<number, IGameState> = new Map(),
     action: AppAction,
@@ -233,42 +278,13 @@ export function gameState(
             });
             return newState;
         }
-        case uploadRoundAction.RESPONSE: {
-            const newState = new Map(state);
-            newState.delete(action.response.game.game_id);
-            return newState;
-        }
-        case loadGameAction.RESPONSE: {
-            const game = action.response.game;
-            const prev = state.get(game.game_id);
-            if (prev && prev.current_answers_length === game.your_answers.length) {
-                return state;
-            }
-            const newState = new Map(state);
-            newState.set(game.game_id, {
-                ...getDefaultGameState(),
-                current_answers_length: game.your_answers.length,
-            });
-            return newState;
-        }
+        case uploadRoundAction.RESPONSE:
+        case loadGameAction.RESPONSE:
+            return updateGameStates(state, [action.response.game]);
         case loadGameListAction.RESPONSE:
         case loadGamesAction.RESPONSE:
         case playBotTurnAction.RESPONSE: {
-            let newState: typeof state | undefined;
-            for (const game of action.response.games) {
-                const prev = state.get(game.game_id);
-                if (prev && prev.current_answers_length === game.your_answers.length) {
-                    continue;
-                }
-                if (!newState) {
-                    newState = new Map(state);
-                }
-                newState.set(game.game_id, {
-                    ...getDefaultGameState(),
-                    current_answers_length: game.your_answers.length,
-                });
-            }
-            return newState || state;
+            return updateGameStates(state, action.response.games);
         }
         default:
             return state;

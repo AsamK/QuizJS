@@ -26,6 +26,7 @@ import {
     apiRequestUploadQuizRound,
     apiRequestUploadRound,
     apiSendMessage,
+    apiSubmitsEveryRound,
     apiUpdateAvatarParts,
     apiUpdateUser,
 } from '../api/api';
@@ -33,7 +34,7 @@ import type { RandomOpponent } from '../api/api';
 import { QuestionType } from '../api/IApiGame';
 import type { IApiAvatarPart } from '../api/IApiAvatarPart';
 import type { IApiPopup } from '../api/IApiPopup';
-import { CATEGORIES_PER_ROUND, QUESTIONS_PER_ROUND, STORAGE_KEY_COOKIE } from '../consts';
+import { QUESTIONS_PER_ROUND, STORAGE_KEY_COOKIE } from '../consts';
 
 import {
     addFriendAction,
@@ -76,8 +77,13 @@ import {
 import type { AppAction } from './interfaces/AppAction';
 import type { IAppStore } from './interfaces/IAppStore';
 import { MainView } from './MainView';
-import { gamesSelector, loadingSelector } from './selectors/entities.selectors';
 import {
+    gameQuestionsSelector,
+    gamesSelector,
+    loadingSelector,
+} from './selectors/entities.selectors';
+import {
+    gameIdToGameStateSelector,
     mainViewSelector,
     selectedGameIdSelector,
     selectedGameQuestionSelector,
@@ -90,6 +96,7 @@ import {
     selectedQuizStateSelector,
     showAnswerSelector,
 } from './selectors/ui.selectors';
+import { getGameStateOrDefault, isTurnOver } from './utils';
 
 export type AppThunkAction<R = void> = ThunkAction<R, IAppStore, undefined, AppAction>;
 export type AppThunkDispatch = ThunkDispatch<IAppStore, undefined, AppAction>;
@@ -521,16 +528,24 @@ export function sendMessageForGame(gameId: number, message: string): AppThunkAct
     };
 }
 
-export function uploadRoundForSelectedGame(): AppThunkAction {
+/**
+ * Upload the pending answers of a game. Only one upload per game runs at a time,
+ * but playing goes on meanwhile: if our turn was finished during the upload, the
+ * remaining answers are uploaded afterwards.
+ */
+function uploadRound(gameId: number): AppThunkAction {
     return (dispatch, getState) => {
         const state = getState();
-        const game = selectedGameSelector(state);
-        const questions = selectedGameQuestionsSelector(state);
-        if (game == null || questions == null) {
+        const game = gamesSelector(state).find(g => g.game_id === gameId);
+        if (
+            game == null ||
+            uploadRoundAction.getLoadingState(loadingSelector(state), gameId) ===
+                LoadingState.LOADING
+        ) {
             return;
         }
 
-        const gameState = selectedGameStateSelector(state);
+        const gameState = getGameStateOrDefault(gameIdToGameStateSelector(state), gameId);
 
         const pendingAnswers =
             gameState.pendingSelectedAnswer === null
@@ -542,19 +557,54 @@ export function uploadRoundForSelectedGame(): AppThunkAction {
                 ? gameState.pendingQuestionTypes
                 : [...gameState.pendingQuestionTypes, gameState.pendingSelectedQuestionType];
 
-        void handleRequest(
-            dispatch,
-            () =>
-                apiRequestUploadRound(
-                    game.game_id,
-                    0,
-                    gameState.selectedCategoryIndex || 0,
-                    [...game.your_answers, ...pendingAnswers],
-                    [...game.your_question_types, ...pendingQuestionTypes],
-                ),
-            uploadRoundAction,
-            { id: game.game_id },
-        ).then(() => dispatch(playBotTurns()));
+        const answers = [...game.your_answers, ...pendingAnswers];
+        load(
+            handleRequest(
+                dispatch,
+                () =>
+                    apiRequestUploadRound(
+                        gameId,
+                        0,
+                        gameState.selectedCategoryIndex || 0,
+                        answers,
+                        [...game.your_question_types, ...pendingQuestionTypes],
+                    ),
+                uploadRoundAction,
+                { id: gameId },
+            )
+                .then(() => dispatch(playBotTurns()))
+                .finally(() => dispatch(uploadRoundFinishedSince(gameId, answers.length))),
+        );
+    };
+}
+
+/** Upload a finished turn if it has more than the `uploadedLength` answers of the last upload. */
+function uploadRoundFinishedSince(gameId: number, uploadedLength: number): AppThunkAction {
+    return (dispatch, getState) => {
+        const state = getState();
+        const game = gamesSelector(state).find(g => g.game_id === gameId);
+        const questions = gameQuestionsSelector(state).get(gameId);
+        if (game == null || questions == null) {
+            return;
+        }
+        const { pendingAnswers } = getGameStateOrDefault(gameIdToGameStateSelector(state), gameId);
+        const answersLength = game.your_answers.length + pendingAnswers.length;
+        if (
+            pendingAnswers.length > 0 &&
+            answersLength > uploadedLength &&
+            isTurnOver(game, answersLength, questions.length)
+        ) {
+            dispatch(uploadRound(gameId));
+        }
+    };
+}
+
+export function uploadRoundForSelectedGame(): AppThunkAction {
+    return (dispatch, getState) => {
+        const gameId = selectedGameIdSelector(getState());
+        if (gameId != null) {
+            dispatch(uploadRound(gameId));
+        }
     };
 }
 
@@ -602,15 +652,13 @@ export function nextQuestionSelectedGame(): AppThunkAction {
 
         const pendingAnswersLength = gameState.pendingAnswers.length + 1;
 
-        if (
-            game.opponent_answers.length + QUESTIONS_PER_ROUND <=
-                game.your_answers.length + pendingAnswersLength ||
-            game.your_answers.length + pendingAnswersLength >=
-                questions.length / CATEGORIES_PER_ROUND
-        ) {
-            dispatch(uploadRoundForSelectedGame());
-            dispatch(finishRound(gameId));
-        } else if (pendingAnswersLength % QUESTIONS_PER_ROUND === 0) {
+        if (pendingAnswersLength % QUESTIONS_PER_ROUND === 0) {
+            const answersLength = game.your_answers.length + pendingAnswersLength;
+            // Answers that are not uploaded now, or whose upload fails, stay pending
+            // and are uploaded together with the next round.
+            if (isTurnOver(game, answersLength, questions.length) || apiSubmitsEveryRound()) {
+                dispatch(uploadRoundForSelectedGame());
+            }
             dispatch(finishRound(gameId));
         } else {
             dispatch(nextQuestion(gameId, Date.now()));

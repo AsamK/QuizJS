@@ -208,7 +208,6 @@ function Game(): React.ReactElement {
                         showLoadingIndicator={isUploading}
                         onClick={() => onPlay(game.game_id)}
                         disabled={
-                            isUploading ||
                             !game.your_turn ||
                             (game.state !== GameState.ACTIVE &&
                                 game.state !== GameState.REQUESTED &&

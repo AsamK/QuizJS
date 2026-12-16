@@ -51,6 +51,11 @@ async function reload(fetchRaw: MagRawFetch, locale: string): Promise<void> {
     }
 }
 
+/** The game settings loaded last, possibly outdated, or `null` if there are none yet. */
+export function cachedSettings(locale: string): IMagSettings | null {
+    return readCache(locale)?.settings ?? null;
+}
+
 /**
  * The game settings. Never rejects: if they cannot be loaded it resolves to
  * outdated ones or, without any, to `null`.
@@ -67,5 +72,5 @@ export async function loadSettings(
         });
         await pendingLoad;
     }
-    return readCache(locale)?.settings ?? null;
+    return cachedSettings(locale);
 }
