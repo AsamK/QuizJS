@@ -346,6 +346,22 @@ export function loadGameScreen(gameId: number): AppThunkAction {
     };
 }
 
+/**
+ * Reload what a push can be about: the games and, on the game screen, the chat with
+ * the opponent. A push doesn't say reliably which of them changed.
+ */
+export function refreshAfterPush(): AppThunkAction {
+    return (dispatch, getState) => {
+        // Also updates the game that is open.
+        dispatch(loadGameList());
+        const state = getState();
+        const opponentId = selectedGameSelector(state)?.opponent.user_id;
+        if (opponentId && mainViewSelector(state) === MainView.GAME) {
+            dispatch(loadChat(opponentId));
+        }
+    };
+}
+
 /** Data of the profile screen; the statistics load their own. */
 export function loadProfileScreen(): AppThunkAction {
     return dispatch => {

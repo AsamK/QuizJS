@@ -7,11 +7,20 @@ import {
     notificationsSupported,
     subscribeNotifications,
 } from '../notifications';
-import { registerPush, storePushGames } from '../push/pushClient';
+import { registerPush, storePushChat, storePushGames } from '../push/pushClient';
 import { selectGame, showCreateNewGame, showProfile } from '../redux/actions/ui.actions';
+import { MainView } from '../redux/MainView';
 import { gamesSelector } from '../redux/selectors/entities.selectors';
+import {
+    mainViewSelector,
+    selectedGameMessagesSelector,
+    selectedGameSelector,
+} from '../redux/selectors/ui.selectors';
 import { useThunkDispatch } from '../redux/store';
-import { loadGameList } from '../redux/thunks';
+import { refreshAfterPush } from '../redux/thunks';
+
+/** One event can cause several pushes at once; wait this long to reload only once. */
+const PUSH_REFRESH_DELAY_MS = 200;
 
 /** Whether game notifications are on; updates when they are turned on or off. */
 export function useNotificationsEnabled(): boolean {
@@ -25,7 +34,7 @@ export function useNotificationsSupported(): boolean {
 
 /**
  * Wires the app to the push notifications shown by the service worker: keeps
- * the push registration and the worker's last seen game list current, and
+ * the push registration and the worker's last seen games and chats current, and
  * handles the worker's messages (a clicked notification, or a push while the
  * app is visible).
  */
@@ -33,6 +42,9 @@ export function useGameNotifications(loggedIn: boolean): void {
     const enabled = useNotificationsEnabled();
     const games = useSelector(gamesSelector);
     const initialGames = React.useRef(games);
+    const isGameShown = useSelector(mainViewSelector) === MainView.GAME;
+    const opponentId = useSelector(selectedGameSelector)?.opponent.user_id;
+    const newestMessage = useSelector(selectedGameMessagesSelector).at(-1)?.created_at;
     const dispatch = useThunkDispatch();
 
     // Register on login and when turned on, so the backend has this browser's
@@ -55,11 +67,21 @@ export function useGameNotifications(loggedIn: boolean): void {
         }
     }, [games, enabled]);
 
+    // The same for the chat shown with a game.
+    React.useEffect(() => {
+        if (enabled && isGameShown && opponentId && newestMessage) {
+            void storePushChat(opponentId, new Date(newestMessage).getTime()).catch(() => {
+                /* best effort */
+            });
+        }
+    }, [enabled, isGameShown, opponentId, newestMessage]);
+
     React.useEffect(() => {
         if (!('serviceWorker' in navigator)) {
             return;
         }
         const serviceWorker = navigator.serviceWorker;
+        let refreshTimer: ReturnType<typeof setTimeout> | undefined;
         function onMessage(event: MessageEvent) {
             const data = event.data as { type?: unknown; gameId?: unknown } | null;
             if (data?.type === NOTIFICATION_CLICK_MESSAGE && typeof data.gameId === 'number') {
@@ -67,10 +89,17 @@ export function useGameNotifications(loggedIn: boolean): void {
                 dispatch(showProfile(false));
                 dispatch(selectGame(data.gameId));
             } else if (data?.type === PUSH_REFRESH_MESSAGE) {
-                dispatch(loadGameList());
+                clearTimeout(refreshTimer);
+                refreshTimer = setTimeout(
+                    () => dispatch(refreshAfterPush()),
+                    PUSH_REFRESH_DELAY_MS,
+                );
             }
         }
         serviceWorker.addEventListener('message', onMessage);
-        return () => serviceWorker.removeEventListener('message', onMessage);
+        return () => {
+            clearTimeout(refreshTimer);
+            serviceWorker.removeEventListener('message', onMessage);
+        };
     }, [dispatch]);
 }

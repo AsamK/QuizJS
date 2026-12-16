@@ -33,6 +33,7 @@ type GameEnding = 'opponent_gave_up' | 'opponent_declined' | 'opponent_timed_out
 
 /** A freshly loaded game, with the details only its notification needs. */
 export interface INotifyGameUpdate extends INotifyGame {
+    opponent_user_id: string | null;
     ending: GameEnding | null;
 }
 
@@ -111,6 +112,7 @@ export function magNotifyGames(
             turn_reminder_at: play.turnReminderAt,
             opponent_answers: opponentAnswers,
             opponent: { name: opponent ? opponent.name : 'Zufälliger Gegner' },
+            opponent_user_id: opponent ? String(opponent.userId) : null,
             ending,
         };
     });

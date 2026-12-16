@@ -1,6 +1,6 @@
 // Tiny IndexedDB key/value store shared by the page and the service worker.
 // localStorage is not available in a worker, so the data the push handler needs
-// (the session to call the backend with, the last seen game list to diff
+// (the session to call the backend with, the last seen game list and chats to diff
 // against, and the Firebase installation/token) lives here instead.
 
 import type { IMagAuth } from '../api/models';
@@ -27,6 +27,11 @@ export interface IFcmRegistration {
 interface PushStoreShape {
     auth: IMagAuth;
     games: INotifyGame[];
+    /**
+     * Per opponent's user id when the newest known message of the chat with them was
+     * sent, in ms since the epoch.
+     */
+    chats: Record<string, number>;
     installation: IFirebaseInstallation;
     fcm: IFcmRegistration;
 }

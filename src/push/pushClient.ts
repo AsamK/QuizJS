@@ -89,6 +89,17 @@ export function unregisterPush(): Promise<void> {
     });
 }
 
+/**
+ * Store that the chat with an opponent was shown in the app up to its newest message
+ * (sent at `newestAt`, in ms since the epoch), so the worker doesn't announce it.
+ */
+export async function storePushChat(opponentId: string, newestAt: number): Promise<void> {
+    const chats = await pushDbGet('chats');
+    if (newestAt > (chats?.[opponentId] ?? 0)) {
+        await pushDbSet('chats', { ...chats, [opponentId]: newestAt });
+    }
+}
+
 /** Store a game list the app loaded as the worker's baseline for the next push. */
 export async function storePushGames(games: readonly IGame[]): Promise<void> {
     const snapshot: INotifyGame[] = games.map(game => ({

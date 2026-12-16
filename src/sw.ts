@@ -1,9 +1,12 @@
 /// <reference lib="es2015" />
 /// <reference lib="webworker" />
 declare var self: ServiceWorkerGlobalScope;
+import type { IMagAuth } from './api/models';
 import { NOTIFICATION_CLICK_MESSAGE, PUSH_REFRESH_MESSAGE } from './consts';
+import { chatNotifications } from './push/chatNotifications';
 import { registerPushToken } from './push/fcm';
 import { fetchNotifyGames, gameNotifications } from './push/gameNotifications';
+import type { INotifyGameUpdate } from './push/gameNotifications';
 import { pushDbGet, pushDbSet } from './push/pushDb';
 import { createMagFetch } from './settings';
 
@@ -63,7 +66,7 @@ self.addEventListener('fetch', event => {
 // Opens the app on a clicked game notification.
 self.addEventListener('notificationclick', event => {
     event.notification.close();
-    const data = event.notification.data as { gameId?: number } | null;
+    const data = event.notification.data as { gameId?: number | null } | null;
     event.waitUntil(
         (async () => {
             const windows = await self.clients.matchAll({
@@ -81,8 +84,8 @@ self.addEventListener('notificationclick', event => {
 });
 
 // A push from the Quiz backend doesn't say what happened (at most which list or room
-// changed), so reload the game list, diff it against the last seen one and show a
-// notification for what happened in a game.
+// changed), so reload the game list and the chats, diff them against the last seen
+// ones and show notifications for what is new.
 // One event can cause several pushes at once: handle them one after the other, so
 // each is compared with the list the previous one stored.
 let pushQueue: Promise<void> = Promise.resolve();
@@ -119,18 +122,43 @@ async function handlePush(): Promise<void> {
     // No baseline yet (the app hasn't loaded a game list since notifications were
     // turned on): adopt this list silently so the next push can diff against it,
     // instead of announcing every existing game at once.
-    if (previous == null) {
-        return;
+    if (previous != null) {
+        for (const { title, body, gameId } of gameNotifications(previous, games)) {
+            await showNotification(title, body, `game-${gameId}`, gameId);
+        }
     }
-    for (const notification of gameNotifications(previous, games)) {
-        await self.registration.showNotification(notification.title, {
-            body: notification.body,
-            tag: `game-${notification.gameId}`,
-            // Alert again if an older notification of the game is still shown.
-            renotify: true,
-            data: { gameId: notification.gameId },
-        } as NotificationOptions);
+    await notifyChats(auth, games);
+}
+
+/** Show the chat messages that arrived since the last check. */
+async function notifyChats(auth: IMagAuth, games: readonly INotifyGameUpdate[]): Promise<void> {
+    const previous = await pushDbGet('chats');
+    const { notifications, times } = await chatNotifications(
+        createMagFetch(),
+        auth,
+        previous,
+        games,
+    );
+    await pushDbSet('chats', times);
+    for (const { title, body, chatThreadId, gameId } of notifications) {
+        await showNotification(title, body, `chat-${chatThreadId}`, gameId);
     }
+}
+
+/** Show a notification that opens the game `gameId`, or just the app if `null`. */
+function showNotification(
+    title: string,
+    body: string,
+    tag: string,
+    gameId: number | null,
+): Promise<void> {
+    return self.registration.showNotification(title, {
+        body,
+        tag,
+        // Alert again if an older notification with the same tag is still shown.
+        renotify: true,
+        data: { gameId },
+    } as NotificationOptions);
 }
 
 // The browser can rotate the push subscription; get a fresh FCM token and
