@@ -476,30 +476,6 @@ export async function magRemoveFriend(
 }
 
 // ---------------------------------------------------------------------------
-// Leaderboards  (account endpoints)
-// ---------------------------------------------------------------------------
-
-export async function magGlobalTopList(
-    fetchRaw: MagRawFetch,
-    auth: IMagAuth,
-    deltaDays = 0,
-): Promise<IMagUserListResponse> {
-    return magAuthedCall<IMagUserListResponse>(fetchRaw, auth, `${MAG_USER}/globalTopList`, {
-        deltaDays,
-    });
-}
-
-export async function magFriendsTopList(
-    fetchRaw: MagRawFetch,
-    auth: IMagAuth,
-    deltaDays = 0,
-): Promise<IMagUserListResponse> {
-    return magAuthedCall<IMagUserListResponse>(fetchRaw, auth, `${MAG_USER}/friendsTopList`, {
-        deltaDays,
-    });
-}
-
-// ---------------------------------------------------------------------------
 // Statistics  (account endpoints)
 // ---------------------------------------------------------------------------
 

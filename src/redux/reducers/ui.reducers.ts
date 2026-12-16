@@ -4,7 +4,6 @@ import {
     createGameAction,
     createUserAction,
     declineGameAction,
-    loadGameAction,
     loadGameListAction,
     loadGamesAction,
     loadQuizAction,
@@ -33,7 +32,6 @@ import {
     SHOW_PROFILE,
     START_PLAYING,
     START_PLAYING_QUIZ,
-    STOP_PLAYING,
 } from '../actions/ui.actions';
 import type { AppAction } from '../interfaces/AppAction';
 import type { IGameState, IQuizState } from '../interfaces/IAppStore';
@@ -129,7 +127,6 @@ export function isPlaying(state = false, action: AppAction): typeof state {
             return true;
         case SELECT_GAME:
         case SELECT_QUIZ:
-        case STOP_PLAYING:
         case FINISH_ROUND:
         case FINISH_ROUND_QUIZ:
             return false;
@@ -279,7 +276,6 @@ export function gameState(
             return newState;
         }
         case uploadRoundAction.RESPONSE:
-        case loadGameAction.RESPONSE:
             return updateGameStates(state, [action.response.game]);
         case loadGameListAction.RESPONSE:
         case loadGamesAction.RESPONSE:

@@ -1,7 +1,7 @@
 # QuizJS
 
 Unofficial web app for Quiz. The app runs completely client-side in the user’s browser. Supports creating new accounts, playing and creating games.
-To communicate with the official servers, the app needs a server side proxy script (due to CORS not being enabled): `proxy.cgi`.
+To communicate with the official servers, the app needs a server side proxy script (due to CORS not being enabled): `proxy.php`.
 The account information is stored in the browser’s localStorage.
 
 Before building the app, create your own `settings.ts` file in `src/` by copying `settings.sample.ts`.

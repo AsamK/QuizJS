@@ -16,14 +16,12 @@ import {
     MagError,
     magFindUser,
     magForgotPassword,
-    magFriendsTopList,
     magGameResign,
     magGetFriendStatistics,
     magGetPlayerStatistics,
     magGetQuiz,
     magGetFriends,
     magGetQuizzes,
-    magGlobalTopList,
     magInviteFriendToGame,
     magIsBot,
     magLeaveRoom,
@@ -33,7 +31,6 @@ import {
     magReadGamePlayState,
     magRefreshGames,
     magRegister,
-    magRegisterPushId,
     magRemoveFriend,
     magRoomPlayers,
     magStartChatThread,
@@ -895,14 +892,6 @@ export async function apiUpdateAvatarParts(
     };
 }
 
-export async function apiAddDeviceTokenAndroid(
-    deviceToken: string,
-    _deviceType: string,
-): Promise<IApiBooleanResult> {
-    await magRegisterPushId(getMagFetch(), getAuth(), deviceToken, deviceToken);
-    return { t: true };
-}
-
 /** The own account (name, email, avatar), without games, quizzes or friends. */
 export async function apiRequestUser(): Promise<{ user: IApiUser }> {
     // getAuth() also restores the persisted own profile (incl. email) into
@@ -949,16 +938,6 @@ export async function apiRequestChatMessages(
     opponentUserId: string,
 ): Promise<IApiSendMessageResponse> {
     return { m: await loadChatWith(getAuth(), opponentUserId) };
-}
-
-export async function apiRequestGame(gameId: number): Promise<IApiGameResponse> {
-    const auth = getAuth();
-    const { room, inviter } = await findRoom(auth, gameId);
-    return gameResponse(room, auth, inviter);
-}
-
-export async function apiRequestGameM(gameId: number): Promise<IApiGameResponse> {
-    return apiRequestGame(gameId);
 }
 
 export async function apiCreateGame(
@@ -1196,79 +1175,6 @@ export async function apiRequestUploadQuizRound(
         throw new Error(`Quiz ${quizId} not found`);
     }
     return { quiz: mapMagQuiz(quiz) };
-}
-export interface IApiDailyChallengeQuestion {
-    type: 'text';
-    revision: string;
-    revision_id: number;
-    question: string;
-    wrong1: string;
-    wrong2: string;
-    wrong3: string;
-    correct: string;
-    image: null;
-    created: string; // 2018-07-06T13:02:52.000000+00:00
-    locale: string; // "de_DE"
-}
-
-export interface IApiDailyChallengeResponse {
-    todaysChallenge: {
-        locale: string; // de-DE
-        challengeDate: string; // "2019-01-20",
-        questions: {
-            id: number;
-            name: string;
-            color: string;
-            questions: IApiDailyChallengeQuestion[];
-        }[];
-    };
-    tomorrowsCategory: {
-        id: number;
-        name: string;
-        color: string;
-    };
-}
-
-export function apiRequestDailyChallenge(
-    _challengeSize: number,
-): Promise<IApiDailyChallengeResponse> {
-    // Not ported: the classic daily challenge has no equivalent on the MAG
-    // backend (it became the separate "DailyQuiz" feature).
-    return Promise.reject(new Error('Daily challenge is not supported on the MAG backend'));
-}
-
-export interface IApiDailyChallengeUploadResponse {
-    locale: string; // de-DE
-    friendTopList: IApiRatingUser[];
-    maxScore: number;
-    topList: IApiRatingUser[];
-}
-
-export function apiUploadDailyChallenge(_score: number): Promise<IApiDailyChallengeUploadResponse> {
-    // Not ported — see apiRequestDailyChallenge.
-    return Promise.reject(new Error('Daily challenge is not supported on the MAG backend'));
-}
-
-export interface IApiRatingUser extends IApiOpponent {
-    score: number;
-}
-
-export interface IApiTopListRatingResponse {
-    users: IApiRatingUser[];
-}
-
-export async function apiRequestTopListRating(mode = 2): Promise<IApiTopListRatingResponse> {
-    const auth = getAuth();
-    // mode 1 = friends list; anything else = global rating list.
-    const res =
-        mode === 1
-            ? await magFriendsTopList(getMagFetch(), auth)
-            : await magGlobalTopList(getMagFetch(), auth);
-    const users: IApiRatingUser[] = asList(res.apiUserList).map(u => ({
-        ...magUserToOpponent(u),
-        score: Number(u.score ?? u.rating) || 0,
-    }));
-    return { users };
 }
 
 export async function apiRequestStats(): Promise<IApiStats> {

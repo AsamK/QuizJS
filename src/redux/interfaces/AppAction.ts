@@ -10,7 +10,6 @@ import type {
     inviteFromBotAction,
     loadChatAction,
     loadFriendsAction,
-    loadGameAction,
     loadGameListAction,
     loadGamesAction,
     loadGameStatsAction,
@@ -46,7 +45,6 @@ import type {
     SHOW_PROFILE,
     START_PLAYING,
     START_PLAYING_QUIZ,
-    STOP_PLAYING,
 } from '../actions/ui.actions';
 
 import type { IGameState, IQuizState } from './IAppStore';
@@ -60,7 +58,6 @@ type AppUiAction =
     | { type: typeof SET_SHOW_ALL_QUIZZES; showAll: boolean }
     | { type: typeof SELECT_GAME; gameId: number | null }
     | { type: typeof START_PLAYING; gameId: number; timestamp: number }
-    | { type: typeof STOP_PLAYING }
     | { type: typeof SELECT_CATEGORY; gameId: number; categoryId: number; timestamp: number }
     | {
           type: typeof SELECT_ANSWER;
@@ -95,7 +92,6 @@ type AppBackendAction =
     | typeof playBotTurnAction.ALL_ACTIONS_ONLY_TYPE
     | typeof uploadRoundAction.ALL_ACTIONS_ONLY_TYPE
     | typeof sendGameMessageAction.ALL_ACTIONS_ONLY_TYPE
-    | typeof loadGameAction.ALL_ACTIONS_ONLY_TYPE
     | typeof loadGamesAction.ALL_ACTIONS_ONLY_TYPE
     | typeof loadQuizAction.ALL_ACTIONS_ONLY_TYPE
     | typeof uploadQuizRoundAction.ALL_ACTIONS_ONLY_TYPE

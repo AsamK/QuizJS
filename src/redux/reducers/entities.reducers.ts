@@ -15,7 +15,6 @@ import {
     INITIAL_MESSAGES,
     loadChatAction,
     loadFriendsAction,
-    loadGameAction,
     loadGameListAction,
     loadGamesAction,
     loadGameStatsAction,
@@ -166,7 +165,6 @@ export function games(state: IGame[] = [], action: AppAction): typeof state {
                 return oldGame && isOutdated(game, oldGame) ? oldGame : mapApiGameToGame(game);
             });
         case createGameAction.RESPONSE:
-        case loadGameAction.RESPONSE:
         case giveUpGameAction.RESPONSE:
         case uploadRoundAction.RESPONSE: {
             const game = action.response.game;
@@ -202,7 +200,6 @@ export function gameQuestions(
 ): typeof state {
     switch (action.type) {
         case createGameAction.RESPONSE:
-        case loadGameAction.RESPONSE:
         case uploadRoundAction.RESPONSE: {
             const game = action.response.game;
             if (game.questions.length === 0) {
@@ -244,7 +241,6 @@ export function gameImageQuestions(
 ): typeof state {
     switch (action.type) {
         case createGameAction.RESPONSE:
-        case loadGameAction.RESPONSE:
         case uploadRoundAction.RESPONSE: {
             const game = action.response.game;
             if (game.image_questions.length === 0) {
@@ -306,7 +302,6 @@ export function questions(
 ): typeof state {
     switch (action.type) {
         case createGameAction.RESPONSE:
-        case loadGameAction.RESPONSE:
         case uploadRoundAction.RESPONSE: {
             const game = action.response.game;
             if (game.questions.length === 0) {
@@ -353,7 +348,6 @@ export function categories(
 ): typeof state {
     switch (action.type) {
         case createGameAction.RESPONSE:
-        case loadGameAction.RESPONSE:
         case uploadRoundAction.RESPONSE: {
             const game = action.response.game;
             if (game.questions.length === 0) {
@@ -485,8 +479,7 @@ export function messages(state: IMessage[] = [], action: AppAction): typeof stat
             return action.messages;
         case createGameAction.RESPONSE:
         case giveUpGameAction.RESPONSE:
-        case uploadRoundAction.RESPONSE:
-        case loadGameAction.RESPONSE: {
+        case uploadRoundAction.RESPONSE: {
             const newState = [...state];
             for (const message of action.response.game.messages) {
                 if (state.some(m => m.id === message.id)) {

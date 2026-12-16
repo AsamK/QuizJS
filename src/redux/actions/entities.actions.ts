@@ -160,14 +160,6 @@ export const inviteFromBotAction = new ActionType<
     { id: number }
 >('INVITE_FROM_BOT_REQUEST', 'INVITE_FROM_BOT_RESPONSE', 'INVITE_FROM_BOT_ERROR');
 
-export const loadGameAction = new ActionType<
-    'LOAD_GAME_REQUEST',
-    'LOAD_GAME_RESPONSE',
-    'LOAD_GAME_ERROR',
-    IApiGameResponse,
-    IApiPopup
->('LOAD_GAME_REQUEST', 'LOAD_GAME_RESPONSE', 'LOAD_GAME_ERROR');
-
 export const loadGamesAction = new ActionType<
     'LOAD_GAMES_REQUEST',
     'LOAD_GAMES_RESPONSE',

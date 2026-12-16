@@ -52,12 +52,6 @@ export const startPlaying = (gameId: number, timestamp: number): AppAction => ({
     type: START_PLAYING,
 });
 
-export const STOP_PLAYING = 'STOP_PLAYING';
-
-export const stopPlaying = (): AppAction => ({
-    type: STOP_PLAYING,
-});
-
 export const SELECT_CATEGORY = 'SELECT_CATEGORY';
 
 export const selectCategory = (

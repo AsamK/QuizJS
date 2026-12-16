@@ -2,7 +2,7 @@ import type { MagRawFetch } from './api/api-mag';
 import { MAG_HOST } from './api/api-mag';
 import { proxiedFetch } from './utils/utils';
 
-const PROXY_URL = 'https://example.com/proxy.cgi';
+const PROXY_URL = 'https://example.com/proxy.php';
 
 export const QD_SERVER = {
     // The account's Quiz region (xx_XX). Classic Quiz accounts are
