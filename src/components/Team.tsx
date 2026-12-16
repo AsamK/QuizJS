@@ -6,12 +6,20 @@ import { selectFriend, showTeam, showTeamEditor } from '../redux/actions/ui.acti
 import { teamSelector, userSelector } from '../redux/selectors/entities.selectors';
 import {
     changeTeamLoadingSelector,
+    finishedUserSearchSelector,
     sendTeamMessageLoadingSelector,
     teamChatItemsSelector,
 } from '../redux/selectors/ui.selectors';
 import { useThunkDispatch } from '../redux/store';
-import { answerTeamRequest, leaveTeam, loadTeamScreen, sendTeamMessage } from '../redux/thunks';
+import {
+    answerTeamRequest,
+    leaveTeam,
+    loadTeamScreen,
+    searchUser,
+    sendTeamMessage,
+} from '../redux/thunks';
 import { teamMottoText } from '../utils/teamMottos';
+import { debounce } from '../utils/utils';
 
 import Avatar from './Avatar';
 import { Button } from './Button';
@@ -21,6 +29,7 @@ import { Modal } from './modals/Modal';
 import { ModalDialog } from './modals/ModalDialog';
 import { ModalDialogOptions } from './modals/ModalDialogOptions';
 import './Team.css';
+import { TeamActionButton } from './TeamActionButton';
 import TeamCrest from './TeamCrest';
 import { Time } from './Time';
 import { activateOnKey, useRefresh } from './utils';
@@ -62,6 +71,84 @@ function memberRole(team: IApiTeam, userId: string): string | null {
     return team.moderator_ids.includes(userId) ? 'Moderator' : null;
 }
 
+interface IMembersProps {
+    team: IApiTeam;
+    ownUserId: string;
+}
+
+/** The members, and a search that also finds another user by their exact name to invite. */
+function Members({ team, ownUserId }: IMembersProps): React.ReactElement<IMembersProps> {
+    const userSearch = useSelector(finishedUserSearchSelector);
+    const dispatch = useThunkDispatch();
+
+    const [text, setText] = React.useState('');
+    const name = text.trim();
+
+    const searchUserDebounced = React.useMemo(
+        () =>
+            debounce((searchedName: string) => {
+                if (searchedName) {
+                    dispatch(searchUser(searchedName));
+                }
+            }, 300),
+        [dispatch],
+    );
+
+    const members = team.members
+        .filter(({ user }) => user.name.toLowerCase().includes(name.toLowerCase()))
+        .sort((a, b) => b.last_active_at - a.last_active_at);
+    // Not the result for what was in the field before.
+    const isSearched = name !== '' && userSearch?.name === name;
+    const foundUser = isSearched ? userSearch.user : null;
+    const isMember = team.members.some(({ user }) => user.user_id === foundUser?.user_id);
+
+    return (
+        <>
+            <h3>
+                Mitglieder ({team.members.length}/{team.max_members}):
+            </h3>
+            <input
+                className="qd-team_search"
+                type="search"
+                placeholder="Mitglied oder Spieler suchen"
+                aria-label="Mitglied oder Spieler suchen"
+                value={text}
+                onChange={e => {
+                    setText(e.target.value);
+                    searchUserDebounced(e.target.value.trim());
+                }}
+            />
+            {foundUser && !isMember ? (
+                <div className="qd-team_user">
+                    <span className="qd-team_user-name">
+                        <Avatar
+                            avatarCode={foundUser.avatar_code}
+                            avatarParts={foundUser.avatar_parts}
+                        />
+                        {foundUser.name}
+                    </span>
+                    <TeamActionButton userId={foundUser.user_id} name={foundUser.name} />
+                </div>
+            ) : null}
+            <div className="qd-team_members">
+                {members.map(member => (
+                    <Member
+                        key={member.user.user_id}
+                        member={member}
+                        role={memberRole(team, member.user.user_id)}
+                        onSelect={
+                            member.user.user_id === ownUserId
+                                ? undefined
+                                : () => dispatch(selectFriend(member.user))
+                        }
+                    />
+                ))}
+            </div>
+            {isSearched && !foundUser && members.length === 0 ? <p>Niemanden gefunden.</p> : null}
+        </>
+    );
+}
+
 interface IRequestProps {
     request: IApiTeamRequest;
 }
@@ -72,8 +159,8 @@ function Request({ request }: IRequestProps): React.ReactElement<IRequestProps> 
     const isChanging = useSelector(changeTeamLoadingSelector);
     const dispatch = useThunkDispatch();
     return (
-        <div className="qd-team_request">
-            <span className="qd-team_request-name">
+        <div className="qd-team_user">
+            <span className="qd-team_user-name">
                 <Avatar avatarCode={user.avatar_code} avatarParts={user.avatar_parts} />
                 {user.name}
             </span>
@@ -176,7 +263,6 @@ function Team(): React.ReactElement {
     const isCaptain = team.captain_id === ownUserId;
     const canAnswerRequests = isCaptain || team.moderator_ids.includes(ownUserId);
     const motto = teamMottoText(team.motto);
-    const members = [...team.members].sort((a, b) => b.last_active_at - a.last_active_at);
 
     return (
         <div className="qd-team">
@@ -199,23 +285,7 @@ function Team(): React.ReactElement {
                     ))}
                 </>
             ) : null}
-            <h3>
-                Mitglieder ({members.length}/{team.max_members}):
-            </h3>
-            <div className="qd-team_members">
-                {members.map(member => (
-                    <Member
-                        key={member.user.user_id}
-                        member={member}
-                        role={memberRole(team, member.user.user_id)}
-                        onSelect={
-                            member.user.user_id === ownUserId
-                                ? undefined
-                                : () => dispatch(selectFriend(member.user))
-                        }
-                    />
-                ))}
-            </div>
+            <Members team={team} ownUserId={ownUserId} />
             {team.chat_thread_id == null ? null : (
                 <>
                     <h3>Team-Chat:</h3>

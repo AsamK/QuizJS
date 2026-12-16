@@ -49,6 +49,8 @@ export const refreshLoadingSelector = createSelector(loadingSelector, loadingSta
 
 export const userSelector = createSelector(entitiesSelector, entities => entities.user);
 
+export const userSearchSelector = createSelector(entitiesSelector, entities => entities.userSearch);
+
 export const foundUserSelector = createSelector(
     entitiesSelector,
     entities => entities.userSearch.user,

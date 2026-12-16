@@ -643,9 +643,10 @@ export function inviteToTeam(userId: string): AppThunkAction {
     };
 }
 
-/** Data of the team screen: the team and then its chat, which may be a new one. */
+/** Data of the team screen: the invites, the team and then its chat, which may be a new one. */
 export function loadTeamScreen(): AppThunkAction {
     return (dispatch, getState) => {
+        dispatch(loadTeamInvites());
         load(
             handleRequest(dispatch, () => apiRequestTeam(), loadTeamAction, undefined).then(() => {
                 const team = teamSelector(getState());

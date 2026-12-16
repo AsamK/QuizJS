@@ -13,6 +13,7 @@ import {
     declineGameAction,
     declineTeamInviteAction,
     giveUpGameAction,
+    findUserAction,
     inviteToTeamAction,
     removeFriendAction,
     searchTeamsAction,
@@ -30,6 +31,7 @@ import type { IChatItem } from '../interfaces/IChatItem';
 import type { IMessage } from '../interfaces/IMessage';
 import type { IQuestion } from '../interfaces/IQuestion';
 import type { IQuizAnswer } from '../interfaces/IQuizAnswer';
+import type { IUserSearch } from '../interfaces/IUserSearch';
 import { isTeamEvent, teamEventText } from '../../utils/teamEvents';
 import { MainView } from '../MainView';
 import {
@@ -56,6 +58,7 @@ import {
     teamInvitesSelector,
     teamSearchSelector,
     teamSelector,
+    userSearchSelector,
     userSelector,
 } from './entities.selectors';
 
@@ -497,6 +500,17 @@ export const answerTeamInviteLoadingSelector = createSelector(
                 action => action.getLoadingState(loadingStates, team_id) === LoadingState.LOADING,
             ),
         ),
+);
+
+/** The last user search, or `null` while there is no answer to it. */
+export const finishedUserSearchSelector = createSelector(
+    loadingSelector,
+    userSearchSelector,
+    (loadingStates, search): IUserSearch | null =>
+        search.name != null &&
+        findUserAction.getLoadingState(loadingStates, search.name) === LoadingState.LOADING
+            ? null
+            : search,
 );
 
 export const searchTeamsLoadingSelector = createSelector(

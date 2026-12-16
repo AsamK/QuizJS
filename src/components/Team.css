@@ -2,6 +2,12 @@
     font-style: italic;
 }
 
+.qd-team_search {
+    box-sizing: border-box;
+    margin-bottom: 10px;
+    width: 100%;
+}
+
 .qd-team_member {
     align-items: center;
     background-color: #324ae6;
@@ -43,14 +49,14 @@
     margin-left: 10px;
 }
 
-.qd-team_request {
+.qd-team_user {
     align-items: center;
     display: flex;
     gap: 10px;
     margin-bottom: 5px;
 }
 
-.qd-team_request-name {
+.qd-team_user-name {
     flex: auto;
     min-width: 0;
     overflow: hidden;
