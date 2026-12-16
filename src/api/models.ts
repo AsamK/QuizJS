@@ -509,6 +509,19 @@ export interface IMagBotsSettings {
     Bots?: Record<string, IMagBotSettings>;
     PlayerWinChance?: number;
     BotBias?: number;
+    /** The very first games of a player. */
+    FtueGames?: IMagBotGameSettings;
+    /** The games after the `FtueGames`. */
+    FirstGames?: IMagBotGameSettings;
+    /** The next game after `Amount` games in a row without a win. */
+    LoseStreak?: IMagBotGameSettings;
+}
+
+/** Settings for some of the games against bots. */
+export interface IMagBotGameSettings {
+    Amount?: number;
+    PlayerWinChance?: number;
+    BotBias?: number;
 }
 
 /** The `EventBotsSettings` property, as far as it is used here. Dates are ISO strings. */

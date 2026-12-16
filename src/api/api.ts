@@ -43,6 +43,8 @@ import {
     magUpdateUser,
     magUploadQuizAnswers,
 } from './api-mag';
+import type { IBotChance, IBotChanceGroup, IBotChances, IPlayedGame } from './botChances';
+import { botChance, mayBeFirstGame } from './botChances';
 import { botStrategy, botTurn, isBotTurn } from './botPlayer';
 import { dueBotEvents } from './eventBots';
 import type { IBotEvent } from './eventBots';
@@ -69,6 +71,7 @@ import type { IApiUser } from './IApiUser';
 import type { IApiUserSearchResponse } from './IApiUserSearchResponse';
 import type {
     IMagAuth,
+    IMagBotGameSettings,
     IMagBotsSettings,
     IMagChatThread,
     IMagChatThreadMessage,
@@ -166,18 +169,21 @@ export function magRoomIdForGameId(gameId: number): string | undefined {
 /** What is needed to show bots and to play for them. */
 interface IBotConfig {
     avatars: MagBotAvatars;
-    /** Share of games (0–1) the player is meant to win. */
-    playerWinChance: number;
-    /** See `IBotStrategy.bias`. */
-    bias: number;
+    chances: IBotChances;
     events: IBotEvent[];
 }
+
+const REGULAR_BOT_CHANCE: IBotChance = { playerWinChance: 0.75, bias: 2 };
 
 /** Used while the game settings are not available. */
 const DEFAULT_BOT_CONFIG: IBotConfig = {
     avatars: {},
-    playerWinChance: 0.75,
-    bias: 2,
+    chances: {
+        intro: { ...REGULAR_BOT_CHANCE, amount: 0 },
+        firstGames: { ...REGULAR_BOT_CHANCE, amount: 0 },
+        loseStreak: { ...REGULAR_BOT_CHANCE, amount: 0 },
+        regular: REGULAR_BOT_CHANCE,
+    },
     events: [],
 };
 
@@ -204,12 +210,38 @@ function botsSettingsForLocale(
     return [base, ...overrides];
 }
 
+/** Merges settings to apply in order; each may hold only some of the values. */
+function mergeSettings(settings: (IMagBotGameSettings | undefined)[]): IMagBotGameSettings {
+    return settings.reduce<IMagBotGameSettings>((merged, next) => ({ ...merged, ...next }), {});
+}
+
+/** The chances from the `BotsSettings` to apply in order, see {@link botsSettingsForLocale}. */
+function mapBotChances(allSettings: IMagBotsSettings[]): IBotChances {
+    const merged: IMagBotGameSettings = mergeSettings(allSettings);
+    const regular: IBotChance = {
+        playerWinChance: merged.PlayerWinChance ?? REGULAR_BOT_CHANCE.playerWinChance,
+        bias: merged.BotBias ?? REGULAR_BOT_CHANCE.bias,
+    };
+    const group = (name: 'FtueGames' | 'FirstGames' | 'LoseStreak'): IBotChanceGroup => {
+        const games: IMagBotGameSettings = mergeSettings(allSettings.map(s => s[name]));
+        return {
+            amount: games.Amount ?? 0,
+            playerWinChance: games.PlayerWinChance ?? regular.playerWinChance,
+            bias: games.BotBias ?? regular.bias,
+        };
+    };
+    return {
+        intro: group('FtueGames'),
+        firstGames: group('FirstGames'),
+        loseStreak: group('LoseStreak'),
+        regular,
+    };
+}
+
 function mapBotConfig({ properties }: IMagSettings, locale: string): IBotConfig {
     const avatars: MagBotAvatars = {};
-    let { playerWinChance, bias } = DEFAULT_BOT_CONFIG;
-    for (const settings of botsSettingsForLocale(properties, locale)) {
-        playerWinChance = settings.PlayerWinChance ?? playerWinChance;
-        bias = settings.BotBias ?? bias;
+    const allSettings = botsSettingsForLocale(properties, locale);
+    for (const settings of allSettings) {
         for (const [botId, bot] of Object.entries(settings.Bots ?? {})) {
             const components = (bot.state ?? bot.State)?.CosmeticsPublicData?.AvatarData
                 ?.Components;
@@ -230,7 +262,7 @@ function mapBotConfig({ properties }: IMagSettings, locale: string): IBotConfig 
             inviteBy: Date.parse(event.InviteTime),
             endsAt: Date.parse(event.EndDate),
         }));
-    return { avatars, playerWinChance, bias, events };
+    return { avatars, chances: mapBotChances(allSettings), events };
 }
 
 async function loadBotConfig(auth: IMagAuth): Promise<IBotConfig> {
@@ -475,8 +507,15 @@ async function gameResponse(
  * calls need it).
  */
 async function findRoom(auth: IMagAuth, gameId: number): Promise<IMagClassicGameRoom> {
-    const refresh = await magRefreshGames(getMagFetch(), auth);
-    const found = magClassicGameRooms(refresh).find(g => roomToGameId(g.room.id) === gameId);
+    return roomOfGame(await loadRooms(auth), gameId);
+}
+
+async function loadRooms(auth: IMagAuth): Promise<IMagClassicGameRoom[]> {
+    return magClassicGameRooms(await magRefreshGames(getMagFetch(), auth));
+}
+
+function roomOfGame(rooms: IMagClassicGameRoom[], gameId: number): IMagClassicGameRoom {
+    const found = rooms.find(g => roomToGameId(g.room.id) === gameId);
     if (!found) {
         throw new Error(`Game ${gameId} not found`);
     }
@@ -1033,6 +1072,41 @@ export async function apiRequestUploadRound(
     return gameResponse(res.room, auth);
 }
 
+function mapPlayedGame({ room, inviter }: IMagClassicGameRoom, auth: IMagAuth): IPlayedGame {
+    const play = magReadGamePlayState(room, auth.userId);
+    const correct = (answersByRound: Map<number, number[]>): number =>
+        [...answersByRound.values()].flat().filter(answer => answer === 0).length;
+    const createdAt = Number(room.createdInUtc ?? 0);
+    // An invite that was declined or ran out is no finished game.
+    const finished = play.roomFinished && play.myAnswersByRound.size > 0;
+    return {
+        gameId: roomToGameId(room.id),
+        againstBot: magRoomPlayers(room, auth, inviter).opponent?.isBot === true,
+        createdAt,
+        finishedAt: finished ? Number(room.lastUpdatedInUtc ?? createdAt) : null,
+        won: correct(play.myAnswersByRound) > correct(play.opponentAnswersByRound),
+    };
+}
+
+/** The player's chance in a bot game out of `rooms`. */
+async function loadBotChance(
+    auth: IMagAuth,
+    rooms: IMagClassicGameRoom[],
+    gameId: number,
+    chances: IBotChances,
+): Promise<IBotChance> {
+    const games = rooms.map(room => mapPlayedGame(room, auth));
+    const game = games.find(g => g.gameId === gameId);
+    if (!game) {
+        return chances.regular;
+    }
+    // The statistics do not include the games against bots.
+    const humanGamesPlayed = mayBeFirstGame(chances, games, game)
+        ? (await apiRequestStats()).n_games_played
+        : 0;
+    return botChance(chances, games, game, humanGamesPlayed);
+}
+
 /**
  * Play the bot's turn in a game with `bot_turn` set. The backend does not play
  * for bots (see botPlayer.ts). The turn is decided on the current state of the
@@ -1040,14 +1114,16 @@ export async function apiRequestUploadRound(
  */
 export async function apiPlayBotTurn(gameId: number): Promise<IApiGamesResponse> {
     const auth = getAuth();
-    const found = await findRoom(auth, gameId);
+    const rooms = await loadRooms(auth);
+    const found = roomOfGame(rooms, gameId);
     const bots = await loadBotConfigForRooms(auth, [found]);
     const botId = pendingBotId(found.room, auth, found.inviter);
     let { room } = found;
     if (botId != null) {
+        const chance = await loadBotChance(auth, rooms, gameId, bots.chances);
         const { categoryIndex, answers } = botTurn(
             magReadGamePlayState(room, botId),
-            botStrategy(gameId, bots.playerWinChance, bots.bias),
+            botStrategy(gameId, chance.playerWinChance, chance.bias),
         );
         const res = await magPlayRounds(getMagFetch(), auth, room, categoryIndex, answers, botId);
         room = res.room;
