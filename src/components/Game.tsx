@@ -36,6 +36,7 @@ import {
     sendMessageForGame,
     uploadRoundForSelectedGame,
 } from '../redux/thunks';
+import { isGameRunning } from '../redux/utils';
 
 import Avatar from './Avatar';
 import { Button } from './Button';
@@ -175,9 +176,7 @@ function Game(): React.ReactElement {
                         Nochmal
                     </Button>
                 )}
-                {game.state !== GameState.ACTIVE &&
-                game.state !== GameState.REQUESTED &&
-                game.state !== GameState.NEW_RANDOM_GAME ? null : (
+                {isGameRunning(game) ? (
                     <Button
                         className="qd-game_give-up"
                         showLoadingIndicator={isGivingUp}
@@ -192,7 +191,7 @@ function Game(): React.ReactElement {
                     >
                         Aufgeben
                     </Button>
-                )}
+                ) : null}
                 {shouldUpload ? (
                     <Button
                         className={'qd-game_play'}
@@ -207,12 +206,7 @@ function Game(): React.ReactElement {
                         className={'qd-game_play'}
                         showLoadingIndicator={isUploading}
                         onClick={() => onPlay(game.game_id)}
-                        disabled={
-                            !game.your_turn ||
-                            (game.state !== GameState.ACTIVE &&
-                                game.state !== GameState.REQUESTED &&
-                                game.state !== GameState.NEW_RANDOM_GAME)
-                        }
+                        disabled={!game.your_turn || !isGameRunning(game)}
                     >
                         Spielen
                     </Button>

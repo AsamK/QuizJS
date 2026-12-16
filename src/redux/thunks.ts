@@ -96,7 +96,7 @@ import {
     selectedQuizStateSelector,
     showAnswerSelector,
 } from './selectors/ui.selectors';
-import { getGameStateOrDefault, isTurnOver } from './utils';
+import { getGameStateOrDefault, isGameRunning, isTurnOver } from './utils';
 
 export type AppThunkAction<R = void> = ThunkAction<R, IAppStore, undefined, AppAction>;
 export type AppThunkDispatch = ThunkDispatch<IAppStore, undefined, AppAction>;
@@ -590,6 +590,7 @@ function uploadRoundFinishedSince(gameId: number, uploadedLength: number): AppTh
         const { pendingAnswers } = getGameStateOrDefault(gameIdToGameStateSelector(state), gameId);
         const answersLength = game.your_answers.length + pendingAnswers.length;
         if (
+            isGameRunning(game) &&
             pendingAnswers.length > 0 &&
             answersLength > uploadedLength &&
             isTurnOver(game, answersLength, questions.length)

@@ -1,3 +1,4 @@
+import { GameState } from '../api/IApiGame';
 import { CATEGORIES_PER_ROUND, QUESTIONS_PER_ROUND } from '../consts';
 
 import type { IGameState, IQuizState } from './interfaces/IAppStore';
@@ -14,6 +15,15 @@ export function getGameStateOrDefault(
     }
 
     return getDefaultGameState();
+}
+
+/** Whether the game was not finished, given up or timed out yet. */
+export function isGameRunning({ state }: IGame): boolean {
+    return (
+        state === GameState.ACTIVE ||
+        state === GameState.REQUESTED ||
+        state === GameState.NEW_RANDOM_GAME
+    );
 }
 
 /** Whether our turn is over once we have given `answersLength` answers in total. */

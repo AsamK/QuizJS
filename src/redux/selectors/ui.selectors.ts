@@ -25,6 +25,7 @@ import {
     getGameStateOrDefault,
     getOpponentAnswerIndexByPercentage,
     getQuizStateOrDefault,
+    isGameRunning,
     isTurnOver,
 } from '../utils';
 
@@ -204,7 +205,7 @@ export const selectedGameShouldUpload = createSelector(
     selectedGameStateSelector,
     selectedGameQuestionsSelector,
     (game, gameState, questions) => {
-        if (game == null || gameState.pendingAnswers.length === 0) {
+        if (game == null || !isGameRunning(game) || gameState.pendingAnswers.length === 0) {
             return false;
         }
 
