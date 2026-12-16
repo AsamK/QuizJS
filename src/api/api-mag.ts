@@ -975,6 +975,24 @@ export async function magInviteToClan(
     });
 }
 
+/**
+ * Withdraw an invite to the own team, also one that another member sent. Succeeds without
+ * such an invite, too.
+ */
+export async function magWithdrawClanInvite(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    clanId: string,
+    inviterId: string,
+    inviteeId: string,
+): Promise<void> {
+    await magAuthedCall<unknown>(fetchRaw, auth, 'clan/invite/remove', {
+        clanId: Number(clanId),
+        inviterId: Number(inviterId),
+        inviteeId: Number(inviteeId),
+    });
+}
+
 function magReceivedInvite(
     auth: IMagAuth,
     clanId: string,

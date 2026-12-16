@@ -42,6 +42,7 @@ import {
     updateUserAction,
     uploadQuizRoundAction,
     uploadRoundAction,
+    withdrawTeamInviteAction,
 } from '../actions/entities.actions';
 import type { LoadingState } from '../actions/requests.utils';
 import { getNextLoadingState } from '../actions/requests.utils';
@@ -596,6 +597,15 @@ export function teamInvites(state: IApiTeamInvite[] = [], action: AppAction): ty
         case acceptTeamInviteAction.RESPONSE:
         case declineTeamInviteAction.RESPONSE:
             return state.filter(invite => invite.team_id !== action.requestInfo.id);
+        case withdrawTeamInviteAction.RESPONSE: {
+            const { id, teamId, inviterIds } = action.requestInfo;
+            return state.filter(
+                invite =>
+                    invite.invitee.user_id !== id ||
+                    invite.team_id !== teamId ||
+                    !inviterIds.includes(invite.inviter_id),
+            );
+        }
         default:
             return state;
     }

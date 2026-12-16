@@ -2,6 +2,7 @@ import { createSelector } from 'reselect';
 
 import type { RandomOpponent } from '../../api/api';
 import type { IApiTeamInvite } from '../../api/IApiTeam';
+import type { IApiUser } from '../../api/IApiUser';
 import { GameState } from '../../api/IApiGame';
 import { CATEGORIES_PER_ROUND, QUESTIONS_PER_ROUND } from '../../consts';
 import {
@@ -21,6 +22,7 @@ import {
     sendTeamMessageAction,
     uploadQuizRoundAction,
     uploadRoundAction,
+    withdrawTeamInviteAction,
 } from '../actions/entities.actions';
 import { LoadingState } from '../actions/requests.utils';
 import type { IAppStore, IGameState, IQuizState } from '../interfaces/IAppStore';
@@ -466,11 +468,46 @@ export const receivedTeamInvitesSelector = createSelector(
     (invites, user): IApiTeamInvite[][] => {
         const byTeam = new Map<string, IApiTeamInvite[]>();
         for (const invite of invites) {
-            if (invite.invitee_id === user?.user_id) {
+            if (invite.invitee.user_id === user?.user_id) {
                 byTeam.set(invite.team_id, [...(byTeam.get(invite.team_id) ?? []), invite]);
             }
         }
         return [...byTeam.values()];
+    },
+);
+
+export interface ITeamInvitee {
+    user: IApiUser;
+    /** Who sent the invites that the own user may withdraw. */
+    withdrawableInviterIds: string[];
+}
+
+/**
+ * The users with an open invite to the own team, each once even if several members invited
+ * them. The captain and the moderators may withdraw all invites, others only their own.
+ */
+export const teamInviteesSelector = createSelector(
+    teamInvitesSelector,
+    teamSelector,
+    userSelector,
+    (invites, team, ownUser): ITeamInvitee[] => {
+        const ownUserId = ownUser?.user_id ?? '';
+        const canWithdrawAll =
+            team?.captain_id === ownUserId || team?.moderator_ids.includes(ownUserId) === true;
+        const memberIds = new Set(team?.members.map(({ user }) => user.user_id));
+        const invitees = new Map<string, ITeamInvitee>();
+        for (const { team_id, inviter_id, invitee } of invites) {
+            if (team_id === team?.team_id && !memberIds.has(invitee.user_id)) {
+                invitees.set(invitee.user_id, {
+                    user: invitee,
+                    withdrawableInviterIds: [
+                        ...(invitees.get(invitee.user_id)?.withdrawableInviterIds ?? []),
+                        ...(canWithdrawAll || inviter_id === ownUserId ? [inviter_id] : []),
+                    ],
+                });
+            }
+        }
+        return [...invitees.values()];
     },
 );
 
@@ -480,7 +517,7 @@ export const isInvitedToTeamSelector = createSelector(
     teamSelector,
     userIdParameter,
     (invites, team, userId): boolean =>
-        invites.some(i => i.invitee_id === userId && i.team_id === team?.team_id),
+        invites.some(i => i.invitee.user_id === userId && i.team_id === team?.team_id),
 );
 
 export const inviteToTeamLoadingSelector = createSelector(
@@ -488,6 +525,13 @@ export const inviteToTeamLoadingSelector = createSelector(
     userIdParameter,
     (loadingStates, userId): boolean =>
         inviteToTeamAction.getLoadingState(loadingStates, userId) === LoadingState.LOADING,
+);
+
+export const withdrawTeamInviteLoadingSelector = createSelector(
+    loadingSelector,
+    userIdParameter,
+    (loadingStates, userId): boolean =>
+        withdrawTeamInviteAction.getLoadingState(loadingStates, userId) === LoadingState.LOADING,
 );
 
 /** Whether an invite to any team is being accepted or declined. */

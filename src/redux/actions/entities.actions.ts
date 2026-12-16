@@ -198,6 +198,16 @@ export const inviteToTeamAction = new ActionType<
     { id: string }
 >('INVITE_TO_TEAM_REQUEST', 'INVITE_TO_TEAM_RESPONSE', 'INVITE_TO_TEAM_ERROR');
 
+/** Withdraw the invites of a user to the own team by some members; `id` is the user's id. */
+export const withdrawTeamInviteAction = new ActionType<
+    'WITHDRAW_TEAM_INVITE_REQUEST',
+    'WITHDRAW_TEAM_INVITE_RESPONSE',
+    'WITHDRAW_TEAM_INVITE_ERROR',
+    IApiBooleanResult,
+    IApiPopup,
+    { id: string; teamId: string; inviterIds: string[] }
+>('WITHDRAW_TEAM_INVITE_REQUEST', 'WITHDRAW_TEAM_INVITE_RESPONSE', 'WITHDRAW_TEAM_INVITE_ERROR');
+
 /** The team chat; `id` is the id of its chat thread. */
 export const loadTeamChatAction = new ActionType<
     'LOAD_TEAM_CHAT_REQUEST',

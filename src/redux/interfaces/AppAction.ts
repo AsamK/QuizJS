@@ -37,6 +37,7 @@ import type {
     updateUserAction,
     uploadQuizRoundAction,
     uploadRoundAction,
+    withdrawTeamInviteAction,
 } from '../actions/entities.actions';
 import type {
     COOKIE_LOADED,
@@ -116,6 +117,7 @@ type AppBackendAction =
     | typeof acceptTeamInviteAction.ALL_ACTIONS_ONLY_TYPE
     | typeof declineTeamInviteAction.ALL_ACTIONS_ONLY_TYPE
     | typeof inviteToTeamAction.ALL_ACTIONS_ONLY_TYPE
+    | typeof withdrawTeamInviteAction.ALL_ACTIONS_ONLY_TYPE
     | typeof loadTeamChatAction.ALL_ACTIONS_ONLY_TYPE
     | typeof sendTeamMessageAction.ALL_ACTIONS_ONLY_TYPE
     | typeof createGameAction.ALL_ACTIONS_ONLY_TYPE

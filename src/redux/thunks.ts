@@ -50,6 +50,7 @@ import {
     apiUpdateAvatarParts,
     apiUpdateTeam,
     apiUpdateUser,
+    apiWithdrawTeamInvite,
 } from '../api/api';
 import type { IApiUserUpdate, RandomOpponent } from '../api/api';
 import { QuestionType } from '../api/IApiGame';
@@ -102,6 +103,7 @@ import {
     updateUserAction,
     uploadQuizRoundAction,
     uploadRoundAction,
+    withdrawTeamInviteAction,
 } from './actions/entities.actions';
 import { LoadingState } from './actions/requests.utils';
 import type { ActionType } from './actions/requests.utils';
@@ -639,6 +641,29 @@ export function inviteToTeam(userId: string): AppThunkAction {
                 inviteToTeamAction,
                 { id: userId },
             ).finally(() => dispatch(loadTeamInvites())),
+        );
+    };
+}
+
+/** Withdraw the invites of a user to the own team that the given members sent. */
+export function withdrawTeamInvite(userId: string, inviterIds: string[]): AppThunkAction {
+    return (dispatch, getState) => {
+        const team = teamSelector(getState());
+        if (!team) {
+            return;
+        }
+        load(
+            handleRequest(
+                dispatch,
+                () => apiWithdrawTeamInvite(team.team_id, inviterIds, userId),
+                withdrawTeamInviteAction,
+                { id: userId, teamId: team.team_id, inviterIds },
+            ).finally(() => {
+                // Also succeeds if the user has accepted the invite meanwhile. And a load
+                // started before can still bring the invite back.
+                dispatch(loadTeam());
+                dispatch(loadTeamInvites());
+            }),
         );
     };
 }

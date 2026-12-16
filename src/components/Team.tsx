@@ -1,14 +1,19 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 
-import type { IApiTeam, IApiTeamMember, IApiTeamRequest } from '../api/IApiTeam';
+import type { IApiTeam, IApiTeamRequest } from '../api/IApiTeam';
+import type { IApiUser } from '../api/IApiUser';
 import { selectFriend, showTeam, showTeamEditor } from '../redux/actions/ui.actions';
+import type { IAppStore } from '../redux/interfaces/IAppStore';
 import { teamSelector, userSelector } from '../redux/selectors/entities.selectors';
 import {
     changeTeamLoadingSelector,
     finishedUserSearchSelector,
     sendTeamMessageLoadingSelector,
     teamChatItemsSelector,
+    teamInviteesSelector,
+    withdrawTeamInviteLoadingSelector,
+    type ITeamInvitee,
 } from '../redux/selectors/ui.selectors';
 import { useThunkDispatch } from '../redux/store';
 import {
@@ -17,6 +22,7 @@ import {
     loadTeamScreen,
     searchUser,
     sendTeamMessage,
+    withdrawTeamInvite,
 } from '../redux/thunks';
 import { teamMottoText } from '../utils/teamMottos';
 import { debounce } from '../utils/utils';
@@ -35,15 +41,21 @@ import { Time } from './Time';
 import { activateOnKey, useRefresh } from './utils';
 
 interface IMemberProps {
-    member: IApiTeamMember;
+    user: IApiUser;
     /** Shown next to the name; `null` for an ordinary member. */
-    role: string | null;
+    label: string | null;
+    /** In ms since the epoch; not given for somebody who is only invited. */
+    lastActiveAt?: number;
     /** Not given for the own user, who has no such page. */
     onSelect?: () => void;
 }
 
-function Member({ member, role, onSelect }: IMemberProps): React.ReactElement<IMemberProps> {
-    const { user } = member;
+function Member({
+    user,
+    label,
+    lastActiveAt,
+    onSelect,
+}: IMemberProps): React.ReactElement<IMemberProps> {
     const buttonProps = onSelect && {
         role: 'button',
         tabIndex: 0,
@@ -51,15 +63,49 @@ function Member({ member, role, onSelect }: IMemberProps): React.ReactElement<IM
         onKeyDown: activateOnKey(onSelect),
     };
     return (
-        <div className="qd-team_member" {...buttonProps}>
+        <div
+            className={`qd-team_member${lastActiveAt == null ? ' qd-team_member-invited' : ''}`}
+            {...buttonProps}
+        >
             <span className="qd-team_member-name">
                 <Avatar avatarCode={user.avatar_code} avatarParts={user.avatar_parts} />
                 {user.name}
-                {role == null ? null : <span className="qd-team_member-role">{role}</span>}
+                {label == null ? null : <span className="qd-team_member-label">{label}</span>}
             </span>
-            <span className="qd-team_member-active" title="Zuletzt aktiv">
-                <Time timestamp={member.last_active_at} showSeconds={false} showDays={true} />
-            </span>
+            {lastActiveAt == null ? null : (
+                <span className="qd-team_member-active" title="Zuletzt aktiv">
+                    <Time timestamp={lastActiveAt} showSeconds={false} showDays={true} />
+                </span>
+            )}
+        </div>
+    );
+}
+
+interface IInviteeProps {
+    invitee: ITeamInvitee;
+}
+
+/** A user with an open invite, and a button to withdraw it if the own user may do that. */
+function Invitee({ invitee }: IInviteeProps): React.ReactElement<IInviteeProps> {
+    const { user, withdrawableInviterIds } = invitee;
+    const isWithdrawing = useSelector((state: IAppStore) =>
+        withdrawTeamInviteLoadingSelector(state, user.user_id),
+    );
+    const dispatch = useThunkDispatch();
+    return (
+        <div className="qd-team_invitee">
+            <Member user={user} label="Eingeladen" onSelect={() => dispatch(selectFriend(user))} />
+            {withdrawableInviterIds.length > 0 ? (
+                <Button
+                    onClick={() =>
+                        dispatch(withdrawTeamInvite(user.user_id, withdrawableInviterIds))
+                    }
+                    disabled={isWithdrawing}
+                    showLoadingIndicator={isWithdrawing}
+                >
+                    Zurückziehen
+                </Button>
+            ) : null}
         </div>
     );
 }
@@ -76,9 +122,13 @@ interface IMembersProps {
     ownUserId: string;
 }
 
-/** The members, and a search that also finds another user by their exact name to invite. */
+/**
+ * The members, then who is invited, and a search that also finds another user by their
+ * exact name to invite.
+ */
 function Members({ team, ownUserId }: IMembersProps): React.ReactElement<IMembersProps> {
     const userSearch = useSelector(finishedUserSearchSelector);
+    const allInvitees = useSelector(teamInviteesSelector);
     const dispatch = useThunkDispatch();
 
     const [text, setText] = React.useState('');
@@ -94,13 +144,17 @@ function Members({ team, ownUserId }: IMembersProps): React.ReactElement<IMember
         [dispatch],
     );
 
+    const matchesName = (user: IApiUser) => user.name.toLowerCase().includes(name.toLowerCase());
     const members = team.members
-        .filter(({ user }) => user.name.toLowerCase().includes(name.toLowerCase()))
+        .filter(({ user }) => matchesName(user))
         .sort((a, b) => b.last_active_at - a.last_active_at);
+    const invitees = allInvitees.filter(({ user }) => matchesName(user));
     // Not the result for what was in the field before.
     const isSearched = name !== '' && userSearch?.name === name;
     const foundUser = isSearched ? userSearch.user : null;
-    const isMember = team.members.some(({ user }) => user.user_id === foundUser?.user_id);
+    const isListed = [...team.members, ...invitees].some(
+        ({ user }) => user.user_id === foundUser?.user_id,
+    );
 
     return (
         <>
@@ -118,7 +172,7 @@ function Members({ team, ownUserId }: IMembersProps): React.ReactElement<IMember
                     searchUserDebounced(e.target.value.trim());
                 }}
             />
-            {foundUser && !isMember ? (
+            {foundUser && !isListed ? (
                 <div className="qd-team_user">
                     <span className="qd-team_user-name">
                         <Avatar
@@ -134,8 +188,9 @@ function Members({ team, ownUserId }: IMembersProps): React.ReactElement<IMember
                 {members.map(member => (
                     <Member
                         key={member.user.user_id}
-                        member={member}
-                        role={memberRole(team, member.user.user_id)}
+                        user={member.user}
+                        label={memberRole(team, member.user.user_id)}
+                        lastActiveAt={member.last_active_at}
                         onSelect={
                             member.user.user_id === ownUserId
                                 ? undefined
@@ -143,8 +198,13 @@ function Members({ team, ownUserId }: IMembersProps): React.ReactElement<IMember
                         }
                     />
                 ))}
+                {invitees.map(invitee => (
+                    <Invitee key={invitee.user.user_id} invitee={invitee} />
+                ))}
             </div>
-            {isSearched && !foundUser && members.length === 0 ? <p>Niemanden gefunden.</p> : null}
+            {isSearched && !foundUser && members.length + invitees.length === 0 ? (
+                <p>Niemanden gefunden.</p>
+            ) : null}
         </>
     );
 }

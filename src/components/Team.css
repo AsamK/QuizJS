@@ -20,6 +20,23 @@
     padding: 5px 10px;
 }
 
+.qd-team_member-invited {
+    opacity: 0.6;
+}
+
+.qd-team_invitee {
+    align-items: center;
+    display: flex;
+    gap: 10px;
+    margin-bottom: 5px;
+}
+
+.qd-team_invitee > .qd-team_member {
+    flex: auto;
+    margin-bottom: 0;
+    min-width: 0;
+}
+
 .qd-team_member[role='button'] {
     cursor: pointer;
 }
@@ -38,7 +55,7 @@
     white-space: nowrap;
 }
 
-.qd-team_member-role {
+.qd-team_member-label {
     font-size: 0.8em;
     margin-left: 10px;
     opacity: 0.8;

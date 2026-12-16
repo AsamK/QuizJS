@@ -85,7 +85,7 @@ export interface IApiTeamInvite {
     max_members: number;
     inviter_id: string;
     inviter_name: string;
-    invitee_id: string;
+    invitee: IApiUser;
     /** In ms since the epoch. */
     expires_at: number;
 }

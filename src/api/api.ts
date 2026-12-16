@@ -48,6 +48,7 @@ import {
     magReadGamePlayState,
     magRefreshGames,
     magRefusesClanInvites,
+    magWithdrawClanInvite,
     magRegister,
     magRemoveFriend,
     magRequestClanMembership,
@@ -1201,7 +1202,7 @@ export async function apiRequestTeamInvites(): Promise<IApiTeamInvitesResponse> 
                 max_members: Number(clan.maxMembers),
                 inviter_id: inviter.userId,
                 inviter_name: inviter.qdUsername ?? '',
-                invitee_id: invitee.userId,
+                invitee: clanMemberToApiUser(invitee),
                 expires_at: Number(expiresAt),
             }))
             .filter(invite => invite.expires_at > Date.now()),
@@ -1542,6 +1543,21 @@ export async function apiInviteToTeam(
             return teamPopup('Der Spieler möchte keine Einladungen in Teams erhalten.');
         }
         await magInviteToClan(getMagFetch(), auth, teamId, userId);
+        return { t: true };
+    });
+}
+
+/** Withdraw the invites of a user to the own team that the given members sent. */
+export async function apiWithdrawTeamInvite(
+    teamId: string,
+    inviterIds: string[],
+    userId: string,
+): Promise<IApiBooleanResult | IApiPopup> {
+    const auth = getAuth();
+    return teamChange(async () => {
+        await Promise.all(
+            inviterIds.map(id => magWithdrawClanInvite(getMagFetch(), auth, teamId, id, userId)),
+        );
         return { t: true };
     });
 }
