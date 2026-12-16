@@ -5,6 +5,7 @@ import { Provider } from 'react-redux';
 
 import App from './components/App';
 import {
+    GAME_HASH_PREFIX,
     STORAGE_KEY_COOKIE,
     STORAGE_KEY_GAME_STATE,
     STORAGE_KEY_MESSAGES,
@@ -12,7 +13,7 @@ import {
 } from './consts';
 import './index.css';
 import { initialMessages } from './redux/actions/entities.actions';
-import { initialGameState, initialQuizState } from './redux/actions/ui.actions';
+import { initialGameState, initialQuizState, selectGame } from './redux/actions/ui.actions';
 import type { IGameState, IQuizState } from './redux/interfaces/IAppStore';
 import type { IMessage } from './redux/interfaces/IMessage';
 import { createAppStore } from './redux/store';
@@ -56,6 +57,11 @@ const store = createAppStore();
 if (localStorage.getItem(STORAGE_KEY_COOKIE) === null) {
     // Logged out: the next login may be a different user.
     clearUserData();
+} else if (location.hash.startsWith(GAME_HASH_PREFIX)) {
+    // Opened by a notification. The game shows up once the game list is loaded.
+    store.dispatch(selectGame(Number(location.hash.slice(GAME_HASH_PREFIX.length))));
+    // Don't open it again on a reload.
+    history.replaceState(null, '', location.pathname + location.search);
 }
 
 const gameStateString = localStorage.getItem(STORAGE_KEY_GAME_STATE);

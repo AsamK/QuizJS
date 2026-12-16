@@ -2,7 +2,7 @@
 /// <reference lib="webworker" />
 declare var self: ServiceWorkerGlobalScope;
 import type { IMagAuth } from './api/models';
-import { NOTIFICATION_CLICK_MESSAGE, PUSH_REFRESH_MESSAGE } from './consts';
+import { GAME_HASH_PREFIX, NOTIFICATION_CLICK_MESSAGE, PUSH_REFRESH_MESSAGE } from './consts';
 import { chatNotifications } from './push/chatNotifications';
 import { registerPushToken } from './push/fcm';
 import { fetchNotifyGames, gameNotifications } from './push/gameNotifications';
@@ -74,8 +74,15 @@ self.addEventListener('notificationclick', event => {
                 type: 'window',
                 includeUncontrolled: true,
             });
-            const client = windows[0] ?? (await self.clients.openWindow(NAVIGATE_TARGET));
+            // The origin can have windows of other sites outside our scope.
+            const client = windows.find(({ url }) => url.startsWith(self.registration.scope));
             if (client == null) {
+                // A message could arrive before the new page listens, so use the URL.
+                await self.clients.openWindow(
+                    data?.gameId == null
+                        ? NAVIGATE_TARGET
+                        : NAVIGATE_TARGET + GAME_HASH_PREFIX + data.gameId,
+                );
                 return;
             }
             await client.focus();
