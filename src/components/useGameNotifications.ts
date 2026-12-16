@@ -9,13 +9,9 @@ import {
 } from '../notifications';
 import { registerPush, storePushChat, storePushGames } from '../push/pushClient';
 import { selectGame, showCreateNewGame, showProfile } from '../redux/actions/ui.actions';
-import { MainView } from '../redux/MainView';
+import type { IAppStore } from '../redux/interfaces/IAppStore';
 import { unsortedGamesSelector } from '../redux/selectors/entities.selectors';
-import {
-    mainViewSelector,
-    selectedGameMessagesSelector,
-    selectedGameSelector,
-} from '../redux/selectors/ui.selectors';
+import { chatMessagesSelector, shownChatUserIdSelector } from '../redux/selectors/ui.selectors';
 import { useThunkDispatch } from '../redux/store';
 import { refreshAfterPush } from '../redux/thunks';
 
@@ -42,9 +38,10 @@ export function useGameNotifications(loggedIn: boolean): void {
     const enabled = useNotificationsEnabled();
     const games = useSelector(unsortedGamesSelector);
     const initialGames = React.useRef(games);
-    const isGameShown = useSelector(mainViewSelector) === MainView.GAME;
-    const opponentId = useSelector(selectedGameSelector)?.opponent.user_id;
-    const newestMessage = useSelector(selectedGameMessagesSelector).at(-1)?.created_at;
+    const chatUserId = useSelector(shownChatUserIdSelector);
+    const newestMessage = useSelector((state: IAppStore) =>
+        chatUserId == null ? undefined : chatMessagesSelector(state, chatUserId).at(-1)?.created_at,
+    );
     const dispatch = useThunkDispatch();
 
     // Register on login and when turned on, so the backend has this browser's
@@ -67,14 +64,14 @@ export function useGameNotifications(loggedIn: boolean): void {
         }
     }, [games, enabled]);
 
-    // The same for the chat shown with a game.
+    // The same for the chat on screen.
     React.useEffect(() => {
-        if (enabled && isGameShown && opponentId && newestMessage) {
-            void storePushChat(opponentId, new Date(newestMessage).getTime()).catch(() => {
+        if (enabled && chatUserId != null && newestMessage) {
+            void storePushChat(chatUserId, new Date(newestMessage).getTime()).catch(() => {
                 /* best effort */
             });
         }
-    }, [enabled, isGameShown, opponentId, newestMessage]);
+    }, [enabled, chatUserId, newestMessage]);
 
     React.useEffect(() => {
         if (!('serviceWorker' in navigator)) {

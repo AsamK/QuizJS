@@ -7,8 +7,17 @@
     border-radius: 5px;
     box-shadow: 2px 2px 5px 2px rgb(0 0 0 / 20%);
     color: #ddd;
+    cursor: pointer;
     margin-bottom: 5px;
     padding: 10px;
+}
+
+.qd-profile_friend:hover {
+    filter: brightness(85%);
+}
+
+.qd-profile_friend:active {
+    filter: brightness(80%);
 }
 
 .qd-profile_friend-email {

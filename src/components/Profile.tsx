@@ -1,7 +1,7 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 
-import { showAvatarEditor, showProfile } from '../redux/actions/ui.actions';
+import { selectFriend, showAvatarEditor, showProfile } from '../redux/actions/ui.actions';
 import { friendsSelector, userSelector } from '../redux/selectors/entities.selectors';
 import { useThunkDispatch } from '../redux/store';
 import { loadProfileScreen, updateUser } from '../redux/thunks';
@@ -12,7 +12,7 @@ import { FriendStatistics } from './FriendStatistics';
 import './Profile.css';
 import { UserStatistics } from './UserStatistics';
 import { useNotificationsEnabled, useNotificationsSupported } from './useGameNotifications';
-import { useRefresh } from './utils';
+import { activateOnKey, useRefresh } from './utils';
 import { STORAGE_KEY_COOKIE } from '../consts';
 import { setNotificationsEnabled } from '../notifications';
 import { unregisterPush } from '../push/pushClient';
@@ -73,7 +73,14 @@ function Profile(): React.ReactElement | null {
     }
 
     const friendElements = friends.map(friend => (
-        <div key={friend.user_id} className="qd-profile_friend">
+        <div
+            key={friend.user_id}
+            className="qd-profile_friend"
+            role="button"
+            tabIndex={0}
+            onClick={() => dispatch(selectFriend(friend))}
+            onKeyDown={activateOnKey(() => dispatch(selectFriend(friend)))}
+        >
             <Avatar avatarCode={friend.avatar_code} avatarParts={friend.avatar_parts} />
             {friend.name}
             <span className="qd-profile_friend-email">{friend.email}</span>

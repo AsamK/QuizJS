@@ -56,6 +56,8 @@ export interface IStoreUi {
     showCreateNewGame: boolean;
     showProfile: boolean;
     showAvatarEditor: boolean;
+    /** Whose page is open; they may have been removed from the friends since. */
+    selectedFriend: IUser | null;
     showAllQuizzes: boolean;
     selectedGameId: number | null;
     selectedQuizId: string | null;

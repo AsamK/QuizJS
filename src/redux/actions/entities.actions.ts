@@ -123,14 +123,15 @@ export const giveUpGameAction = new ActionType<
     { id: number }
 >('GIVE_UP_GAME_REQUEST', 'GIVE_UP_GAME_RESPONSE', 'GIVE_UP_GAME_ERROR');
 
-export const sendGameMessageAction = new ActionType<
-    'SEND_GAME_MESSAGE_REQUEST',
-    'SEND_GAME_MESSAGE_RESPONSE',
-    'SEND_GAME_MESSAGE_ERROR',
+/** A chat message to a user; `id` is their user id. */
+export const sendMessageAction = new ActionType<
+    'SEND_MESSAGE_REQUEST',
+    'SEND_MESSAGE_RESPONSE',
+    'SEND_MESSAGE_ERROR',
     IApiSendMessageResponse,
     IApiPopup,
-    { id: number; message: string }
->('SEND_GAME_MESSAGE_REQUEST', 'SEND_GAME_MESSAGE_RESPONSE', 'SEND_GAME_MESSAGE_ERROR');
+    { id: string; message: string }
+>('SEND_MESSAGE_REQUEST', 'SEND_MESSAGE_RESPONSE', 'SEND_MESSAGE_ERROR');
 
 export const uploadRoundAction = new ActionType<
     'UPLOAD_ROUND_REQUEST',

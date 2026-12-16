@@ -7,43 +7,35 @@ import { selectGame, startPlaying } from '../redux/actions/ui.actions';
 import { AnswerType } from '../redux/interfaces/IGameRoundState';
 import { categoriesSelector, userSelector } from '../redux/selectors/entities.selectors';
 import {
-    isSelectedGameWithFriendSelector,
-    selectedGameAddFriendLoadingSelector,
     selectedGameCategoryIndicesSelector,
     selectedGameCreateLoadingSelector,
     selectedGameExistsRunningGameWithPlayer,
     selectedGameGiveUpLoadingSelector,
     selectedGameIdSelector,
-    selectedGameMessagesSelector,
     selectedGameQuestionsSelector,
-    selectedGameRemoveFriendLoadingSelector,
     selectedGameRoundStateSelector,
     selectedGameSelector,
     selectedGameShouldUpload,
-    sendMessageLoadingSelector,
     uploadRoundLoadingSelector,
 } from '../redux/selectors/ui.selectors';
 import { useThunkDispatch } from '../redux/store';
 import {
-    addFriend,
     createGame,
     declineGame,
     giveUpGame,
-    loadChat,
     loadFriends,
     loadGame,
-    removeFriend,
-    sendMessageForGame,
     uploadRoundForSelectedGame,
 } from '../redux/thunks';
 import { isGameRunning } from '../redux/utils';
 
 import Avatar from './Avatar';
 import { Button } from './Button';
+import { Chat } from './Chat';
+import { FriendButton } from './FriendButton';
 import './Game.css';
 import GameRounds from './GameRounds';
 import { Interrogation } from './Interrogation';
-import { Messaging } from './Messaging';
 import { Modal } from './modals/Modal';
 import { ModalDialog } from './modals/ModalDialog';
 import { ModalDialogOptions } from './modals/ModalDialogOptions';
@@ -54,22 +46,13 @@ function Game(): React.ReactElement {
     const game = useSelector(selectedGameSelector);
     const currentGameId = useSelector(selectedGameIdSelector);
     const gameRound = useSelector(selectedGameRoundStateSelector);
-    const isAddingFriend = useSelector(selectedGameAddFriendLoadingSelector);
-    const isFriend = useSelector(isSelectedGameWithFriendSelector);
     const isGivingUp = useSelector(selectedGameGiveUpLoadingSelector);
-    const isRemovingFriend = useSelector(selectedGameRemoveFriendLoadingSelector);
-    const isSendingMessage = useSelector(sendMessageLoadingSelector);
     const isStartingNewGame = useSelector(selectedGameCreateLoadingSelector);
     const isUploading = useSelector(uploadRoundLoadingSelector);
-    const messages = useSelector(selectedGameMessagesSelector);
     const shouldUpload = useSelector(selectedGameShouldUpload);
     const user = useSelector(userSelector);
 
     const dispatch = useThunkDispatch();
-    const onAddFriend = React.useCallback(
-        (userId: string, name: string) => dispatch(addFriend(userId, name)),
-        [dispatch],
-    );
     const onBack = React.useCallback(() => dispatch(selectGame(null)), [dispatch]);
     const onDeclineGame = React.useCallback(
         (gameId: number) => dispatch(declineGame(gameId)),
@@ -87,16 +70,8 @@ function Game(): React.ReactElement {
         (gameId: number) => dispatch(startPlaying(gameId, Date.now())),
         [dispatch],
     );
-    const onRemoveFriend = React.useCallback(
-        (userId: string) => dispatch(removeFriend(userId)),
-        [dispatch],
-    );
     const requestGame = React.useCallback(
         (gameId: number) => dispatch(loadGame(gameId)),
-        [dispatch],
-    );
-    const sendMessage = React.useCallback(
-        (gameId: number, message: string) => dispatch(sendMessageForGame(gameId, message)),
         [dispatch],
     );
     const uploadGameState = React.useCallback(
@@ -109,14 +84,6 @@ function Game(): React.ReactElement {
             requestGame(currentGameId);
         }
     }, [currentGameId, isUploading, requestGame]);
-
-    // Chat is per opponent: load only this opponent's messages.
-    const opponentId = game?.opponent.user_id;
-    useRefresh(() => {
-        if (opponentId) {
-            dispatch(loadChat(opponentId));
-        }
-    }, [opponentId]);
 
     // The friends decide between the add and remove friend button.
     useRefresh(() => {
@@ -211,31 +178,9 @@ function Game(): React.ReactElement {
                         Spielen
                     </Button>
                 )}
-                {isFriend ? (
-                    <Button
-                        onClick={() => onRemoveFriend(game.opponent.user_id)}
-                        disabled={isRemovingFriend}
-                        showLoadingIndicator={isRemovingFriend}
-                    >
-                        -Freund
-                    </Button>
-                ) : (
-                    <Button
-                        onClick={() => onAddFriend(game.opponent.user_id, game.opponent.name)}
-                        disabled={isAddingFriend}
-                        showLoadingIndicator={isAddingFriend}
-                    >
-                        +Freund
-                    </Button>
-                )}
+                <FriendButton userId={game.opponent.user_id} name={game.opponent.name} />
             </div>
-            Nachrichten:
-            <Messaging
-                messages={messages}
-                ownUserId={user?.user_id ?? ''}
-                sendMessage={message => sendMessage(game.game_id, message)}
-                isSending={isSendingMessage}
-            />
+            {game.opponent.user_id ? <Chat userId={game.opponent.user_id} /> : null}
             {showQuestion == null ? null : (
                 <Modal>
                     <ModalDialog>

@@ -5,6 +5,7 @@ import {
     createGameAction,
     createUserAction,
     declineGameAction,
+    loadFriendsAction,
     loadGameListAction,
     loadGamesAction,
     loadQuizAction,
@@ -25,6 +26,7 @@ import {
     SELECT_ANSWER,
     SELECT_ANSWER_QUIZ,
     SELECT_CATEGORY,
+    SELECT_FRIEND,
     SELECT_GAME,
     SELECT_QUIZ,
     SET_SHOW_ALL_QUIZZES,
@@ -36,6 +38,7 @@ import {
 } from '../actions/ui.actions';
 import type { AppAction } from '../interfaces/AppAction';
 import type { IGameState, IQuizState } from '../interfaces/IAppStore';
+import type { IUser } from '../interfaces/IUser';
 import {
     getDefaultGameState,
     getDefaultQuizState,
@@ -71,6 +74,9 @@ export function showProfile(state = false, action: AppAction): typeof state {
     switch (action.type) {
         case SHOW_PROFILE:
             return action.show;
+        // Started from a friend's page: back to the start screen, which lists the game.
+        case createGameAction.RESPONSE:
+            return false;
         default:
             return state;
     }
@@ -82,6 +88,20 @@ export function showAvatarEditor(state = false, action: AppAction): typeof state
             return action.show;
         case SHOW_PROFILE:
             return false;
+        default:
+            return state;
+    }
+}
+
+/** Kept when they are removed from the friends: their page stays open. */
+export function selectedFriend(state: IUser | null = null, action: AppAction): typeof state {
+    switch (action.type) {
+        case SELECT_FRIEND:
+            return action.friend;
+        case SHOW_PROFILE:
+            return null;
+        case loadFriendsAction.RESPONSE:
+            return action.response.friends.find(f => f.user_id === state?.user_id) ?? state;
         default:
             return state;
     }

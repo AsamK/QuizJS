@@ -8,4 +8,5 @@ export const enum MainView {
     SELECT_CATEGORY,
     PROFILE,
     AVATAR_EDITOR,
+    FRIEND,
 }

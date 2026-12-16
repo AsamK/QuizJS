@@ -9,7 +9,7 @@ import {
     declineGameAction,
     giveUpGameAction,
     removeFriendAction,
-    sendGameMessageAction,
+    sendMessageAction,
     uploadQuizRoundAction,
     uploadRoundAction,
 } from '../actions/entities.actions';
@@ -52,6 +52,9 @@ export const showCreateNewGameSelector = createSelector(uiSelector, ui => ui.sho
 
 export const showProfileSelector = createSelector(uiSelector, ui => ui.showProfile);
 export const showAvatarEditorSelector = createSelector(uiSelector, ui => ui.showAvatarEditor);
+
+/** The user whose friend page is open, even if they are no longer a friend. */
+export const selectedFriendSelector = createSelector(uiSelector, ui => ui.selectedFriend);
 
 export const showAllQuizzesSelector = createSelector(uiSelector, ui => ui.showAllQuizzes);
 
@@ -101,43 +104,26 @@ export const selectedGameQuestionsSelector = createSelector(
     },
 );
 
-export const isSelectedGameWithFriendSelector = createSelector(
-    selectedGameSelector,
+const userIdParameter = (_state: IAppStore, userId: string) => userId;
+
+export const isFriendSelector = createSelector(
     friendsSelector,
-    (game, friends): boolean => {
-        if (!game) {
-            return false;
-        }
-        return friends.some(f => f.user_id === game.opponent.user_id);
-    },
+    userIdParameter,
+    (friends, userId): boolean => friends.some(f => f.user_id === userId),
 );
 
-export const selectedGameAddFriendLoadingSelector = createSelector(
-    selectedGameSelector,
+export const addFriendLoadingSelector = createSelector(
     loadingSelector,
-    (game, loadingStates): boolean => {
-        if (!game) {
-            return false;
-        }
-        return (
-            addFriendAction.getLoadingState(loadingStates, game.opponent.user_id) ===
-            LoadingState.LOADING
-        );
-    },
+    userIdParameter,
+    (loadingStates, userId): boolean =>
+        addFriendAction.getLoadingState(loadingStates, userId) === LoadingState.LOADING,
 );
 
-export const selectedGameRemoveFriendLoadingSelector = createSelector(
-    selectedGameSelector,
+export const removeFriendLoadingSelector = createSelector(
     loadingSelector,
-    (game, loadingStates): boolean => {
-        if (!game) {
-            return false;
-        }
-        return (
-            removeFriendAction.getLoadingState(loadingStates, game.opponent.user_id) ===
-            LoadingState.LOADING
-        );
-    },
+    userIdParameter,
+    (loadingStates, userId): boolean =>
+        removeFriendAction.getLoadingState(loadingStates, userId) === LoadingState.LOADING,
 );
 
 /** Who a game is being created with. */
@@ -411,28 +397,21 @@ export const selectedGameRoundStateSelector = createSelector(
     },
 );
 
-export const selectedGameMessagesSelector = createSelector(
-    selectedGameSelector,
+/** The chat with a user, oldest message first. */
+export const chatMessagesSelector = createSelector(
     messagesSelector,
-    (game, messages): IMessage[] => {
-        if (!game) {
-            return [];
-        }
-        const opponentId = game.opponent.user_id;
-        return messages
-            .filter(m => m.from === opponentId || m.to === opponentId)
-            .sort((a, b) => a.created_at.localeCompare(b.created_at));
-    },
+    userIdParameter,
+    (messages, userId): IMessage[] =>
+        messages
+            .filter(m => m.from === userId || m.to === userId)
+            .sort((a, b) => a.created_at.localeCompare(b.created_at)),
 );
 
 export const sendMessageLoadingSelector = createSelector(
     loadingSelector,
-    selectedGameIdSelector,
-    (loadingStates, gameId) =>
-        gameId == null
-            ? false
-            : sendGameMessageAction.getLoadingState(loadingStates, gameId.toString()) ===
-              LoadingState.LOADING,
+    userIdParameter,
+    (loadingStates, userId): boolean =>
+        sendMessageAction.getLoadingState(loadingStates, userId) === LoadingState.LOADING,
 );
 
 export const selectedQuizIdSelector = createSelector(uiSelector, ui => ui.selectedQuizId);
@@ -571,12 +550,25 @@ export const mainViewSelector = createSelector(
     showCreateNewGameSelector,
     showProfileSelector,
     showAvatarEditorSelector,
-    (isPlaying, categoryIndex, game, quiz, showCreateNewGame, showProfile, showAvatarEditor) => {
+    selectedFriendSelector,
+    (
+        isPlaying,
+        categoryIndex,
+        game,
+        quiz,
+        showCreateNewGame,
+        showProfile,
+        showAvatarEditor,
+        friend,
+    ) => {
         if (showCreateNewGame) {
             return MainView.CREATE_GAME;
         }
         if (showProfile && showAvatarEditor) {
             return MainView.AVATAR_EDITOR;
+        }
+        if (showProfile && friend) {
+            return MainView.FRIEND;
         }
         if (showProfile) {
             return MainView.PROFILE;
@@ -596,6 +588,23 @@ export const mainViewSelector = createSelector(
             return MainView.QUIZ_INTERROGATION;
         } else {
             return MainView.START;
+        }
+    },
+);
+
+/** The user whose chat is on screen, or null if there is none. */
+export const shownChatUserIdSelector = createSelector(
+    mainViewSelector,
+    selectedGameSelector,
+    selectedFriendSelector,
+    (mainView, game, friend): string | null => {
+        switch (mainView) {
+            case MainView.GAME:
+                return game?.opponent.user_id || null;
+            case MainView.FRIEND:
+                return friend?.user_id ?? null;
+            default:
+                return null;
         }
     },
 );

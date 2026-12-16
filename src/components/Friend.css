@@ -1,0 +1,12 @@
+.qd-friend_info {
+    margin-bottom: 1em;
+}
+
+.qd-friend_actions {
+    display: flex;
+    gap: 10px;
+}
+
+.qd-friend .qd-chat {
+    margin-top: 1em;
+}

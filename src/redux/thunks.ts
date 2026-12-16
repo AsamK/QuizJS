@@ -56,7 +56,7 @@ import {
     loginAction,
     playBotTurnAction,
     removeFriendAction,
-    sendGameMessageAction,
+    sendMessageAction,
     updateAvatarAction,
     updateUserAction,
     uploadQuizRoundAction,
@@ -96,6 +96,7 @@ import {
     selectedQuizQuestionsSelector,
     selectedQuizYourAnswersIncludingPendingSelector,
     showAnswerSelector,
+    shownChatUserIdSelector,
 } from './selectors/ui.selectors';
 import {
     finishedQuizAnswersLength,
@@ -354,17 +355,16 @@ export function loadGameScreen(gameId: number): AppThunkAction {
 }
 
 /**
- * Reload what a push can be about: the games and, on the game screen, the chat with
- * the opponent. A push doesn't say reliably which of them changed.
+ * Reload what a push can be about: the games and the chat on screen, if any. A push
+ * doesn't say reliably which of them changed.
  */
 export function refreshAfterPush(): AppThunkAction {
     return (dispatch, getState) => {
         // Also updates the game that is open.
         dispatch(loadGameList());
-        const state = getState();
-        const opponentId = selectedGameSelector(state)?.opponent.user_id;
-        if (opponentId && mainViewSelector(state) === MainView.GAME) {
-            dispatch(loadChat(opponentId));
+        const chatUserId = shownChatUserIdSelector(getState());
+        if (chatUserId) {
+            dispatch(loadChat(chatUserId));
         }
     };
 }
@@ -374,6 +374,14 @@ export function loadProfileScreen(): AppThunkAction {
     return dispatch => {
         dispatch(loadUser());
         dispatch(loadFriends());
+    };
+}
+
+/** Data of a friend's page, without the chat, which loads its own. */
+export function loadFriendScreen(): AppThunkAction {
+    return dispatch => {
+        dispatch(loadFriends());
+        dispatch(loadFriendStats());
     };
 }
 
@@ -407,6 +415,14 @@ export function refreshCurrentView(): AppThunkAction {
                 dispatch(loadUserStats());
                 dispatch(loadFriendStats());
                 break;
+            case MainView.FRIEND: {
+                dispatch(loadFriendScreen());
+                const chatUserId = shownChatUserIdSelector(state);
+                if (chatUserId) {
+                    dispatch(loadChat(chatUserId));
+                }
+                break;
+            }
             case MainView.AVATAR_EDITOR:
                 dispatch(loadUser());
                 break;
@@ -547,10 +563,11 @@ export function giveUpGame(gameId: number): AppThunkAction {
     };
 }
 
-export function sendMessageForGame(gameId: number, message: string): AppThunkAction {
+/** Send a chat message to a user. */
+export function sendMessage(userId: string, message: string): AppThunkAction {
     return dispatch => {
-        void handleRequest(dispatch, () => apiSendMessage(gameId, message), sendGameMessageAction, {
-            id: gameId,
+        void handleRequest(dispatch, () => apiSendMessage(userId, message), sendMessageAction, {
+            id: userId,
             message,
         });
     };

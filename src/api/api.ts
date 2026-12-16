@@ -576,6 +576,7 @@ function magUserToApiUser(u: IMagUser): IApiUser {
         q_reviewer: 0,
         qc: false,
         quizzes: [],
+        rating: Number(u.rating) || 0,
         show_gift: false,
         user_id: u.userId,
     };
@@ -690,6 +691,7 @@ async function buildOwnUser(
         q_reviewer: 0,
         qc: false,
         quizzes: [],
+        rating: null,
         show_gift: false,
         user_id: auth.userId,
     };
@@ -941,23 +943,18 @@ export async function apiGiveUpGame(gameId: number): Promise<IApiGameResponse> {
     return gameResponse(res.room, auth);
 }
 
+/** Send a chat message to a user (chat is per user, not per game). */
 export async function apiSendMessage(
-    gameId: number,
+    userId: string,
     text: string,
 ): Promise<IApiSendMessageResponse> {
     const auth = getAuth();
-    const { room, inviter } = await findRoom(auth, gameId);
-    const opponentId = magRoomPlayers(room, auth, inviter).opponent?.userId;
-    if (!opponentId) {
-        throw new Error(`No opponent to chat with for game ${gameId}`);
-    }
-    // Chat is a per-opponent thread (chatthread service), not per room. Only posting
-    // to the existing thread notifies the opponent; the first message creates it. Both
-    // return the whole history, which the reducer dedupes by id.
-    const threadId = await findChatThreadId(auth, opponentId);
+    // Only posting to the existing thread notifies the other user; the first message
+    // creates it. Both return the whole history, which the reducer dedupes by id.
+    const threadId = await findChatThreadId(auth, userId);
     const thread =
         threadId == null
-            ? await magStartChatThread(getMagFetch(), auth, [opponentId], text)
+            ? await magStartChatThread(getMagFetch(), auth, [userId], text)
             : await magSendChatMessage(getMagFetch(), auth, threadId, text);
     return { m: threadMessages(thread) };
 }

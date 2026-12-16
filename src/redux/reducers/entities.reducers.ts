@@ -25,7 +25,7 @@ import {
     loginAction,
     playBotTurnAction,
     removeFriendAction,
-    sendGameMessageAction,
+    sendMessageAction,
     updateAvatarAction,
     updateUserAction,
     uploadQuizRoundAction,
@@ -103,6 +103,7 @@ export function friends(state: IUser[] = [], action: AppAction): typeof state {
                     only_chat_with_friends: false,
                     q_reviewer: 0,
                     qc: false,
+                    rating: null,
                     show_gift: false,
                     user_id: action.requestInfo.id,
                 },
@@ -505,7 +506,7 @@ export function messages(state: IMessage[] = [], action: AppAction): typeof stat
             return newState;
         }
         case loadChatAction.RESPONSE:
-        case sendGameMessageAction.RESPONSE: {
+        case sendMessageAction.RESPONSE: {
             const newState = [...state];
             for (const message of action.response.m) {
                 if (state.some(m => m.id === message.id)) {

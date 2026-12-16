@@ -20,7 +20,7 @@ import type {
     loginAction,
     playBotTurnAction,
     removeFriendAction,
-    sendGameMessageAction,
+    sendMessageAction,
     updateAvatarAction,
     updateUserAction,
     uploadQuizRoundAction,
@@ -37,6 +37,7 @@ import type {
     SELECT_ANSWER,
     SELECT_ANSWER_QUIZ,
     SELECT_CATEGORY,
+    SELECT_FRIEND,
     SELECT_GAME,
     SELECT_QUIZ,
     SHOW_CREATE_NEW_GAME,
@@ -49,11 +50,13 @@ import type {
 
 import type { IGameState, IQuizState } from './IAppStore';
 import type { IMessage } from './IMessage';
+import type { IUser } from './IUser';
 
 type AppUiAction =
     | { type: typeof COOKIE_LOADED; cookie: string }
     | { type: typeof SHOW_CREATE_NEW_GAME; show: boolean }
     | { type: typeof SHOW_PROFILE; show: boolean }
+    | { type: typeof SELECT_FRIEND; friend: IUser | null }
     | { type: typeof SHOW_AVATAR_EDITOR; show: boolean }
     | { type: typeof SET_SHOW_ALL_QUIZZES; showAll: boolean }
     | { type: typeof SELECT_GAME; gameId: number | null }
@@ -91,7 +94,7 @@ type AppBackendAction =
     | typeof inviteFromBotAction.ALL_ACTIONS_ONLY_TYPE
     | typeof playBotTurnAction.ALL_ACTIONS_ONLY_TYPE
     | typeof uploadRoundAction.ALL_ACTIONS_ONLY_TYPE
-    | typeof sendGameMessageAction.ALL_ACTIONS_ONLY_TYPE
+    | typeof sendMessageAction.ALL_ACTIONS_ONLY_TYPE
     | typeof loadGamesAction.ALL_ACTIONS_ONLY_TYPE
     | typeof loadQuizAction.ALL_ACTIONS_ONLY_TYPE
     | typeof uploadQuizRoundAction.ALL_ACTIONS_ONLY_TYPE

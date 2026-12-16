@@ -22,6 +22,8 @@ export interface IApiUser {
     q_reviewer: number;
     qc: boolean;
     quizzes: IApiQuiz[];
+    /** `null` if unknown. */
+    rating: number | null;
     show_gift: boolean;
     user_id: string;
 }

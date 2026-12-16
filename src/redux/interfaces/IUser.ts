@@ -11,6 +11,8 @@ export interface IUser {
     only_chat_with_friends: boolean;
     q_reviewer: number;
     qc: boolean;
+    /** `null` if unknown. */
+    rating: number | null;
     show_gift: boolean;
     user_id: string;
 }

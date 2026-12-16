@@ -1,6 +1,7 @@
 import type { QuestionType } from '../../api/IApiGame';
 import type { AppAction } from '../interfaces/AppAction';
 import type { IGameState, IQuizState } from '../interfaces/IAppStore';
+import type { IUser } from '../interfaces/IUser';
 
 export const COOKIE_LOADED = 'COOKIE_LOADED';
 
@@ -21,6 +22,14 @@ export const SHOW_PROFILE = 'SHOW_PROFILE';
 export const showProfile = (show = true): AppAction => ({
     show,
     type: SHOW_PROFILE,
+});
+
+export const SELECT_FRIEND = 'SELECT_FRIEND';
+
+/** Open the page of a friend from the profile, or go back to the profile with `null`. */
+export const selectFriend = (friend: IUser | null): AppAction => ({
+    friend,
+    type: SELECT_FRIEND,
 });
 
 export const SHOW_AVATAR_EDITOR = 'SHOW_AVATAR_EDITOR';

@@ -13,6 +13,7 @@ import './App.css';
 import { Button } from './Button';
 import CategorySelection from './CategorySelection';
 import CreateUser from './CreateUser';
+import Friend from './Friend';
 import Game from './Game';
 import GameInterrogation from './GameInterrogation';
 import Login from './Login';
@@ -106,6 +107,8 @@ function renderContent(mainView: MainView): React.ReactNode {
             return <NewGame />;
         case MainView.PROFILE:
             return <Profile />;
+        case MainView.FRIEND:
+            return <Friend />;
         case MainView.AVATAR_EDITOR:
             return <AvatarEditor />;
         case MainView.START:
