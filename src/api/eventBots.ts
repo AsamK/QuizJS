@@ -2,7 +2,16 @@
 // backend only publishes the schedule; the client of the invited player sends
 // the invite for the bot.
 
-import type { IBotEvent } from './models';
+/** A period in which a bot invites the player to a game; times in ms since the epoch. */
+export interface IBotEvent {
+    eventId: number;
+    /** The bot's (negative) user id. */
+    botId: string;
+    startsAt: number;
+    /** The latest time for the invite to be sent. */
+    inviteBy: number;
+    endsAt: number;
+}
 
 const INVITE_TIME_STEPS = 1000;
 /** Moves the invite time of a user from event to event. */

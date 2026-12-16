@@ -25,6 +25,7 @@ import {
     magGetQuizzes,
     magGlobalTopList,
     magInviteFriendToGame,
+    magIsBot,
     magLeaveRoom,
     magLogin,
     magMarkThreadAsRead,
@@ -43,8 +44,9 @@ import {
     magUploadQuizAnswers,
 } from './api-mag';
 import { botStrategy, botTurn, isBotTurn } from './botPlayer';
-import { loadBotConfig, loadBotConfigForRooms } from './botSettings';
 import { dueBotEvents } from './eventBots';
+import type { IBotEvent } from './eventBots';
+import { loadSettings } from './gameSettings';
 import type { IApiAvatarPart } from './IApiAvatarPart';
 import type { IApiBooleanResult } from './IApiBooleanResult';
 import type { IApiCategory } from './IApiCategory';
@@ -66,8 +68,8 @@ import type { IApiStats } from './IApiStats';
 import type { IApiUser } from './IApiUser';
 import type { IApiUserSearchResponse } from './IApiUserSearchResponse';
 import type {
-    IBotEvent,
     IMagAuth,
+    IMagBotsSettings,
     IMagChatThread,
     IMagChatThreadMessage,
     IMagClassicGameRoom,
@@ -80,6 +82,8 @@ import type {
     IMagQuiz,
     IMagRoomParticipant,
     IMagSessionUser,
+    IMagSettings,
+    IMagSettingsProperties,
     IMagUser,
     MagBotAvatars,
 } from './models';
@@ -155,6 +159,98 @@ function roomToGameId(roomId: string): number {
 /** Resolve the MAG room id for a legacy numeric game id (for later wiring). */
 export function magRoomIdForGameId(gameId: number): string | undefined {
     return roomIdByGameId.get(gameId);
+}
+
+// --- Bots --------------------------------------------------------------------
+
+/** What is needed to show bots and to play for them. */
+interface IBotConfig {
+    avatars: MagBotAvatars;
+    /** Share of games (0–1) the player is meant to win. */
+    playerWinChance: number;
+    /** See `IBotStrategy.bias`. */
+    bias: number;
+    events: IBotEvent[];
+}
+
+/** Used while the game settings are not available. */
+const DEFAULT_BOT_CONFIG: IBotConfig = {
+    avatars: {},
+    playerWinChance: 0.75,
+    bias: 2,
+    events: [],
+};
+
+/** The `BotsSettings` to apply in order: the base ones, then their overrides for the locale. */
+function botsSettingsForLocale(
+    properties: IMagSettingsProperties,
+    locale: string,
+): IMagBotsSettings[] {
+    const base = properties.BotsSettings;
+    if (!base) {
+        return [];
+    }
+    const overrides = (base.__overrides ?? [])
+        .map(name => properties[name] as IMagBotsSettings | undefined)
+        .filter(override => override != null)
+        .filter(({ __filters: filters }) => {
+            // Apply only overrides that depend on nothing but the locale.
+            return (
+                filters?.Locales != null &&
+                Object.keys(filters).length === 1 &&
+                filters.Locales.some(l => l.toLowerCase() === locale.toLowerCase())
+            );
+        });
+    return [base, ...overrides];
+}
+
+function mapBotConfig({ properties }: IMagSettings, locale: string): IBotConfig {
+    const avatars: MagBotAvatars = {};
+    let { playerWinChance, bias } = DEFAULT_BOT_CONFIG;
+    for (const settings of botsSettingsForLocale(properties, locale)) {
+        playerWinChance = settings.PlayerWinChance ?? playerWinChance;
+        bias = settings.BotBias ?? bias;
+        for (const [botId, bot] of Object.entries(settings.Bots ?? {})) {
+            const components = (bot.state ?? bot.State)?.CosmeticsPublicData?.AvatarData
+                ?.Components;
+            avatars[botId] = {
+                avatarCode: bot.AvatarCode ?? avatars[botId]?.avatarCode ?? '',
+                avatarParts: components?.length
+                    ? components
+                    : (avatars[botId]?.avatarParts ?? null),
+            };
+        }
+    }
+    const events = (properties.EventBotsSettings?.Events ?? [])
+        .filter(event => event.Enabled)
+        .map(event => ({
+            eventId: event.EventId,
+            botId: String(event.BotId),
+            startsAt: Date.parse(event.StartDate),
+            inviteBy: Date.parse(event.InviteTime),
+            endsAt: Date.parse(event.EndDate),
+        }));
+    return { avatars, playerWinChance, bias, events };
+}
+
+async function loadBotConfig(auth: IMagAuth): Promise<IBotConfig> {
+    const settings = await loadSettings(getMagFetch(), auth.locale);
+    return settings ? mapBotConfig(settings, auth.locale) : DEFAULT_BOT_CONFIG;
+}
+
+/** The bot config needed to show the given rooms. Loads nothing unless a bot takes part. */
+async function loadBotConfigForRooms(
+    auth: IMagAuth,
+    rooms: IMagClassicGameRoom[],
+): Promise<IBotConfig> {
+    const hasBot = rooms.some(({ room, inviter }) =>
+        [
+            ...(inviter ? [inviter] : []),
+            ...asList(room.participants),
+            ...asList(room.participantHistory),
+        ].some(magIsBot),
+    );
+    return hasBot ? loadBotConfig(auth) : DEFAULT_BOT_CONFIG;
 }
 
 // --- Conversion of the parsed engine state into legacy shapes --------------
@@ -365,7 +461,7 @@ async function gameResponse(
     auth: IMagAuth,
     inviter?: IMagRoomParticipant,
 ): Promise<IApiGameResponse> {
-    const bots = await loadBotConfigForRooms(getMagFetch(), auth.locale, [{ room, inviter }]);
+    const bots = await loadBotConfigForRooms(auth, [{ room, inviter }]);
     return {
         game: mapRoomToGame(room, auth, bots.avatars, inviter),
         coins: DEFAULT_COINS,
@@ -629,7 +725,7 @@ async function mapRefreshToGames(
     auth: IMagAuth,
 ): Promise<IApiGame[]> {
     const rooms = magClassicGameRooms(refresh);
-    const bots = await loadBotConfigForRooms(getMagFetch(), auth.locale, rooms);
+    const bots = await loadBotConfigForRooms(auth, rooms);
     // Received invites keep their inviter, so the invitee is shown as first mover.
     return rooms.map(({ room, inviter }) => mapRoomToGame(room, auth, bots.avatars, inviter));
 }
@@ -945,7 +1041,7 @@ export async function apiRequestUploadRound(
 export async function apiPlayBotTurn(gameId: number): Promise<IApiGamesResponse> {
     const auth = getAuth();
     const found = await findRoom(auth, gameId);
-    const bots = await loadBotConfigForRooms(getMagFetch(), auth.locale, [found]);
+    const bots = await loadBotConfigForRooms(auth, [found]);
     const botId = pendingBotId(found.room, auth, found.inviter);
     let { room } = found;
     if (botId != null) {
@@ -965,7 +1061,7 @@ export async function apiPlayBotTurn(gameId: number): Promise<IApiGamesResponse>
 /** The running events whose bot should have invited the own user by now. */
 export async function apiRequestDueBotEvents(): Promise<IBotEvent[]> {
     const auth = getAuth();
-    const { events } = await loadBotConfig(getMagFetch(), auth.locale);
+    const { events } = await loadBotConfig(auth);
     return dueBotEvents(events, auth.userId, Date.now());
 }
 

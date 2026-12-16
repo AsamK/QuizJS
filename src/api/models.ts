@@ -482,33 +482,22 @@ export interface IMagBotAvatar {
 /** Bot avatars by the bot's (negative) user id. */
 export type MagBotAvatars = Record<string, IMagBotAvatar>;
 
-/** What the client needs to show bots and to play for them. */
-export interface IBotConfig {
-    avatars: MagBotAvatars;
-    /** Share of games (0–1) the player is meant to win. */
-    playerWinChance: number;
-    /** See `IBotStrategy.bias`. */
-    bias: number;
-    events: IBotEvent[];
-}
-
-/** A period in which a bot invites the player to a game; times in ms since the epoch. */
-export interface IBotEvent {
-    eventId: number;
-    /** The bot's (negative) user id. */
-    botId: string;
-    startsAt: number;
-    /** The latest time for the invite to be sent. */
-    inviteBy: number;
-    endsAt: number;
-}
-
-/**
- * `game/common/settings`: the global settings. Only the `properties` are typed;
- * each `value` is a string, for structured properties a serialized JSON object.
- */
+/** `game/common/settings`: the general game settings. Only the `properties` are typed. */
 export interface IMagSettingsResponse {
+    /** Named settings, each `value` a serialized JSON value. */
     properties?: { key: string; value: string }[];
+}
+
+/** {@link IMagSettingsResponse} with the values of the `properties` parsed, by name. */
+export interface IMagSettings {
+    properties: IMagSettingsProperties;
+}
+
+/** The game settings by name; only the ones used here are typed. */
+export interface IMagSettingsProperties {
+    BotsSettings?: IMagBotsSettings;
+    EventBotsSettings?: IMagEventBotsSettings;
+    [name: string]: unknown;
 }
 
 /** The `BotsSettings` property or one of its overrides, as far as it is used here. */

@@ -9,15 +9,12 @@
 // See src/api/models.ts for the request/response types.
 
 import type {
-    IBotConfig,
     IMagAuth,
     IMagAvatarComponent,
-    IMagBotsSettings,
     IMagChatThread,
     IMagChatThreadsResponse,
     IMagClassicGameRoom,
     IMagEngineCommand,
-    IMagEventBotsSettings,
     IMagForgotPasswordResponse,
     IMagFriendStatisticsResponse,
     IMagGameRound,
@@ -34,6 +31,7 @@ import type {
     IMagRoomPlayers,
     IMagRoomResponse,
     IMagSessionUser,
+    IMagSettings,
     IMagSettingsResponse,
     IMagUpdateUserFields,
     IMagUserListResponse,
@@ -693,16 +691,32 @@ export function magAvatarParts(
 }
 
 // ---------------------------------------------------------------------------
-// Bots  (game/common/settings)
+// Game settings  (game/common/settings)
 // ---------------------------------------------------------------------------
 
-/** Used while the bot settings are not available. */
-export const DEFAULT_BOT_CONFIG: IBotConfig = {
-    avatars: {},
-    playerWinChance: 0.75,
-    bias: 2,
-    events: [],
-};
+/**
+ * The general game settings (`game/common/settings`, no login). The response is
+ * large (~2 MB uncompressed), so callers should cache the result.
+ */
+export async function magGetSettings(fetchRaw: MagRawFetch, locale: string): Promise<IMagSettings> {
+    const envelope = magBaseEnvelope(locale);
+    envelope.country = magCountryForLocale(locale);
+    envelope.quizDuelLocale = locale;
+    const res = await magCall<IMagSettingsResponse>(fetchRaw, 'game/common/settings', envelope);
+    if (!res.properties) {
+        throw new Error('No game settings found');
+    }
+    return {
+        ...res,
+        properties: Object.fromEntries(
+            res.properties.map(({ key, value }) => [key, JSON.parse(value) as unknown]),
+        ),
+    };
+}
+
+// ---------------------------------------------------------------------------
+// Bots
+// ---------------------------------------------------------------------------
 
 export function magIsBot(p: IMagRoomParticipant): boolean {
     return p.participantType === 'bot';
@@ -718,67 +732,6 @@ function magBotName(p: IMagRoomParticipant, locale: string): string | undefined 
         names.find(n => n.key.startsWith('en')) ??
         names[0];
     return match?.value;
-}
-
-/**
- * The avatars, playing strength and events of the bots, from the `BotsSettings`
- * and `EventBotsSettings` properties of the global settings
- * (`game/common/settings`, no login). The response is large (~2 MB
- * uncompressed), so callers should cache the result.
- */
-export async function magGetBotConfig(fetchRaw: MagRawFetch, locale: string): Promise<IBotConfig> {
-    const envelope = magBaseEnvelope(locale);
-    envelope.country = magCountryForLocale(locale);
-    envelope.quizDuelLocale = locale;
-    const res = await magCall<IMagSettingsResponse>(fetchRaw, 'game/common/settings', envelope);
-    const property = (key: string): unknown => {
-        const value = res.properties?.find(p => p.key === key)?.value;
-        return value ? JSON.parse(value) : undefined;
-    };
-    const botsProperty = (key: string) => property(key) as IMagBotsSettings | undefined;
-
-    const base = botsProperty('BotsSettings');
-    if (!base?.Bots) {
-        throw new Error('No bot settings found');
-    }
-    // Apply only overrides that depend on nothing but the locale.
-    const overrides = (base.__overrides ?? []).map(botsProperty).filter(override => {
-        const filters = override?.__filters;
-        return (
-            filters?.Locales != null &&
-            Object.keys(filters).length === 1 &&
-            filters.Locales.some(l => l.toLowerCase() === locale.toLowerCase())
-        );
-    });
-
-    const avatars: MagBotAvatars = {};
-    let { playerWinChance, bias } = DEFAULT_BOT_CONFIG;
-    for (const settings of [base, ...overrides]) {
-        playerWinChance = settings?.PlayerWinChance ?? playerWinChance;
-        bias = settings?.BotBias ?? bias;
-        for (const [botId, bot] of Object.entries(settings?.Bots ?? {})) {
-            const components = (bot.state ?? bot.State)?.CosmeticsPublicData?.AvatarData
-                ?.Components;
-            avatars[botId] = {
-                avatarCode: bot.AvatarCode ?? avatars[botId]?.avatarCode ?? '',
-                avatarParts: components?.length
-                    ? components
-                    : (avatars[botId]?.avatarParts ?? null),
-            };
-        }
-    }
-
-    const eventSettings = property('EventBotsSettings') as IMagEventBotsSettings | undefined;
-    const events = (eventSettings?.Events ?? [])
-        .filter(event => event.Enabled)
-        .map(event => ({
-            eventId: event.EventId,
-            botId: String(event.BotId),
-            startsAt: Date.parse(event.StartDate),
-            inviteBy: Date.parse(event.InviteTime),
-            endsAt: Date.parse(event.EndDate),
-        }));
-    return { avatars, playerWinChance, bias, events };
 }
 
 function magPlayer(p: IMagRoomParticipant, locale: string, botAvatars: MagBotAvatars): IMagPlayer {
