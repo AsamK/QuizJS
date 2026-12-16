@@ -805,6 +805,8 @@ export function magParseGameState(room: IMagMultiplayerRoom): IMagParsedGameStat
 const MAG_CMD_JOIN_GAME = 'join_game';
 const MAG_CMD_INVITE = 'invite_to_game';
 const MAG_CMD_DECLINE_INVITE = 'decline_invite';
+/** The `participantUserId` of commands issued by the backend itself. */
+const MAG_BACKEND_USER_ID = -1;
 const MAG_CMD_SELECT_CATEGORY = 'select_category';
 const MAG_CMD_SUBMIT_ANSWERS = 'submit_answers';
 const MAG_CMD_RESIGN = 'resign';
@@ -1037,6 +1039,8 @@ export interface IMagGamePlayState {
     declinedByUserId: string | null;
     /** The room has ended (finished normally, resigned or timed out). */
     roomFinished: boolean;
+    /** When a player last did something, in ms since the epoch; `null` if unknown. */
+    lastPlayerActionAt: number | null;
 }
 
 /**
@@ -1065,8 +1069,13 @@ export function magReadGamePlayState(
     let firstMoverUserId: string | null = null;
     let resignedByUserId: string | null = null;
     let declinedByUserId: string | null = null;
+    let lastPlayerActionAt: number | null = null;
 
     for (const inv of invocations) {
+        // The backend adds commands of its own, e.g. `your_turn_reminder`.
+        if (inv.participantUserId !== MAG_BACKEND_USER_ID && inv.utcTimeInMilliSeconds != null) {
+            lastPlayerActionAt = Math.max(lastPlayerActionAt ?? 0, inv.utcTimeInMilliSeconds);
+        }
         // Identify the player by `participantId`: a bot's commands are sent by the
         // human's client and carry the human's id as `participantUserId`.
         const playerId = String(inv.participantId);
@@ -1122,6 +1131,7 @@ export function magReadGamePlayState(
         // `closed` only marks a private 2-player room and is the normal status
         // of an in-progress game; `finished` is the only end status.
         roomFinished: room.roomStatus === 'finished',
+        lastPlayerActionAt,
     };
 }
 

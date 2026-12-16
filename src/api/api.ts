@@ -453,7 +453,10 @@ function mapRoomToGame(
         yourTurn = nextRoundFirstMoverIsMe;
     }
 
-    const lastUpdated = Number(room.lastUpdatedInUtc ?? room.createdInUtc ?? Date.now());
+    const roomUpdated = Number(room.lastUpdatedInUtc ?? room.createdInUtc ?? Date.now());
+    // A reminder of the backend also updates the room, so while the game is running
+    // the last action of a player counts.
+    const lastUpdated = gameOver ? roomUpdated : (play.lastPlayerActionAt ?? roomUpdated);
     const elapsedMin = Math.max(0, Math.floor((Date.now() - lastUpdated) / 60_000));
 
     return {

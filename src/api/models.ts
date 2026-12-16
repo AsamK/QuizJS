@@ -434,7 +434,10 @@ export interface IMagSubmitAnswersPayload {
 /** One recorded engine command in `commandInvocationStack.invocations`. */
 export interface IMagCommandInvocation {
     command: string;
-    /** The user whose client sent the command; for a bot's command the human opponent. */
+    /**
+     * The user whose client sent the command; for a bot's command the human
+     * opponent, and -1 for a command of the backend itself.
+     */
     participantUserId: number;
     /** The player the command counts for: a user id, or a bot's negative id. */
     participantId: number;
