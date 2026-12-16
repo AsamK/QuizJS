@@ -327,6 +327,8 @@ export interface IMagClan {
 
 export interface IMagClanPublicDictionary {
     Crest?: { iconId?: string; colorId?: string };
+    /** Key of one of the predefined mottos, e.g. `teams_motto1`. */
+    Motto?: string;
 }
 
 export interface IMagClanDictionary {

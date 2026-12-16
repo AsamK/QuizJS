@@ -29,6 +29,8 @@ export interface IApiTeam {
     team_id: string;
     name: string;
     crest: IApiTeamCrest | null;
+    /** Key of the motto (see `teamMottoText`). */
+    motto: string | null;
     /** User id of the captain. */
     captain_id: string;
     max_members: number;

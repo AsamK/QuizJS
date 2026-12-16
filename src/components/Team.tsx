@@ -10,6 +10,7 @@ import {
 } from '../redux/selectors/ui.selectors';
 import { useThunkDispatch } from '../redux/store';
 import { loadTeamScreen, sendTeamMessage } from '../redux/thunks';
+import { teamMottoText } from '../utils/teamMottos';
 
 import Avatar from './Avatar';
 import { Button } from './Button';
@@ -71,6 +72,7 @@ function Team(): React.ReactElement {
         );
     }
 
+    const motto = teamMottoText(team.motto);
     const members = [...team.members].sort((a, b) => b.last_active_at - a.last_active_at);
 
     return (
@@ -80,6 +82,7 @@ function Team(): React.ReactElement {
                 <TeamCrest crest={team.crest} />
                 {team.name}
             </h2>
+            {motto == null ? null : <div className="qd-team_motto">„{motto}“</div>}
             <h3>
                 Mitglieder ({members.length}/{team.max_members}):
             </h3>

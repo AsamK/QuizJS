@@ -1020,12 +1020,15 @@ function teamMessage(from: string, timestamp: string, text: string): IApiTeamMes
 }
 
 function mapClan(clan: IMagClan): IApiTeam {
-    const crest = parseJsonObject<IMagClanPublicDictionary>(clan.publicDictionary).Crest;
+    const { Crest: crest, Motto: motto } = parseJsonObject<IMagClanPublicDictionary>(
+        clan.publicDictionary,
+    );
     const dictionary = parseJsonObject<IMagClanDictionary>(clan.clanDictionary);
     const threadId = dictionary.__standardChatThreadId;
     return {
         team_id: clan.clanId,
         name: clan.name,
+        motto: motto ?? null,
         crest: crest?.iconId ? { icon: crest.iconId, color: crest.colorId ?? '' } : null,
         captain_id: clan.leader,
         max_members: Number(clan.maxMembers),
