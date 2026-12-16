@@ -95,6 +95,7 @@ export async function storePushGames(games: readonly IGame[]): Promise<void> {
         game_id: game.game_id,
         state: game.state,
         your_turn: game.your_turn,
+        turn_reminder_at: game.turn_reminder_at,
         opponent_answers: game.opponent_answers,
         opponent: { name: game.opponent.name },
     }));

@@ -80,11 +80,17 @@ self.addEventListener('notificationclick', event => {
     );
 });
 
-// A push from the Quiz backend carries no content (it is only a wake signal), so
-// reload the game list, diff it against the last seen one and show a notification
-// for what an opponent did.
+// A push from the Quiz backend doesn't say what happened (at most which list or room
+// changed), so reload the game list, diff it against the last seen one and show a
+// notification for what happened in a game.
+// One event can cause several pushes at once: handle them one after the other, so
+// each is compared with the list the previous one stored.
+let pushQueue: Promise<void> = Promise.resolve();
 self.addEventListener('push', event => {
-    event.waitUntil(handlePush());
+    pushQueue = pushQueue.then(handlePush).catch(error => {
+        console.warn('[SW] Could not handle a push', error);
+    });
+    event.waitUntil(pushQueue);
 });
 
 async function handlePush(): Promise<void> {
@@ -120,8 +126,10 @@ async function handlePush(): Promise<void> {
         await self.registration.showNotification(notification.title, {
             body: notification.body,
             tag: `game-${notification.gameId}`,
+            // Alert again if an older notification of the game is still shown.
+            renotify: true,
             data: { gameId: notification.gameId },
-        });
+        } as NotificationOptions);
     }
 }
 

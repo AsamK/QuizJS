@@ -810,6 +810,10 @@ const MAG_BACKEND_USER_ID = -1;
 const MAG_CMD_SELECT_CATEGORY = 'select_category';
 const MAG_CMD_SUBMIT_ANSWERS = 'submit_answers';
 const MAG_CMD_RESIGN = 'resign';
+/** The backend ended the game because the player on turn took too long. */
+const MAG_CMD_TIMEOUT_ROUND = 'timeout_round';
+/** The backend noted that the player on turn hasn't played for a day. */
+const MAG_CMD_TURN_REMINDER = 'your_turn_reminder';
 
 /** An engine command with a structured payload (sent as a JSON string). */
 function magCommand(command: string, payload?: Record<string, unknown>): IMagEngineCommand {
@@ -1041,6 +1045,13 @@ export interface IMagGamePlayState {
     roomFinished: boolean;
     /** When a player last did something, in ms since the epoch; `null` if unknown. */
     lastPlayerActionAt: number | null;
+    /** The game ended because the player on turn took too long. */
+    timedOut: boolean;
+    /**
+     * When the backend reminded the player on turn, in ms since the epoch; `null`
+     * if it hasn't since the last move.
+     */
+    turnReminderAt: number | null;
 }
 
 /**
@@ -1070,9 +1081,11 @@ export function magReadGamePlayState(
     let resignedByUserId: string | null = null;
     let declinedByUserId: string | null = null;
     let lastPlayerActionAt: number | null = null;
+    let timedOut = false;
+    let turnReminderAt: number | null = null;
 
     for (const inv of invocations) {
-        // The backend adds commands of its own, e.g. `your_turn_reminder`.
+        // The backend adds commands of its own, e.g. a turn reminder.
         if (inv.participantUserId !== MAG_BACKEND_USER_ID && inv.utcTimeInMilliSeconds != null) {
             lastPlayerActionAt = Math.max(lastPlayerActionAt ?? 0, inv.utcTimeInMilliSeconds);
         }
@@ -1113,6 +1126,12 @@ export function magReadGamePlayState(
             case MAG_CMD_DECLINE_INVITE:
                 declinedByUserId = playerId;
                 break;
+            case MAG_CMD_TIMEOUT_ROUND:
+                timedOut = true;
+                break;
+            case MAG_CMD_TURN_REMINDER:
+                turnReminderAt = inv.utcTimeInMilliSeconds ?? null;
+                break;
         }
     }
 
@@ -1132,6 +1151,11 @@ export function magReadGamePlayState(
         // of an in-progress game; `finished` is the only end status.
         roomFinished: room.roomStatus === 'finished',
         lastPlayerActionAt,
+        timedOut,
+        turnReminderAt:
+            turnReminderAt != null && turnReminderAt > (lastPlayerActionAt ?? 0)
+                ? turnReminderAt
+                : null,
     };
 }
 

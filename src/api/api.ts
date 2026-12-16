@@ -475,6 +475,7 @@ function mapRoomToGame(
         state,
         mode: 0,
         your_turn: yourTurn,
+        turn_reminder_at: play.turnReminderAt,
         bot_turn: pendingBotId(room, auth, inviter) != null,
         give_up_player_id: null,
         you_gave_up: resignedBy != null && resignedBy === String(myUserId),

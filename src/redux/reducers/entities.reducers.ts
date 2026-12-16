@@ -149,6 +149,7 @@ const mapApiGameToGame = (game: IApiGame): IGame => ({
     your_answers: game.your_answers,
     your_question_types: game.your_question_types,
     your_turn: game.your_turn,
+    turn_reminder_at: game.turn_reminder_at,
     bot_turn: game.bot_turn,
 });
 

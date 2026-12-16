@@ -34,6 +34,8 @@ export interface IApiGame {
     state: GameState;
     mode: 0;
     your_turn: boolean;
+    /** When the player on turn was reminded to play, in ms since the epoch. */
+    turn_reminder_at: number | null;
     /** The opponent is a bot whose turn has to be played by this client. */
     bot_turn: boolean;
     give_up_player_id: null;
