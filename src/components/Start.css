@@ -33,11 +33,13 @@
     border-radius: 5px;
     box-shadow: 2px 2px 5px 2px rgb(0 0 0 / 20%);
     color: #ddd;
+    column-gap: 0.5rem;
     cursor: pointer;
-    display: flex;
-    height: 30px;
-    margin-bottom: 5px;
-    padding: 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) 3.2rem minmax(2.4rem, 1fr);
+    margin-bottom: 8px;
+    min-height: 3rem;
+    padding: 6px 10px;
 }
 
 .qd-start_entry:hover {
@@ -53,16 +55,21 @@
 }
 
 .qd-start_entry_opponent {
-    flex: 0 1 auto;
-    width: 50%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.qd-start_entry_opponent .qd-avatar {
+    margin-left: 0;
 }
 
 .qd-start_entry_points {
-    flex: auto;
+    text-align: center;
+    white-space: nowrap;
 }
 
 .qd-start_entry_time {
-    flex: none;
     font-size: 0.8rem;
-    min-width: 0;
+    text-align: right;
 }
