@@ -192,16 +192,17 @@ export function gameNotifications(
         if (before == null || game.opponent_answers.length <= before.opponent_answers.length) {
             return [];
         }
+        const finished = game.state === GameState.FINISHED;
+        // The opponent can upload the round we started before the next one that they
+        // start: it is our turn only after both.
+        if (!finished && !game.your_turn) {
+            return [];
+        }
         return [
             {
                 gameId: game.game_id,
                 title: `${name} hat gespielt`,
-                body:
-                    game.state === GameState.FINISHED
-                        ? 'Das Spiel ist beendet.'
-                        : game.your_turn
-                          ? 'Du bist dran.'
-                          : 'Die Runde ist beendet.',
+                body: finished ? 'Das Spiel ist beendet.' : 'Du bist dran.',
             },
         ];
     });
