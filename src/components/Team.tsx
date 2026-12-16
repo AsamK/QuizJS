@@ -27,12 +27,13 @@ import { activateOnKey, useRefresh } from './utils';
 
 interface IMemberProps {
     member: IApiTeamMember;
-    isCaptain: boolean;
+    /** Shown next to the name; `null` for an ordinary member. */
+    role: string | null;
     /** Not given for the own user, who has no such page. */
     onSelect?: () => void;
 }
 
-function Member({ member, isCaptain, onSelect }: IMemberProps): React.ReactElement<IMemberProps> {
+function Member({ member, role, onSelect }: IMemberProps): React.ReactElement<IMemberProps> {
     const { user } = member;
     const buttonProps = onSelect && {
         role: 'button',
@@ -45,13 +46,20 @@ function Member({ member, isCaptain, onSelect }: IMemberProps): React.ReactEleme
             <span className="qd-team_member-name">
                 <Avatar avatarCode={user.avatar_code} avatarParts={user.avatar_parts} />
                 {user.name}
-                {isCaptain ? <span className="qd-team_member-role">Kapitän</span> : null}
+                {role == null ? null : <span className="qd-team_member-role">{role}</span>}
             </span>
             <span className="qd-team_member-active" title="Zuletzt aktiv">
                 <Time timestamp={member.last_active_at} showSeconds={false} showDays={true} />
             </span>
         </div>
     );
+}
+
+function memberRole(team: IApiTeam, userId: string): string | null {
+    if (userId === team.captain_id) {
+        return 'Kapitän';
+    }
+    return team.moderator_ids.includes(userId) ? 'Moderator' : null;
 }
 
 interface IRequestProps {
@@ -194,7 +202,7 @@ function Team(): React.ReactElement {
                     <Member
                         key={member.user.user_id}
                         member={member}
-                        isCaptain={member.user.user_id === team.captain_id}
+                        role={memberRole(team, member.user.user_id)}
                         onSelect={
                             member.user.user_id === ownUserId
                                 ? undefined

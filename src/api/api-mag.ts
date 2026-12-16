@@ -760,6 +760,19 @@ export async function magHandOverClan(
     ]);
 }
 
+/** Make a member a moderator, or an ordinary member again. Only the captain can do that. */
+export async function magSetClanModerator(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    clanId: string,
+    userId: string,
+    isModerator: boolean,
+): Promise<IMagClan> {
+    return magExecuteClanActions(fetchRaw, auth, clanId, [
+        magClanUserAction(isModerator ? 'ModeratorPromote' : 'ModeratorDemote', userId),
+    ]);
+}
+
 /**
  * Remove a member from a team and its chat, if it has one. The captain can remove
  * everybody else, moderators only ordinary members.

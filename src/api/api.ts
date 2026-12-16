@@ -54,6 +54,7 @@ import {
     magUnreadMessages,
     magGetChatThread,
     magGetAllMyChatThreads,
+    magSetClanModerator,
     magStartRandomGame,
     magUpdateClanDictionary,
     magUpdateClanLastSeen,
@@ -1271,6 +1272,18 @@ export async function apiHandOverTeam(
     const auth = getAuth();
     return teamChange(async () => ({
         team: mapClan(await magHandOverClan(getMagFetch(), auth, teamId, userId)),
+    }));
+}
+
+/** Make a member of the own team a moderator, or an ordinary member again. */
+export async function apiSetTeamModerator(
+    teamId: string,
+    userId: string,
+    isModerator: boolean,
+): Promise<IApiTeamResponse | IApiPopup> {
+    const auth = getAuth();
+    return teamChange(async () => ({
+        team: mapClan(await magSetClanModerator(getMagFetch(), auth, teamId, userId, isModerator)),
     }));
 }
 

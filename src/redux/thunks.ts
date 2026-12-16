@@ -39,6 +39,7 @@ import {
     apiRequestUploadRound,
     apiSendMessage,
     apiSendTeamMessage,
+    apiSetTeamModerator,
     apiSubmitsEveryRound,
     apiUpdateAvatarParts,
     apiUpdateUser,
@@ -461,6 +462,17 @@ export function handOverTeam(userId: string): AppThunkAction {
     return dispatch => {
         void dispatch(
             changeTeam(`captain-${userId}`, team => apiHandOverTeam(team.team_id, userId)),
+        );
+    };
+}
+
+/** Make a member a moderator, or an ordinary member again. */
+export function setTeamModerator(userId: string, isModerator: boolean): AppThunkAction {
+    return dispatch => {
+        void dispatch(
+            changeTeam(`moderator-${userId}`, team =>
+                apiSetTeamModerator(team.team_id, userId, isModerator),
+            ),
         );
     };
 }

@@ -9,7 +9,7 @@ import {
     isInvitedToTeamSelector,
 } from '../redux/selectors/ui.selectors';
 import { useThunkDispatch } from '../redux/store';
-import { handOverTeam, inviteToTeam, removeTeamMember } from '../redux/thunks';
+import { handOverTeam, inviteToTeam, removeTeamMember, setTeamModerator } from '../redux/thunks';
 
 import { Button } from './Button';
 import { ConfirmDialog } from './modals/ConfirmDialog';
@@ -20,8 +20,8 @@ interface ITeamActionButtonProps {
 }
 
 /**
- * What the user can do with another one in their team: invite them, or make a member the
- * captain or remove them. Nothing if none of it is possible.
+ * What the user can do with another one in their team: invite them, or change the role of
+ * a member or remove them. Nothing if none of it is possible.
  */
 export function TeamActionButton({
     userId,
@@ -59,11 +59,10 @@ export function TeamActionButton({
     }
     const ownUserId = ownUser?.user_id ?? '';
     const isCaptain = team.captain_id === ownUserId;
+    const isModerator = team.moderator_ids.includes(userId);
     const canRemove =
         isCaptain ||
-        (team.moderator_ids.includes(ownUserId) &&
-            userId !== team.captain_id &&
-            !team.moderator_ids.includes(userId));
+        (team.moderator_ids.includes(ownUserId) && userId !== team.captain_id && !isModerator);
     if (!canRemove) {
         return null;
     }
@@ -72,13 +71,22 @@ export function TeamActionButton({
     return (
         <>
             {isCaptain ? (
-                <Button
-                    onClick={() => setConfirming('handOver')}
-                    disabled={isChanging}
-                    showLoadingIndicator={isChanging}
-                >
-                    Zum Kapitän machen
-                </Button>
+                <>
+                    <Button
+                        onClick={() => dispatch(setTeamModerator(userId, !isModerator))}
+                        disabled={isChanging}
+                        showLoadingIndicator={isChanging}
+                    >
+                        {isModerator ? 'Moderatorrolle entziehen' : 'Zum Moderator machen'}
+                    </Button>
+                    <Button
+                        onClick={() => setConfirming('handOver')}
+                        disabled={isChanging}
+                        showLoadingIndicator={isChanging}
+                    >
+                        Zum Kapitän machen
+                    </Button>
+                </>
             ) : null}
             <Button
                 onClick={() => setConfirming('remove')}
