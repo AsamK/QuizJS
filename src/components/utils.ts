@@ -24,12 +24,12 @@ export function useRefresh(effect: EffectCallback, deps?: DependencyList): void 
     React.useEffect(() => {
         let userCleanup: ReturnType<EffectCallback>;
         function handleVisibilityChange(): void {
-            if (document.hidden) {
-                if (userCleanup) {
-                    userCleanup();
-                    userCleanup = undefined;
-                }
-            } else {
+            // Also when visible: the effect already ran if we mounted while hidden.
+            if (userCleanup) {
+                userCleanup();
+                userCleanup = undefined;
+            }
+            if (!document.hidden) {
                 userCleanup = effect();
             }
         }

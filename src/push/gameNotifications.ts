@@ -1,8 +1,6 @@
 // What the service worker shows for a push: the few game fields a notification
 // needs, derived straight from a MAG refresh (without the DOM-bound mapping in
 // api.ts), and the notifications for what changed since the last seen list.
-// The state / your_turn derivation mirrors mapRoomToGame() in api.ts; keep the
-// two in step.
 
 import {
     magClassicGameRooms,
@@ -11,6 +9,7 @@ import {
     magRoomPlayers,
 } from '../api/api-mag';
 import type { MagRawFetch } from '../api/api-mag';
+import { gameProgress, RANDOM_OPPONENT_NAME } from '../api/gameProgress';
 import { GameState } from '../api/IApiGame';
 import type { IMagAuth, IMagMultiplayerRefreshResponse } from '../api/models';
 import { gameIdOfRoom } from '../utils/gameId';
@@ -45,55 +44,13 @@ export function magNotifyGames(
     const myUserId = auth.userId;
     return magClassicGameRooms(refresh).map(({ room, inviter }) => {
         const { opponent } = magRoomPlayers(room, auth, inviter);
-        const awaitingRandomOpponent = opponent == null;
         const play = magReadGamePlayState(room, myUserId);
-        const resignedBy = play.resignedByUserId ?? play.declinedByUserId;
-
-        const opponentAnswers: number[] = [];
-        for (const round of play.rounds) {
-            opponentAnswers.push(...(play.opponentAnswersByRound.get(round.roundIndex) ?? []));
-        }
-
-        const myRoundsDone = play.myAnswersByRound.size;
-        const opponentRoundsDone = play.opponentAnswersByRound.size;
-        const opponentActive = opponent?.active ?? false;
-        const gameOver =
-            resignedBy != null ||
-            play.roomFinished ||
-            (myRoundsDone >= play.totalRounds && opponentRoundsDone >= play.totalRounds);
-
-        let state: GameState;
-        if (resignedBy != null) {
-            state = GameState.GAVE_UP;
-        } else if (gameOver) {
-            state = GameState.FINISHED;
-        } else if (inviter != null) {
-            state = GameState.REQUESTED;
-        } else if (awaitingRandomOpponent) {
-            state = GameState.NEW_RANDOM_GAME;
-        } else if (myRoundsDone === 0 && opponentRoundsDone === 0 && !opponentActive) {
-            state = GameState.REQUESTED;
-        } else {
-            state = GameState.ACTIVE;
-        }
-
-        // A bot only starts a game that we invited it to.
-        const botWaitsForUs = opponent?.isBot === true && play.invitedByUserId !== myUserId;
-        const effectiveFirstMover =
-            play.firstMoverUserId ??
-            (inviter != null || awaitingRandomOpponent || botWaitsForUs
-                ? String(myUserId)
-                : (opponent?.userId ?? ''));
-        const iAmFirstMover = effectiveFirstMover === String(myUserId);
-        // Whose move it is, or was when the game ended early.
-        let myMove: boolean;
-        if (opponentRoundsDone > myRoundsDone) {
-            myMove = true;
-        } else if (myRoundsDone > opponentRoundsDone) {
-            myMove = false;
-        } else {
-            myMove = myRoundsDone % 2 === 0 ? iAmFirstMover : !iAmFirstMover;
-        }
+        const { state, gameOver, myMove, resignedBy, opponentAnswers } = gameProgress(
+            play,
+            myUserId,
+            opponent,
+            inviter != null,
+        );
 
         let ending: GameEnding | null = null;
         if (resignedBy != null) {
@@ -101,7 +58,7 @@ export function magNotifyGames(
             if (resignedBy !== String(myUserId)) {
                 ending = play.resignedByUserId == null ? 'opponent_declined' : 'opponent_gave_up';
             }
-        } else if (play.timedOut && !awaitingRandomOpponent) {
+        } else if (play.timedOut && opponent != null) {
             ending = myMove ? 'you_timed_out' : 'opponent_timed_out';
         }
 
@@ -111,7 +68,7 @@ export function magNotifyGames(
             your_turn: !gameOver && myMove,
             turn_reminder_at: play.turnReminderAt,
             opponent_answers: opponentAnswers,
-            opponent: { name: opponent ? opponent.name : 'Zufälliger Gegner' },
+            opponent: { name: opponent?.name ?? RANDOM_OPPONENT_NAME },
             opponent_user_id: opponent ? String(opponent.userId) : null,
             ending,
         };

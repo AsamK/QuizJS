@@ -16,7 +16,9 @@ type ManifestEntry = {
 };
 
 const INJECTED_MANIFEST: ManifestEntry[] = (self as any).__WB_MANIFEST;
-const CACHE_NAME = 'qd-cache-v1';
+// Caches are shared by everything on the origin: only touch those with our prefix.
+const CACHE_PREFIX = 'qd-cache-';
+const CACHE_NAME = `${CACHE_PREFIX}v1`;
 const META_ENTRY = '__meta-data__';
 const NAVIGATE_TARGET = '.';
 
@@ -28,10 +30,8 @@ const MANIFEST = INJECTED_MANIFEST.map(entry => ({
 const metadataMap = manifestToMap(MANIFEST);
 
 self.addEventListener('install', event => {
-    self.skipWaiting();
-    event.waitUntil(
-        precache().catch(e => console.error('SW precache failed: ' + JSON.stringify(e))),
-    );
+    // If this fails the previous worker stays active and the browser tries again later.
+    event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
@@ -41,7 +41,10 @@ self.addEventListener('activate', event => {
             .then(cacheNames =>
                 Promise.all(
                     cacheNames
-                        .filter(cacheName => cacheName !== CACHE_NAME)
+                        .filter(
+                            cacheName =>
+                                cacheName.startsWith(CACHE_PREFIX) && cacheName !== CACHE_NAME,
+                        )
                         .map(cacheName => caches.delete(cacheName)),
                 ),
             )
@@ -54,12 +57,10 @@ self.addEventListener('fetch', event => {
         return;
     }
 
-    if (metadataMap.has(event.request.url)) {
-        event.respondWith(fromCacheFallbackNetwork(event.request));
-    }
-
     if (event.request.mode === 'navigate') {
         event.respondWith(fromCacheFallbackNetwork(NAVIGATE_TARGET));
+    } else if (metadataMap.has(event.request.url)) {
+        event.respondWith(fromCacheFallbackNetwork(event.request));
     }
 });
 
@@ -190,33 +191,31 @@ async function precache(): Promise<void> {
         oldMetadata = new Map();
     }
 
-    const waitFor = [];
-    // Add navigate target
-    waitFor.push(cache.add(NAVIGATE_TARGET));
-
-    // Add new assets
-    for (const entry of MANIFEST) {
-        if (entry.revision === oldMetadata.get(entry.url)) {
-            continue;
-        }
-        waitFor.push(cache.add(entry.url));
-    }
+    const newUrls = [
+        NAVIGATE_TARGET,
+        ...MANIFEST.filter(entry => entry.revision !== oldMetadata.get(entry.url)).map(
+            entry => entry.url,
+        ),
+    ];
+    // Load everything before changing the cache: the active worker still uses it, so
+    // a failed update must leave it as it is.
+    const responses = await Promise.all(newUrls.map(fetchAsset));
+    await Promise.all(responses.map((response, i) => cache.put(newUrls[i], response)));
+    await storeCurrentMetadata(MANIFEST);
 
     // Cleanup old assets
-    for (const oldEntryUrl of oldMetadata.keys()) {
-        if (metadataMap.has(oldEntryUrl)) {
-            continue;
-        }
+    await Promise.all(
+        [...oldMetadata.keys()].filter(url => !metadataMap.has(url)).map(url => cache.delete(url)),
+    );
+}
 
-        waitFor.push(
-            cache.delete(oldEntryUrl).then(() => {
-                /*ignore*/
-            }),
-        );
+/** Load a file from the server, bypassing the HTTP cache, which may hold an old version. */
+async function fetchAsset(url: string): Promise<Response> {
+    const response = await fetch(url, { cache: 'reload' });
+    if (!response.ok) {
+        throw new Error(`Could not load ${url}: ${response.status}`);
     }
-
-    await Promise.all(waitFor);
-    await storeCurrentMetadata(MANIFEST);
+    return response;
 }
 
 async function fromCacheFallbackNetwork(request: RequestInfo): Promise<Response> {

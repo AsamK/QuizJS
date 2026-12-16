@@ -48,12 +48,13 @@ import { botChance, mayBeFirstGame } from './botChances';
 import { botStrategy, botTurn, isBotTurn } from './botPlayer';
 import { dueBotEvents } from './eventBots';
 import type { IBotEvent } from './eventBots';
+import { gameProgress, RANDOM_OPPONENT_NAME } from './gameProgress';
 import { cachedSettings, loadSettings } from './gameSettings';
 import type { IApiAvatarPart } from './IApiAvatarPart';
 import type { IApiBooleanResult } from './IApiBooleanResult';
 import type { IApiCategory } from './IApiCategory';
 import type { IApiCoins } from './IApiCoins';
-import { GameState, QuestionType } from './IApiGame';
+import { QuestionType } from './IApiGame';
 import type { IApiGame } from './IApiGame';
 import type { IApiGameResponse } from './IApiGameResponse';
 import type { IApiGamesResponse } from './IApiGamesResponse';
@@ -149,19 +150,6 @@ function getAuth(): IMagAuth {
         throw new Error('Not logged in');
     }
     return currentAuth;
-}
-
-/** Maps a MAG room id (UUID) to a stable numeric game id, remembering both. */
-const roomIdByGameId = new Map<number, string>();
-function roomToGameId(roomId: string): number {
-    const gameId = gameIdOfRoom(roomId);
-    roomIdByGameId.set(gameId, roomId);
-    return gameId;
-}
-
-/** Resolve the MAG room id for a legacy numeric game id (for later wiring). */
-export function magRoomIdForGameId(gameId: number): string | undefined {
-    return roomIdByGameId.get(gameId);
 }
 
 // --- Bots --------------------------------------------------------------------
@@ -355,12 +343,9 @@ function mapRoomToGame(
 ): IApiGame {
     const myUserId = auth.userId;
     const { opponent: opponentPlayer } = magRoomPlayers(room, auth, inviter, botAvatars);
-    // A random-matchmaking room the server opened for us alone: no human has
-    // been matched into it yet. We play the first round, the opponent joins later.
-    const awaitingRandomOpponent = opponentPlayer == null;
     const opponent: IApiOpponent = {
         user_id: opponentPlayer?.userId ?? '',
-        name: opponentPlayer ? opponentPlayer.name : 'Zufälliger Gegner',
+        name: opponentPlayer?.name ?? RANDOM_OPPONENT_NAME,
         avatar_code: opponentPlayer?.avatarCode ?? '',
         avatar_parts: opponentPlayer?.avatarParts ?? null,
         rating: 0,
@@ -370,13 +355,15 @@ function mapRoomToGame(
     // The engine state (categories, answers, who played what) is digested by the
     // MAG client; here we only translate it into the legacy shapes.
     const play = magReadGamePlayState(room, myUserId);
-    // A declined invite is shown like a game the decliner gave up.
-    const resignedBy = play.resignedByUserId ?? play.declinedByUserId;
+    const { state, gameOver, myMove, resignedBy, yourAnswers, opponentAnswers } = gameProgress(
+        play,
+        myUserId,
+        opponentPlayer,
+        inviter != null,
+    );
 
     const questions: IApiQuestion[] = [];
     const catChoices: number[] = [];
-    const yourAnswers: number[] = [];
-    const opponentAnswers: number[] = [];
     // The legacy `questions` array is a flat list holding *every* category of
     // *every* round (not just the chosen one), laid out as
     //   questions[round * QUESTIONS_PER_ROUND * CATEGORIES_PER_ROUND
@@ -394,63 +381,6 @@ function mapRoomToGame(
             const catIndex = round.categories.findIndex(c => c.id === chosenId);
             catChoices.push(catIndex === -1 ? 0 : catIndex);
         }
-        yourAnswers.push(...(play.myAnswersByRound.get(round.roundIndex) ?? []));
-        opponentAnswers.push(...(play.opponentAnswersByRound.get(round.roundIndex) ?? []));
-    }
-
-    const myRoundsDone = play.myAnswersByRound.size;
-    const opponentRoundsDone = play.opponentAnswersByRound.size;
-    const opponentActive = opponentPlayer?.active ?? false;
-    // A received invite (`inviter` set) is a pending invitation we have not
-    // accepted yet. Everything else is inferred from the play record.
-    const gameOver =
-        resignedBy != null ||
-        play.roomFinished ||
-        (myRoundsDone >= play.totalRounds && opponentRoundsDone >= play.totalRounds);
-
-    let state: GameState;
-    if (resignedBy != null) {
-        state = GameState.GAVE_UP;
-    } else if (gameOver) {
-        state = GameState.FINISHED;
-    } else if (inviter != null) {
-        state = GameState.REQUESTED;
-    } else if (awaitingRandomOpponent) {
-        state = GameState.NEW_RANDOM_GAME;
-    } else if (myRoundsDone === 0 && opponentRoundsDone === 0 && !opponentActive) {
-        state = GameState.REQUESTED;
-    } else {
-        state = GameState.ACTIVE;
-    }
-
-    // Exactly one player is on turn. A player who owes a response to a round the
-    // opponent already played (opponent is ahead) is on turn; when both have
-    // completed the same number of rounds it is the first mover of the next round
-    // who acts (the one who initiates it by picking its category). Before round 0
-    // is played the first mover is the INVITEE: a friend game is "pending
-    // acceptance" on the inviter's side until the invitee accepts and plays round
-    // 1. So when we hold a received invite the invitee is us; for a game we sent
-    // it is the opponent. In a random room nobody else has joined yet, we start.
-    // A bot only starts a game that we invited it to.
-    const botWaitsForUs =
-        opponentPlayer?.isBot === true && play.invitedByUserId !== String(myUserId);
-    const effectiveFirstMover =
-        play.firstMoverUserId ??
-        (inviter != null || awaitingRandomOpponent || botWaitsForUs
-            ? String(myUserId)
-            : opponent.user_id);
-    const iAmFirstMover = effectiveFirstMover === String(myUserId);
-    let yourTurn: boolean;
-    if (gameOver) {
-        yourTurn = false;
-    } else if (opponentRoundsDone > myRoundsDone) {
-        yourTurn = true;
-    } else if (myRoundsDone > opponentRoundsDone) {
-        yourTurn = false;
-    } else {
-        // Equal counts: the first mover of round `myRoundsDone` is on turn.
-        const nextRoundFirstMoverIsMe = myRoundsDone % 2 === 0 ? iAmFirstMover : !iAmFirstMover;
-        yourTurn = nextRoundFirstMoverIsMe;
     }
 
     const roomUpdated = Number(room.lastUpdatedInUtc ?? room.createdInUtc ?? Date.now());
@@ -461,7 +391,7 @@ function mapRoomToGame(
 
     return {
         nounce: 0,
-        game_id: roomToGameId(room.id),
+        game_id: gameIdOfRoom(room.id),
         your_question_types: yourAnswers.map(() => QuestionType.NORMAL),
         opponent_answers: opponentAnswers,
         your_answers: yourAnswers,
@@ -474,7 +404,7 @@ function mapRoomToGame(
         messages: [],
         state,
         mode: 0,
-        your_turn: yourTurn,
+        your_turn: !gameOver && myMove,
         turn_reminder_at: play.turnReminderAt,
         bot_turn: pendingBotId(room, auth, inviter) != null,
         give_up_player_id: null,
@@ -519,7 +449,7 @@ async function loadRooms(auth: IMagAuth): Promise<IMagClassicGameRoom[]> {
 }
 
 function roomOfGame(rooms: IMagClassicGameRoom[], gameId: number): IMagClassicGameRoom {
-    const found = rooms.find(g => roomToGameId(g.room.id) === gameId);
+    const found = rooms.find(g => gameIdOfRoom(g.room.id) === gameId);
     if (!found) {
         throw new Error(`Game ${gameId} not found`);
     }
@@ -862,22 +792,35 @@ export async function apiForgotPassword(email: string): Promise<IApiPopup> {
     };
 }
 
-export async function apiUpdateUser(
-    userName: string,
-    email: string,
-    password: string | null,
-): Promise<IApiPopup | { user: IApiUser }> {
-    const res = await magUpdateUser(getMagFetch(), getAuth(), {
-        username: userName,
-        email,
-        ...(password == null ? {} : { password }),
-    });
-    return { user: magUserToApiUser(res.apiUser) };
+/** The account fields to change; a missing one stays as it is. */
+export interface IApiUserUpdate {
+    name?: string;
+    email?: string;
+    password?: string;
 }
 
-export async function apiUpdateAvatar(avatarCode: string): Promise<IApiBooleanResult> {
-    await magUpdateUser(getMagFetch(), getAuth(), { avatarCode });
-    return { t: true };
+export async function apiUpdateUser({
+    name,
+    email,
+    password,
+}: IApiUserUpdate): Promise<{ cookie: string; body: { user: IApiUser } }> {
+    const auth = getAuth();
+    const { apiUser } = await magUpdateUser(getMagFetch(), auth, {
+        ...(name == null ? {} : { username: name }),
+        ...(email == null ? {} : { email }),
+        ...(password == null ? {} : { password }),
+    });
+    const user = magUserToApiUser(apiUser);
+    // Keep the persisted own profile current; the response may lack the email.
+    currentSelf = {
+        name: user.name || name || currentSelf?.name || '',
+        email: user.email || email || currentSelf?.email || '',
+        avatarCode: user.avatar_code ?? currentSelf?.avatarCode ?? null,
+    };
+    return {
+        cookie: serializeCookie(auth, currentSelf),
+        body: { user: { ...user, name: currentSelf.name, email: currentSelf.email } },
+    };
 }
 
 /**
@@ -1082,7 +1025,7 @@ function mapPlayedGame({ room, inviter }: IMagClassicGameRoom, auth: IMagAuth): 
     // An invite that was declined or ran out is no finished game.
     const finished = play.roomFinished && play.myAnswersByRound.size > 0;
     return {
-        gameId: roomToGameId(room.id),
+        gameId: gameIdOfRoom(room.id),
         againstBot: magRoomPlayers(room, auth, inviter).opponent?.isBot === true,
         createdAt,
         finishedAt: finished ? Number(room.lastUpdatedInUtc ?? createdAt) : null,

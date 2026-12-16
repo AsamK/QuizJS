@@ -34,6 +34,16 @@ export function isTurnOver(game: IGame, answersLength: number, questionsLength: 
     );
 }
 
+/**
+ * How many of the `answersLength` answers given in a quiz belong to finished
+ * rounds. Only those are uploaded.
+ */
+export function finishedQuizAnswersLength(answersLength: number, questionsLength: number): number {
+    return answersLength >= questionsLength
+        ? questionsLength
+        : answersLength - (answersLength % QUESTIONS_PER_ROUND);
+}
+
 export function getDefaultGameState(): IGameState {
     return {
         answeredTimestamp: null,
@@ -84,13 +94,6 @@ export function getOpponentAnswerIndexByPercentage(question: IQuestion): number 
         opponentAnswer = 3;
     }
     return opponentAnswer;
-}
-
-export function immutableRemoveAtPosition<T>(array: T[], index: number): T[] {
-    if (index < 0 || index >= array.length) {
-        return array;
-    }
-    return [...array.slice(0, index), ...array.slice(index + 1)];
 }
 
 export function immutableModifyAtPosition<T>(array: T[], index: number, fn: (old: T) => T): T[] {

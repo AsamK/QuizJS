@@ -9,8 +9,11 @@ import {
     selectedQuizQuestionsSelector,
     selectedQuizRoundStateSelector,
     selectedQuizSelector,
+    selectedQuizShouldUploadSelector,
+    uploadQuizRoundLoadingSelector,
 } from '../redux/selectors/ui.selectors';
 import { useThunkDispatch } from '../redux/store';
+import { uploadRoundForSelectedQuiz } from '../redux/thunks';
 
 import Avatar from './Avatar';
 import { Button } from './Button';
@@ -24,6 +27,8 @@ function QuizGame(): React.ReactElement {
     const quizRound = useSelector(selectedQuizRoundStateSelector);
     const quiz = useSelector(selectedQuizSelector);
     const user = useSelector(userSelector);
+    const shouldUpload = useSelector(selectedQuizShouldUploadSelector);
+    const isUploading = useSelector(uploadQuizRoundLoadingSelector);
 
     const dispatch = useThunkDispatch();
     const onBack = React.useCallback(() => dispatch(selectQuiz(null)), [dispatch]);
@@ -67,13 +72,24 @@ function QuizGame(): React.ReactElement {
                 onQuestionClick={(round, question) => setShowQuestion([round, question])}
             />
             <div className="qd-quiz-game_footer">
-                <Button
-                    className="qd-quiz-game_play"
-                    onClick={() => onPlay(quiz.quiz_id)}
-                    disabled={quiz.your_answers.finish_date != null}
-                >
-                    Spielen
-                </Button>
+                {shouldUpload ? (
+                    <Button
+                        className="qd-quiz-game_play"
+                        showLoadingIndicator={isUploading}
+                        onClick={() => dispatch(uploadRoundForSelectedQuiz())}
+                        disabled={isUploading}
+                    >
+                        Upload
+                    </Button>
+                ) : (
+                    <Button
+                        className="qd-quiz-game_play"
+                        onClick={() => onPlay(quiz.quiz_id)}
+                        disabled={quiz.your_answers.finish_date != null}
+                    >
+                        Spielen
+                    </Button>
+                )}
             </div>
             {showQuestion == null ? null : (
                 <Modal>

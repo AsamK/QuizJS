@@ -78,6 +78,10 @@ export async function pushDbSet<K extends keyof PushStoreShape>(
     await run('readwrite', store => store.put(value, key));
 }
 
+export async function pushDbDelete(key: keyof PushStoreShape): Promise<void> {
+    await run('readwrite', store => store.delete(key));
+}
+
 /** Remove everything stored (on logout / when notifications are turned off). */
 export async function pushDbClear(): Promise<void> {
     await run('readwrite', store => store.clear());

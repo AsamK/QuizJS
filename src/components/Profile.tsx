@@ -16,6 +16,7 @@ import { useRefresh } from './utils';
 import { STORAGE_KEY_COOKIE } from '../consts';
 import { setNotificationsEnabled } from '../notifications';
 import { unregisterPush } from '../push/pushClient';
+import { clearUserData } from '../userData';
 
 const LOGOUT_UNREGISTER_TIMEOUT_MS = 5000;
 
@@ -39,6 +40,14 @@ function Profile(): React.ReactElement | null {
     const notificationsSupported = useNotificationsSupported();
     const [notificationsDenied, setNotificationsDenied] = React.useState(false);
 
+    function closeForm() {
+        setName(null);
+        setEmail(null);
+        setPassword(null);
+        setPassword2(null);
+        setUpdatePassword(false);
+    }
+
     function handleNotificationsChange(enabled: boolean) {
         void setNotificationsEnabled(enabled).then(result =>
             setNotificationsDenied(enabled && !result),
@@ -55,6 +64,7 @@ function Profile(): React.ReactElement | null {
             new Promise(resolve => setTimeout(resolve, LOGOUT_UNREGISTER_TIMEOUT_MS)),
         ]);
         localStorage.removeItem(STORAGE_KEY_COOKIE);
+        clearUserData();
         document.location.reload();
     }
 
@@ -83,21 +93,23 @@ function Profile(): React.ReactElement | null {
                 <form
                     className="qd-profile_form"
                     onSubmit={e => {
-                        dispatch(
-                            updateUser(
-                                name === null ? user.name : name,
-                                email === null ? user.email || '' : email,
-                                password,
-                            ),
-                        );
-                        setUpdatePassword(false);
                         e.preventDefault();
+                        const changes = {
+                            ...(name && name !== user.name ? { name } : {}),
+                            ...(email && email !== user.email ? { email } : {}),
+                            ...(password ? { password } : {}),
+                        };
+                        if (Object.keys(changes).length > 0) {
+                            dispatch(updateUser(changes));
+                        }
+                        closeForm();
                     }}
                 >
                     <label>
                         Name:
                         <input
-                            type="name"
+                            type="text"
+                            required
                             autoComplete="username"
                             value={name == null ? user.name || '' : name || ''}
                             onChange={e => setName(e.target.value)}
@@ -107,6 +119,7 @@ function Profile(): React.ReactElement | null {
                         Email:
                         <input
                             type="email"
+                            required={!!user.email}
                             value={email == null ? user.email || '' : email || ''}
                             onChange={e => setEmail(e.target.value)}
                         />
@@ -129,10 +142,10 @@ function Profile(): React.ReactElement | null {
                             onChange={e => setPassword2(e.target.value)}
                         />
                     </label>
-                    <Button type="submit" disabled={password !== password2}>
+                    <Button type="submit" disabled={(password ?? '') !== (password2 ?? '')}>
                         Ändern
                     </Button>
-                    <Button type="reset" onClick={() => setUpdatePassword(false)}>
+                    <Button type="reset" onClick={closeForm}>
                         Abbrechen
                     </Button>
                 </form>

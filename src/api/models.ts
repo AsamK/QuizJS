@@ -600,16 +600,3 @@ export interface IMagEngineCommand {
  * `joinRoom`, `declineRoomInvite`) all wrap the updated room — reuse
  * {@link IMagRoomResponse}.
  */
-
-// ---------------------------------------------------------------------------
-// Misc
-// ---------------------------------------------------------------------------
-
-/** Standard Davinci error body (decrypted). */
-export interface IMagErrorResponse {
-    exception?: string;
-    message?: string;
-    description?: string;
-    detailedKey?: string;
-    key?: string;
-}

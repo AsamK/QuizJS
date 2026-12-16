@@ -39,10 +39,11 @@ export const userSelector = createSelector(entitiesSelector, entities => entitie
 
 export const foundUserSelector = createSelector(entitiesSelector, entities => entities.foundUser);
 
-export const gamesSelector = createSelector(entitiesSelector, entities =>
-    [...entities.games].sort(
-        (a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0) || b.game_id - a.game_id,
-    ),
+/** The games as loaded; a new list only if a game changed. */
+export const unsortedGamesSelector = createSelector(entitiesSelector, entities => entities.games);
+
+export const gamesSelector = createSelector(unsortedGamesSelector, games =>
+    [...games].sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0) || b.game_id - a.game_id),
 );
 
 export const friendsSelector = createSelector(entitiesSelector, entities => entities.friends);
@@ -61,10 +62,10 @@ export const questionsSelector = createSelector(entitiesSelector, entities => en
 
 export const categoriesSelector = createSelector(entitiesSelector, entities => entities.categories);
 
-export const quizzesSelector = createSelector(entitiesSelector, entities =>
-    [...entities.quizzes].sort(
-        (a, b) => -a.pub_daterange.lower.localeCompare(b.pub_daterange.lower),
-    ),
+const unsortedQuizzesSelector = createSelector(entitiesSelector, entities => entities.quizzes);
+
+export const quizzesSelector = createSelector(unsortedQuizzesSelector, quizzes =>
+    [...quizzes].sort((a, b) => -a.pub_daterange.lower.localeCompare(b.pub_daterange.lower)),
 );
 
 export const quizQuestionsSelector = createSelector(

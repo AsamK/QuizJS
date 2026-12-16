@@ -10,7 +10,7 @@ import {
 import { registerPush, storePushChat, storePushGames } from '../push/pushClient';
 import { selectGame, showCreateNewGame, showProfile } from '../redux/actions/ui.actions';
 import { MainView } from '../redux/MainView';
-import { gamesSelector } from '../redux/selectors/entities.selectors';
+import { unsortedGamesSelector } from '../redux/selectors/entities.selectors';
 import {
     mainViewSelector,
     selectedGameMessagesSelector,
@@ -40,7 +40,7 @@ export function useNotificationsSupported(): boolean {
  */
 export function useGameNotifications(loggedIn: boolean): void {
     const enabled = useNotificationsEnabled();
-    const games = useSelector(gamesSelector);
+    const games = useSelector(unsortedGamesSelector);
     const initialGames = React.useRef(games);
     const isGameShown = useSelector(mainViewSelector) === MainView.GAME;
     const opponentId = useSelector(selectedGameSelector)?.opponent.user_id;

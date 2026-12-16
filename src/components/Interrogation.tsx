@@ -128,7 +128,12 @@ export function Interrogation({
             onClick={() => onAnswerClick?.(i)}
         />
     ));
-    const remainingSeconds = timeLimit == null || timeLimit <= 0 ? 0 : timeLimit - elapsedSeconds;
+    const progress =
+        timeLimit == null
+            ? 1
+            : timeLimit <= 0
+              ? 0
+              : Math.max(0, (timeLimit - elapsedSeconds) / timeLimit);
     return (
         <div className="qd-interrogation">
             <div
@@ -139,7 +144,7 @@ export function Interrogation({
             </div>
             <Question question={question} imageUrl={imageUrl} onClick={onContinueClick} />
             {shuffleArray(answerElements, answerOrder)}
-            <ProgressBar progress={timeLimit == null ? 1 : remainingSeconds / timeLimit} />
+            <ProgressBar progress={progress} />
             {/* Rendered empty until the question is answered, so the layout doesn't jump. */}
             {onContinueClick && (
                 <div className="qd-interrogation_continue">

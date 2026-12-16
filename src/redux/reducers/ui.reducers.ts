@@ -1,4 +1,5 @@
 import type { IApiGame } from '../../api/IApiGame';
+import type { IApiQuiz } from '../../api/IApiQuiz';
 import { QUESTIONS_PER_ROUND } from '../../consts';
 import {
     createGameAction,
@@ -100,7 +101,7 @@ export function selectedGameId(state: number | null = null, action: AppAction): 
         case SELECT_GAME:
             return action.gameId;
         case declineGameAction.RESPONSE: {
-            const gameId = Number(action.requestId);
+            const gameId = action.requestInfo.id;
             if (state === gameId) {
                 return null;
             }
@@ -138,6 +139,7 @@ export function isPlaying(state = false, action: AppAction): typeof state {
 export function showAnswer(state = false, action: AppAction): typeof state {
     switch (action.type) {
         case SELECT_QUIZ:
+        case START_PLAYING_QUIZ:
         case NEXT_QUESTION_QUIZ:
         case FINISH_ROUND_QUIZ:
             return false;
@@ -287,6 +289,44 @@ export function gameState(
     }
 }
 
+/**
+ * The state of a quiz after the backend returned it. Answers it now has are no
+ * longer pending; a later round that is already being played goes on.
+ */
+function updateQuizState(prev: IQuizState | undefined, quiz: IApiQuiz): IQuizState {
+    const answersLength = quiz.your_answers.answers.length;
+    const newAnswers = answersLength - (prev?.current_answers_length ?? 0);
+    if (prev && newAnswers <= 0) {
+        // Nothing new, or an outdated response: the backend never drops answers.
+        return prev;
+    }
+    if (!prev || newAnswers > prev.pendingAnswers.length) {
+        return { ...getDefaultQuizState(), current_answers_length: answersLength };
+    }
+    return {
+        ...prev,
+        current_answers_length: answersLength,
+        pendingAnswers: prev.pendingAnswers.slice(newAnswers),
+    };
+}
+
+function updateQuizStates(
+    state: Map<string, IQuizState>,
+    quizzes: IApiQuiz[],
+): Map<string, IQuizState> {
+    const newState = new Map(state);
+    let changed = false;
+    for (const quiz of quizzes) {
+        const prev = state.get(quiz.quiz_id);
+        const next = updateQuizState(prev, quiz);
+        if (next !== prev) {
+            newState.set(quiz.quiz_id, next);
+            changed = true;
+        }
+    }
+    return changed ? newState : state;
+}
+
 export function quizState(
     state: Map<string, IQuizState> = new Map(),
     action: AppAction,
@@ -338,41 +378,11 @@ export function quizState(
             });
             return newState;
         }
-        case uploadQuizRoundAction.RESPONSE: {
-            const newState = new Map(state);
-            newState.delete(action.response.quiz.quiz_id);
-            return newState;
-        }
-        case loadQuizAction.RESPONSE: {
-            const quiz = action.response.quiz;
-            const prev = state.get(quiz.quiz_id);
-            if (prev && prev.current_answers_length === quiz.your_answers.answers.length) {
-                return state;
-            }
-            const newState = new Map(state);
-            newState.set(quiz.quiz_id, {
-                ...getDefaultQuizState(),
-                current_answers_length: quiz.your_answers.answers.length,
-            });
-            return newState;
-        }
-        case loadQuizzesAction.RESPONSE: {
-            let newState: typeof state | undefined;
-            for (const quiz of action.response.quizzes) {
-                const prev = state.get(quiz.quiz_id);
-                if (prev && prev.current_answers_length === quiz.your_answers.answers.length) {
-                    continue;
-                }
-                if (!newState) {
-                    newState = new Map(state);
-                }
-                newState.set(quiz.quiz_id, {
-                    ...getDefaultQuizState(),
-                    current_answers_length: quiz.your_answers.answers.length,
-                });
-            }
-            return newState || state;
-        }
+        case uploadQuizRoundAction.RESPONSE:
+        case loadQuizAction.RESPONSE:
+            return updateQuizStates(state, [action.response.quiz]);
+        case loadQuizzesAction.RESPONSE:
+            return updateQuizStates(state, action.response.quizzes);
         default:
             return state;
     }

@@ -11,7 +11,7 @@ import { createMagFetch } from '../settings';
 
 import { deleteFcmToken, registerPushToken } from './fcm';
 import type { INotifyGame } from './gameNotifications';
-import { pushDbClear, pushDbGet, pushDbSet } from './pushDb';
+import { pushDbClear, pushDbDelete, pushDbGet, pushDbSet } from './pushDb';
 
 /** The current MAG session from the persisted cookie, or null if logged out. */
 function currentAuth(): IMagAuth | null {
@@ -66,7 +66,13 @@ export function registerPush(): Promise<void> {
  * Call it while still logged in (it needs the session), e.g. before logout.
  */
 export function unregisterPush(): Promise<void> {
+    // First and without waiting for other tasks: the requests below can stall, and
+    // the worker must not go on using the session.
+    const sessionRemoved = pushDbDelete('auth').catch(() => {
+        /* cleared again below */
+    });
     return serialized(async () => {
+        await sessionRemoved;
         const auth = currentAuth();
         const fcm = await pushDbGet('fcm');
         try {

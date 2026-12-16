@@ -10,6 +10,7 @@ import {
     giveUpGameAction,
     removeFriendAction,
     sendGameMessageAction,
+    uploadQuizRoundAction,
     uploadRoundAction,
 } from '../actions/entities.actions';
 import { LoadingState } from '../actions/requests.utils';
@@ -22,6 +23,7 @@ import type { IQuestion } from '../interfaces/IQuestion';
 import type { IQuizAnswer } from '../interfaces/IQuizAnswer';
 import { MainView } from '../MainView';
 import {
+    finishedQuizAnswersLength,
     getGameStateOrDefault,
     getOpponentAnswerIndexByPercentage,
     getQuizStateOrDefault,
@@ -487,39 +489,37 @@ export const selectedQuizYourAnswersIncludingPendingSelector = createSelector(
     },
 );
 
-export const quizRoundIndexSelector = createSelector(
+export const selectedQuizQuestionIndexSelector = createSelector(
     selectedQuizYourAnswersIncludingPendingSelector,
     showAnswerSelector,
-    (yourAnswers, showAnswer) => {
-        const answersLength = yourAnswers.length;
-        return Math.trunc((answersLength - (showAnswer ? 1 : 0)) / QUESTIONS_PER_ROUND);
-    },
+    // While the answer is shown, the question is the one answered last.
+    (yourAnswers, showAnswer) => yourAnswers.length - (showAnswer ? 1 : 0),
 );
 
-const quizQuestionRoundOffsetSelector = createSelector(quizRoundIndexSelector, roundIndex =>
-    roundIndex == null ? null : roundIndex * QUESTIONS_PER_ROUND,
+/** Whether finished rounds of the quiz are not uploaded yet. */
+export const selectedQuizShouldUploadSelector = createSelector(
+    selectedQuizSelector,
+    selectedQuizYourAnswersIncludingPendingSelector,
+    (quiz, yourAnswers): boolean =>
+        quiz != null &&
+        quiz.your_answers.finish_date == null &&
+        finishedQuizAnswersLength(yourAnswers.length, quiz.questions.length) >
+            quiz.your_answers.answers.length,
 );
 
-export const selectedQuizQuestionIndexSelector = createSelector(
-    quizQuestionRoundOffsetSelector,
-    selectedQuizStateSelector,
-    showAnswerSelector,
-    (questionRoundOffset, quizState, showAnswer) => {
-        if (questionRoundOffset == null) {
-            return null;
-        }
-        return (
-            questionRoundOffset +
-            ((quizState.pendingAnswers.length - (showAnswer ? 1 : 0)) % QUESTIONS_PER_ROUND)
-        );
-    },
+export const uploadQuizRoundLoadingSelector = createSelector(
+    loadingSelector,
+    selectedQuizIdSelector,
+    (loadingStates, quizId): boolean =>
+        quizId != null &&
+        uploadQuizRoundAction.getLoadingState(loadingStates, quizId) === LoadingState.LOADING,
 );
 
 export const selectedQuizQuestionSelector = createSelector(
     selectedQuizQuestionIndexSelector,
     selectedQuizQuestionsSelector,
     (questionIndex, questions) => {
-        if (questionIndex == null || questions == null) {
+        if (questions == null) {
             return null;
         }
 

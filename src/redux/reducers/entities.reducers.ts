@@ -410,13 +410,21 @@ const mapApiQuizToQuiz = (quiz: IApiQuiz): IQuiz => ({
     your_ranking: quiz.your_ranking,
 });
 
+/** The quiz to keep: the response, unless it is older than the quiz we have. */
+const mergeQuiz = (state: IQuiz[], response: IApiQuiz): IQuiz => {
+    const current = state.find(q => q.quiz_id === response.quiz_id);
+    return current && current.your_answers.answers.length > response.your_answers.answers.length
+        ? current
+        : mapApiQuizToQuiz(response);
+};
+
 export function quizzes(state: IQuiz[] = [], action: AppAction): typeof state {
     switch (action.type) {
         case loadQuizzesAction.RESPONSE:
-            return action.response.quizzes.map(mapApiQuizToQuiz);
+            return action.response.quizzes.map(quiz => mergeQuiz(state, quiz));
         case uploadQuizRoundAction.RESPONSE:
         case loadQuizAction.RESPONSE: {
-            const newQuiz = mapApiQuizToQuiz(action.response.quiz);
+            const newQuiz = mergeQuiz(state, action.response.quiz);
             return immutableReplaceAtPositionOrAppend(
                 state,
                 state.findIndex(q => q.quiz_id === newQuiz.quiz_id),

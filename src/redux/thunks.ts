@@ -30,7 +30,7 @@ import {
     apiUpdateAvatarParts,
     apiUpdateUser,
 } from '../api/api';
-import type { RandomOpponent } from '../api/api';
+import type { IApiUserUpdate, RandomOpponent } from '../api/api';
 import { QuestionType } from '../api/IApiGame';
 import type { IApiAvatarPart } from '../api/IApiAvatarPart';
 import type { IApiPopup } from '../api/IApiPopup';
@@ -81,10 +81,12 @@ import {
     gameQuestionsSelector,
     gamesSelector,
     loadingSelector,
+    quizzesSelector,
 } from './selectors/entities.selectors';
 import {
     gameIdToGameStateSelector,
     mainViewSelector,
+    quizIdToQuizStateSelector,
     selectedGameIdSelector,
     selectedGameQuestionSelector,
     selectedGameQuestionsSelector,
@@ -92,11 +94,16 @@ import {
     selectedGameStateSelector,
     selectedQuizIdSelector,
     selectedQuizQuestionsSelector,
-    selectedQuizSelector,
-    selectedQuizStateSelector,
+    selectedQuizYourAnswersIncludingPendingSelector,
     showAnswerSelector,
 } from './selectors/ui.selectors';
-import { getGameStateOrDefault, isGameRunning, isTurnOver } from './utils';
+import {
+    finishedQuizAnswersLength,
+    getGameStateOrDefault,
+    getQuizStateOrDefault,
+    isGameRunning,
+    isTurnOver,
+} from './utils';
 
 export type AppThunkAction<R = void> = ThunkAction<R, IAppStore, undefined, AppAction>;
 export type AppThunkDispatch = ThunkDispatch<IAppStore, undefined, AppAction>;
@@ -464,11 +471,16 @@ export function forgotPassword(email: string): AppThunkAction {
     };
 }
 
-export function updateUser(name: string, email: string, password: string | null): AppThunkAction {
+/** Change the given fields of the own account; the others stay as they are. */
+export function updateUser(fields: IApiUserUpdate): AppThunkAction {
     return dispatch => {
         void handleRequest(
             dispatch,
-            () => apiUpdateUser(name, email, password),
+            () =>
+                apiUpdateUser(fields).then(({ cookie, body }) => {
+                    localStorage.setItem(STORAGE_KEY_COOKIE, cookie);
+                    return body;
+                }),
             updateUserAction,
             undefined,
         );
@@ -682,29 +694,60 @@ export function nextQuestionSelectedGame(): AppThunkAction {
     };
 }
 
-export function uploadRoundForSelectedQuiz(): AppThunkAction {
+/**
+ * Upload the finished rounds of a quiz if they have more than `uploadedLength`
+ * answers. Only one upload per quiz runs at a time; rounds finished meanwhile are
+ * uploaded afterwards.
+ */
+function uploadQuizRounds(quizId: string, uploadedLength = 0): AppThunkAction {
     return (dispatch, getState) => {
         const state = getState();
-        const quiz = selectedQuizSelector(state);
-        if (!showAnswerSelector(state) || quiz == null) {
+        const quiz = quizzesSelector(state).find(q => q.quiz_id === quizId);
+        if (
+            quiz == null ||
+            uploadQuizRoundAction.getLoadingState(loadingSelector(state), quizId) ===
+                LoadingState.LOADING
+        ) {
             return;
         }
 
-        const gameState = selectedQuizStateSelector(state);
+        const { pendingAnswers } = getQuizStateOrDefault(quizIdToQuizStateSelector(state), quizId);
+        const allAnswers = [...quiz.your_answers.answers, ...pendingAnswers];
+        const answers = allAnswers.slice(
+            0,
+            finishedQuizAnswersLength(allAnswers.length, quiz.questions.length),
+        );
+        if (answers.length <= Math.max(quiz.your_answers.answers.length, uploadedLength)) {
+            return;
+        }
         void handleRequest(
             dispatch,
             () =>
                 apiRequestUploadQuizRound(
-                    quiz.quiz_id,
-                    [...quiz.your_answers.answers, ...gameState.pendingAnswers].map(a => ({
+                    quizId,
+                    answers.map(a => ({
                         answer: a.answer,
                         time: a.time,
                         timestamp: new Date(a.timestamp).toISOString(),
                     })),
                 ),
             uploadQuizRoundAction,
-            { id: quiz.quiz_id },
-        );
+            { id: quizId },
+        )
+            .catch((error: unknown) => {
+                // The answers stay pending and can be uploaded again.
+                console.warn('Could not upload the quiz answers', error);
+            })
+            .finally(() => dispatch(uploadQuizRounds(quizId, answers.length)));
+    };
+}
+
+export function uploadRoundForSelectedQuiz(): AppThunkAction {
+    return (dispatch, getState) => {
+        const quizId = selectedQuizIdSelector(getState());
+        if (quizId != null) {
+            dispatch(uploadQuizRounds(quizId));
+        }
     };
 }
 
@@ -712,24 +755,21 @@ export function nextQuestionSelectedQuiz(): AppThunkAction {
     return (dispatch, getState) => {
         const state = getState();
         const quizId = selectedQuizIdSelector(state);
-        const quiz = selectedQuizSelector(state);
         const questions = selectedQuizQuestionsSelector(state);
-        if (!showAnswerSelector(state) || quizId == null || quiz == null || questions == null) {
+        if (!showAnswerSelector(state) || quizId == null || questions == null) {
             return;
         }
 
-        const quizState = selectedQuizStateSelector(state);
-
-        if (QUESTIONS_PER_ROUND <= quizState.pendingAnswers.length) {
+        const answersLength = selectedQuizYourAnswersIncludingPendingSelector(state).length;
+        if (finishedQuizAnswersLength(answersLength, questions.length) === answersLength) {
             dispatch(uploadRoundForSelectedQuiz());
-            dispatch(finishRoundQuiz(quizId));
-        } else if (quizState.pendingAnswers.length % QUESTIONS_PER_ROUND === 0) {
             dispatch(finishRoundQuiz(quizId));
         } else {
             dispatch(nextQuestionQuiz(quizId, Date.now()));
         }
     };
 }
+
 export function selectAnswerForSelectedQuiz(answerIndex: number): AppThunkAction {
     return (dispatch, getState) => {
         const state = getState();

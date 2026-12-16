@@ -4,12 +4,19 @@ import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
 
 import App from './components/App';
+import {
+    STORAGE_KEY_COOKIE,
+    STORAGE_KEY_GAME_STATE,
+    STORAGE_KEY_MESSAGES,
+    STORAGE_KEY_QUIZ_STATE,
+} from './consts';
 import './index.css';
 import { initialMessages } from './redux/actions/entities.actions';
 import { initialGameState, initialQuizState } from './redux/actions/ui.actions';
 import type { IGameState, IQuizState } from './redux/interfaces/IAppStore';
 import type { IMessage } from './redux/interfaces/IMessage';
 import { createAppStore } from './redux/store';
+import { clearUserData } from './userData';
 
 if (import.meta.env.PROD) {
     let serviceWorkerRegistered = false;
@@ -46,19 +53,24 @@ if (import.meta.env.PROD) {
 
 const store = createAppStore();
 
-const gameStateString = localStorage.getItem('gameState');
+if (localStorage.getItem(STORAGE_KEY_COOKIE) === null) {
+    // Logged out: the next login may be a different user.
+    clearUserData();
+}
+
+const gameStateString = localStorage.getItem(STORAGE_KEY_GAME_STATE);
 if (gameStateString !== null) {
     const gameStates = JSON.parse(gameStateString) as [[number, IGameState]];
     store.dispatch(initialGameState(gameStates));
 }
 
-const quizStateString = localStorage.getItem('quizState');
+const quizStateString = localStorage.getItem(STORAGE_KEY_QUIZ_STATE);
 if (quizStateString !== null) {
     const quizStates = JSON.parse(quizStateString) as [[string, IQuizState]];
     store.dispatch(initialQuizState(quizStates));
 }
 
-const messagesString = localStorage.getItem('gameMessages');
+const messagesString = localStorage.getItem(STORAGE_KEY_MESSAGES);
 if (messagesString !== null) {
     const messages = JSON.parse(messagesString) as IMessage[];
     store.dispatch(initialMessages(messages));
@@ -70,7 +82,10 @@ store.subscribe(
         return () => {
             const newState = store.getState().ui.gameState;
             if (previousState !== newState) {
-                localStorage.setItem('gameState', JSON.stringify(Array.from(newState.entries())));
+                localStorage.setItem(
+                    STORAGE_KEY_GAME_STATE,
+                    JSON.stringify(Array.from(newState.entries())),
+                );
                 previousState = newState;
             }
         };
@@ -83,7 +98,7 @@ store.subscribe(
         return () => {
             const newState = store.getState().entities.messages;
             if (previousState !== newState) {
-                localStorage.setItem('gameMessages', JSON.stringify(newState));
+                localStorage.setItem(STORAGE_KEY_MESSAGES, JSON.stringify(newState));
                 previousState = newState;
             }
         };
@@ -96,7 +111,10 @@ store.subscribe(
         return () => {
             const newState = store.getState().ui.quizState;
             if (previousState !== newState) {
-                localStorage.setItem('quizState', JSON.stringify(Array.from(newState.entries())));
+                localStorage.setItem(
+                    STORAGE_KEY_QUIZ_STATE,
+                    JSON.stringify(Array.from(newState.entries())),
+                );
                 previousState = newState;
             }
         };
