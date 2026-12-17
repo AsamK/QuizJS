@@ -5,6 +5,7 @@
 
 import type { IMagAuth } from '../api/models';
 import type { INotifyGame } from './gameNotifications';
+import type { NotificationAction } from './notificationAction';
 
 const DB_NAME = 'qd-push';
 const STORE = 'kv';
@@ -24,6 +25,12 @@ export interface IFcmRegistration {
     endpoint: string;
 }
 
+interface IClickedNotification {
+    action: NotificationAction;
+    /** Epoch ms of the click. */
+    clickedAt: number;
+}
+
 interface PushStoreShape {
     auth: IMagAuth;
     games: INotifyGame[];
@@ -34,6 +41,8 @@ interface PushStoreShape {
     chats: Record<string, number>;
     installation: IFirebaseInstallation;
     fcm: IFcmRegistration;
+    /** The last clicked notification, until the app has run its action. */
+    clickedNotification: IClickedNotification;
 }
 
 function open(): Promise<IDBDatabase> {

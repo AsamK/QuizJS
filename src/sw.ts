@@ -2,11 +2,13 @@
 /// <reference lib="webworker" />
 declare var self: ServiceWorkerGlobalScope;
 import type { IMagAuth } from './api/models';
-import { GAME_HASH_PREFIX, NOTIFICATION_CLICK_MESSAGE, PUSH_REFRESH_MESSAGE } from './consts';
+import { NOTIFICATION_CLICK_MESSAGE, PUSH_REFRESH_MESSAGE } from './consts';
 import { chatNotifications } from './push/chatNotifications';
 import { registerPushToken } from './push/fcm';
 import { fetchNotifyGames, gameNotifications } from './push/gameNotifications';
 import type { INotifyGameUpdate } from './push/gameNotifications';
+import { notificationActionToHash } from './push/notificationAction';
+import type { NotificationAction } from './push/notificationAction';
 import { pushDbGet, pushDbSet } from './push/pushDb';
 import { createMagFetch } from './settings';
 
@@ -21,6 +23,12 @@ const CACHE_PREFIX = 'qd-cache-';
 const CACHE_NAME = `${CACHE_PREFIX}v1`;
 const META_ENTRY = '__meta-data__';
 const NAVIGATE_TARGET = '.';
+
+/** The data attached to our notifications. */
+interface INotificationData {
+    /** What a click does besides opening the app. */
+    action: NotificationAction | null;
+}
 
 const MANIFEST = INJECTED_MANIFEST.map(entry => ({
     ...entry,
@@ -64,12 +72,23 @@ self.addEventListener('fetch', event => {
     }
 });
 
-// Opens the app on a clicked game notification.
+// Opens the app and runs the action of the clicked notification.
 self.addEventListener('notificationclick', event => {
     event.notification.close();
-    const data = event.notification.data as { gameId?: number | null } | null;
+    const action = (event.notification.data as INotificationData | null)?.action;
     event.waitUntil(
         (async () => {
+            // Firefox for Android opens the installed app itself. Its page may not exist
+            // yet, and openWindow can then fail or open a browser tab instead, so leave
+            // the action for the app to pick up when it starts.
+            if (action) {
+                await pushDbSet('clickedNotification', {
+                    action,
+                    clickedAt: Date.now(),
+                }).catch(() => {
+                    /* best effort */
+                });
+            }
             const windows = await self.clients.matchAll({
                 type: 'window',
                 includeUncontrolled: true,
@@ -79,14 +98,14 @@ self.addEventListener('notificationclick', event => {
             if (client == null) {
                 // A message could arrive before the new page listens, so use the URL.
                 await self.clients.openWindow(
-                    data?.gameId == null
-                        ? NAVIGATE_TARGET
-                        : NAVIGATE_TARGET + GAME_HASH_PREFIX + data.gameId,
+                    action ? NAVIGATE_TARGET + notificationActionToHash(action) : NAVIGATE_TARGET,
                 );
                 return;
             }
             await client.focus();
-            client.postMessage({ type: NOTIFICATION_CLICK_MESSAGE, gameId: data?.gameId });
+            if (action) {
+                client.postMessage({ type: NOTIFICATION_CLICK_MESSAGE, action });
+            }
         })(),
     );
 });
@@ -132,7 +151,7 @@ async function handlePush(): Promise<void> {
     // instead of announcing every existing game at once.
     if (previous != null) {
         for (const { title, body, gameId } of gameNotifications(previous, games)) {
-            await showNotification(title, body, `game-${gameId}`, gameId);
+            await showNotification(title, body, `game-${gameId}`, { type: 'game', gameId });
         }
     }
     await notifyChats(auth, games);
@@ -149,23 +168,25 @@ async function notifyChats(auth: IMagAuth, games: readonly INotifyGameUpdate[]):
     );
     await pushDbSet('chats', times);
     for (const { title, body, chatThreadId, gameId } of notifications) {
-        await showNotification(title, body, `chat-${chatThreadId}`, gameId);
+        const action: NotificationAction | null = gameId === null ? null : { type: 'game', gameId };
+        await showNotification(title, body, `chat-${chatThreadId}`, action);
     }
 }
 
-/** Show a notification that opens the game `gameId`, or just the app if `null`. */
+/** Show a notification that runs `action` when clicked, or just opens the app if `null`. */
 function showNotification(
     title: string,
     body: string,
     tag: string,
-    gameId: number | null,
+    action: NotificationAction | null,
 ): Promise<void> {
+    const data: INotificationData = { action };
     return self.registration.showNotification(title, {
         body,
         tag,
         // Alert again if an older notification with the same tag is still shown.
         renotify: true,
-        data: { gameId },
+        data,
     } as NotificationOptions);
 }
 

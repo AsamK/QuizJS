@@ -1,14 +1,13 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 
-import { NOTIFICATION_CLICK_MESSAGE, PUSH_REFRESH_MESSAGE } from '../consts';
+import { PUSH_REFRESH_MESSAGE } from '../consts';
 import {
     notificationsEnabled,
     notificationsSupported,
     subscribeNotifications,
 } from '../notifications';
 import { registerPush, storePushChat, storePushGames } from '../push/pushClient';
-import { selectGame, showCreateNewGame, showProfile } from '../redux/actions/ui.actions';
 import type { IAppStore } from '../redux/interfaces/IAppStore';
 import { unsortedGamesSelector } from '../redux/selectors/entities.selectors';
 import { chatMessagesSelector, shownChatUserIdSelector } from '../redux/selectors/ui.selectors';
@@ -31,8 +30,8 @@ export function useNotificationsSupported(): boolean {
 /**
  * Wires the app to the push notifications shown by the service worker: keeps
  * the push registration and the worker's last seen games and chats current, and
- * handles the worker's messages (a clicked notification, or a push while the
- * app is visible).
+ * reloads when the worker reports a push while the app is visible. Clicked
+ * notifications are handled in index.tsx.
  */
 export function useGameNotifications(loggedIn: boolean): void {
     const enabled = useNotificationsEnabled();
@@ -80,12 +79,8 @@ export function useGameNotifications(loggedIn: boolean): void {
         const serviceWorker = navigator.serviceWorker;
         let refreshTimer: ReturnType<typeof setTimeout> | undefined;
         function onMessage(event: MessageEvent) {
-            const data = event.data as { type?: unknown; gameId?: unknown } | null;
-            if (data?.type === NOTIFICATION_CLICK_MESSAGE && typeof data.gameId === 'number') {
-                dispatch(showCreateNewGame(false));
-                dispatch(showProfile(false));
-                dispatch(selectGame(data.gameId));
-            } else if (data?.type === PUSH_REFRESH_MESSAGE) {
+            const data = event.data as { type?: unknown } | null;
+            if (data?.type === PUSH_REFRESH_MESSAGE) {
                 clearTimeout(refreshTimer);
                 refreshTimer = setTimeout(
                     () => dispatch(refreshAfterPush()),
