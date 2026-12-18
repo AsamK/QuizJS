@@ -93,7 +93,7 @@ function QuizGame(): React.ReactElement {
                 )}
             </div>
             {showQuestion == null ? null : (
-                <Modal>
+                <Modal onClose={() => setShowQuestion(null)}>
                     <ModalDialog>
                         <ShowQuestion
                             round={showQuestion[0]}

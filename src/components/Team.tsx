@@ -259,7 +259,7 @@ function LeaveButton({
 
     const dialog =
         isCaptain && !isAlone ? (
-            <Modal>
+            <Modal onClose={onClose}>
                 <ModalDialog>
                     <ModalDialogOptions
                         title="Du bist der Kapitän"

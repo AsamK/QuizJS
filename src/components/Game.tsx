@@ -183,7 +183,7 @@ function Game(): React.ReactElement {
             </div>
             {game.opponent.user_id ? <Chat userId={game.opponent.user_id} /> : null}
             {showQuestion == null ? null : (
-                <Modal>
+                <Modal onClose={() => setShowQuestion(null)}>
                     <ModalDialog>
                         <ShowQuestion
                             round={showQuestion[0]}
@@ -199,7 +199,7 @@ function Game(): React.ReactElement {
                 </Modal>
             )}
             {!showPlayAgain || againButtonDisabled ? null : (
-                <Modal>
+                <Modal onClose={() => setShowPlayAgain(false)}>
                     <ModalDialog>
                         <ModalDialogOptions
                             title="Spiel beendet"

@@ -25,7 +25,7 @@ export function ConfirmDialog({
     onClose,
 }: IConfirmDialogProps): React.ReactElement<IConfirmDialogProps> {
     return (
-        <Modal>
+        <Modal onClose={onClose}>
             <ModalDialog>
                 <ModalDialogOptions
                     title={title}
