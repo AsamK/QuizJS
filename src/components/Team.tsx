@@ -28,6 +28,7 @@ import { teamMottoText } from '../utils/teamMottos';
 import { debounce } from '../utils/utils';
 
 import Avatar from './Avatar';
+import { BackButton } from './BackButton';
 import { Button } from './Button';
 import { Messaging } from './Messaging';
 import { ConfirmDialog } from './modals/ConfirmDialog';
@@ -313,7 +314,7 @@ function Team(): React.ReactElement {
     if (!team) {
         return (
             <div className="qd-team">
-                <Button onClick={onBack}>Zurück</Button>
+                <BackButton onClick={onBack} />
                 <p>Du bist in keinem Team.</p>
             </div>
         );
@@ -326,7 +327,7 @@ function Team(): React.ReactElement {
 
     return (
         <div className="qd-team">
-            <Button onClick={onBack}>Zurück</Button>
+            <BackButton onClick={onBack} />
             <h2>
                 <TeamCrest crest={team.crest} />
                 {team.name}

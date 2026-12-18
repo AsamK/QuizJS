@@ -9,6 +9,7 @@ import { createGame, createRandomGame, loadFriends, searchUser } from '../redux/
 import { debounce } from '../utils/utils';
 
 import Avatar from './Avatar';
+import { BackButton } from './BackButton';
 import { Button } from './Button';
 import './NewGame.css';
 import { activateOnKey, useRefresh } from './utils';
@@ -77,9 +78,7 @@ function NewGame(): React.ReactElement {
 
     return (
         <div className="qd-new-game">
-            <Button className="qd-new-game_back" onClick={onBack} disabled={isCreating}>
-                Zurück
-            </Button>
+            <BackButton className="qd-new-game_back" onClick={onBack} disabled={isCreating} />
             <Button
                 className="qd-new-game_random"
                 onClick={onRandomGame}

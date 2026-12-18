@@ -14,6 +14,7 @@ import { useThunkDispatch } from '../redux/store';
 import { loadProfileScreen, updateUser } from '../redux/thunks';
 
 import Avatar from './Avatar';
+import { BackButton } from './BackButton';
 import { Button } from './Button';
 import { FriendStatistics } from './FriendStatistics';
 import './Profile.css';
@@ -99,7 +100,7 @@ function Profile(): React.ReactElement | null {
 
     return (
         <div className="qd-profile">
-            <Button onClick={onBack}>Zurück</Button>
+            <BackButton onClick={onBack} />
             <h2>{user.name}</h2>
             <div className="qd-profile_user-id">Benutzer ID: {user.user_id}</div>
             <div className="qd-profile_avatar">

@@ -18,6 +18,7 @@ import {
     loadAvatarCatalog,
     renderableAvatarParts,
 } from './avatarRenderer';
+import { BackButton } from './BackButton';
 import { Button } from './Button';
 
 const TYPE_LABELS: Record<string, string> = {
@@ -245,7 +246,7 @@ function AvatarEditor(): React.ReactElement {
 
     return (
         <div className="qd-avatar-editor">
-            <Button onClick={onBack}>Zurück</Button>
+            <BackButton onClick={onBack} />
             <h2>Avatar bearbeiten</h2>
             <div className="qd-avatar-editor_preview">
                 <Avatar avatarCode={null} avatarParts={parts} />

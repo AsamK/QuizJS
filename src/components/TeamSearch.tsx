@@ -16,6 +16,7 @@ import { useThunkDispatch } from '../redux/store';
 import { joinTeam, loadTeamRequest, requestToJoinTeam, searchTeams } from '../redux/thunks';
 import { teamMottoText } from '../utils/teamMottos';
 
+import { BackButton } from './BackButton';
 import { Button } from './Button';
 import TeamCrest from './TeamCrest';
 import { TeamRequest } from './TeamRequest';
@@ -84,7 +85,7 @@ function TeamSearch(): React.ReactElement {
 
     return (
         <div className="qd-team-search">
-            <Button onClick={onBack}>Zurück</Button>
+            <BackButton onClick={onBack} />
             <h2>Team beitreten</h2>
             <TeamRequest />
             <form

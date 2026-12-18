@@ -16,6 +16,7 @@ import { useThunkDispatch } from '../redux/store';
 import { uploadRoundForSelectedQuiz } from '../redux/thunks';
 
 import Avatar from './Avatar';
+import { BackButton } from './BackButton';
 import { Button } from './Button';
 import GameRounds from './GameRounds';
 import { Interrogation } from './Interrogation';
@@ -53,7 +54,7 @@ function QuizGame(): React.ReactElement {
     );
     return (
         <div>
-            <Button onClick={onBack}>Zurück</Button>
+            <BackButton onClick={onBack} />
             <div className="qd-quiz-game_header">
                 <div className="qd-quiz-game_user">
                     <Avatar

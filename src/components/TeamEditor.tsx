@@ -10,6 +10,7 @@ import { createTeam, updateTeam } from '../redux/thunks';
 import { CREST_COLORS, CREST_ICONS } from '../utils/teamCrests';
 import { TEAM_MOTTOS } from '../utils/teamMottos';
 
+import { BackButton } from './BackButton';
 import { Button } from './Button';
 import TeamCrest from './TeamCrest';
 import './TeamEditor.css';
@@ -75,7 +76,7 @@ function TeamEditor(): React.ReactElement {
 
     return (
         <div className="qd-team-editor">
-            <Button onClick={onBack}>Zurück</Button>
+            <BackButton onClick={onBack} />
             <h2>
                 <TeamCrest crest={settings.crest} />
                 {name || 'Neues Team'}

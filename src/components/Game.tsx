@@ -30,6 +30,7 @@ import {
 import { isGameRunning } from '../redux/utils';
 
 import Avatar from './Avatar';
+import { BackButton } from './BackButton';
 import { Button } from './Button';
 import { Chat } from './Chat';
 import { FriendButton } from './FriendButton';
@@ -106,7 +107,7 @@ function Game(): React.ReactElement {
     );
     return (
         <div>
-            <Button onClick={onBack}> Zurück</Button>
+            <BackButton onClick={onBack} />
             <div className="qd-game_header">
                 <div className="qd-game_user">
                     <Avatar

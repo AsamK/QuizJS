@@ -8,6 +8,7 @@ import { useThunkDispatch } from '../redux/store';
 import { createGame, loadFriendScreen } from '../redux/thunks';
 
 import Avatar from './Avatar';
+import { BackButton } from './BackButton';
 import { Button } from './Button';
 import { Chat } from './Chat';
 import { FriendButton } from './FriendButton';
@@ -35,7 +36,7 @@ function Friend(): React.ReactElement | null {
 
     return (
         <div className="qd-friend">
-            <Button onClick={onBack}>Zurück</Button>
+            <BackButton onClick={onBack} />
             <h2>
                 <Avatar avatarCode={friend.avatar_code} avatarParts={friend.avatar_parts} />
                 {friend.name}
