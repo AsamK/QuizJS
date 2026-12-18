@@ -33,6 +33,7 @@ type GameEnding = 'opponent_gave_up' | 'opponent_declined' | 'opponent_timed_out
 /** A freshly loaded game, with the details only its notification needs. */
 export interface INotifyGameUpdate extends INotifyGame {
     opponent_user_id: string | null;
+    your_answers: number[];
     ending: GameEnding | null;
 }
 
@@ -45,7 +46,7 @@ export function magNotifyGames(
     return magClassicGameRooms(refresh).map(({ room, inviter }) => {
         const { opponent } = magRoomPlayers(room, auth, inviter);
         const play = magReadGamePlayState(room, myUserId);
-        const { state, gameOver, myMove, resignedBy, opponentAnswers } = gameProgress(
+        const { state, gameOver, myMove, resignedBy, yourAnswers, opponentAnswers } = gameProgress(
             play,
             myUserId,
             opponent,
@@ -70,6 +71,7 @@ export function magNotifyGames(
             opponent_answers: opponentAnswers,
             opponent: { name: opponent?.name ?? RANDOM_OPPONENT_NAME },
             opponent_user_id: opponent ? String(opponent.userId) : null,
+            your_answers: yourAnswers,
             ending,
         };
     });
@@ -104,6 +106,16 @@ function endingNotification(ending: GameEnding, name: string): Omit<IGameNotific
                 body: 'Du hast nicht rechtzeitig gespielt.',
             };
     }
+}
+
+/** Who won a game that was played to the end, with the points of both players. */
+function resultText(game: INotifyGameUpdate): string {
+    // Answer 0 is the correct one.
+    const yours = game.your_answers.filter(answer => answer === 0).length;
+    const theirs = game.opponent_answers.filter(answer => answer === 0).length;
+    const result =
+        yours > theirs ? 'Du hast gewonnen' : yours < theirs ? 'Du hast verloren' : 'Unentschieden';
+    return `${result} (${yours} - ${theirs}).`;
 }
 
 function isOver(game: INotifyGame): boolean {
@@ -159,7 +171,7 @@ export function gameNotifications(
             {
                 gameId: game.game_id,
                 title: `${name} hat gespielt`,
-                body: finished ? 'Das Spiel ist beendet.' : 'Du bist dran.',
+                body: finished ? resultText(game) : 'Du bist dran.',
             },
         ];
     });
