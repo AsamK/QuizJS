@@ -1,4 +1,4 @@
-import type { Property } from 'csstype';
+import type { CSSProperties } from 'react';
 import React from 'react';
 
 import type { IGameRoundState } from '../redux/interfaces/IGameRoundState';
@@ -16,7 +16,7 @@ const QuestionItem = ({
     label,
     onClick,
 }: {
-    color: Property.BackgroundColor;
+    color: CSSProperties['backgroundColor'];
     label: string;
     onClick: () => void;
 }) => {
@@ -33,7 +33,7 @@ const QuestionItem = ({
     );
 };
 
-function getAnswerColor(answers: AnswerType[], index: number): Property.BackgroundColor {
+function getAnswerColor(answers: AnswerType[], index: number): CSSProperties['backgroundColor'] {
     switch (answers[index]) {
         case undefined:
             return 'lightgray';
