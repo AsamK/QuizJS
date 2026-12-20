@@ -44,7 +44,16 @@ function serialized(task: () => Promise<void>): Promise<void> {
     return run;
 }
 
-/** Register this browser's push token with the backend. */
+/** Register again after this long, when the app comes back to the foreground. */
+const REGISTRATION_CHECK_MS = 60 * 60 * 1000;
+
+/** What this page last registered, null before that and after unregistering. */
+let registered: { endpoint: string | undefined; at: number } | null = null;
+
+/**
+ * Register this browser's push token with the backend. Cheap to call often: nothing
+ * is sent if this page registered the same subscription a short time ago.
+ */
 export function registerPush(): Promise<void> {
     return serialized(async () => {
         const auth = currentAuth();
@@ -55,9 +64,19 @@ export function registerPush(): Promise<void> {
         if (!auth || !registration?.active) {
             return;
         }
+        const endpoint = (await registration.pushManager.getSubscription())?.endpoint;
+        if (
+            registered != null &&
+            registered.endpoint === endpoint &&
+            Date.now() - registered.at < REGISTRATION_CHECK_MS
+        ) {
+            return;
+        }
         // The worker reads the session (and the last game list) from here.
         await pushDbSet('auth', auth);
         await registerPushToken(registration, auth);
+        const subscription = await registration.pushManager.getSubscription();
+        registered = { endpoint: subscription?.endpoint, at: Date.now() };
     });
 }
 
@@ -73,6 +92,7 @@ export function unregisterPush(): Promise<void> {
     });
     return serialized(async () => {
         await sessionRemoved;
+        registered = null;
         const auth = currentAuth();
         const fcm = await pushDbGet('fcm');
         try {

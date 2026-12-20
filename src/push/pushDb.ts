@@ -23,6 +23,8 @@ export interface IFirebaseInstallation {
 export interface IFcmRegistration {
     token: string;
     endpoint: string;
+    /** Epoch ms when the token was created or last renewed; missing in older entries. */
+    renewedAt?: number;
 }
 
 interface IClickedNotification {

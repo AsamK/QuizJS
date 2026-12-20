@@ -29,6 +29,13 @@ function isRunning(game: INotifyGameUpdate): boolean {
     return game.state !== GameState.FINISHED && game.state !== GameState.GAVE_UP;
 }
 
+interface IChatNotifications {
+    notifications: IChatNotification[];
+    times: ChatTimes;
+    /** False if the messages of a chat could not be loaded. */
+    complete: boolean;
+}
+
 /**
  * Notifications for the unread messages since `previous`, and the times to compare
  * with next time. Without `previous` (no baseline yet) the current times are adopted
@@ -39,9 +46,10 @@ export async function chatNotifications(
     auth: IMagAuth,
     previous: ChatTimes | undefined,
     games: readonly INotifyGameUpdate[],
-): Promise<{ notifications: IChatNotification[]; times: ChatTimes }> {
+): Promise<IChatNotifications> {
     const times: ChatTimes = {};
     const notifications: IChatNotification[] = [];
+    let complete = true;
     // A chat without a known time is new, or only other chats were shown in the app
     // so far: announce what is newer than the known messages.
     const newestKnown = Math.max(0, ...Object.values(previous ?? {}));
@@ -68,6 +76,7 @@ export async function chatNotifications(
         } catch {
             // Try this chat again with the next push.
             times[partner] = before;
+            complete = false;
             continue;
         }
         const unread = messages.filter(m => Number(m.timeStamp) > before);
@@ -83,5 +92,5 @@ export async function chatNotifications(
             body: unread.map(m => m.message).join('\n'),
         });
     }
-    return { notifications, times };
+    return { notifications, times, complete };
 }

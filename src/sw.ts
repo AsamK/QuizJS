@@ -10,6 +10,7 @@ import type { INotifyGameUpdate } from './push/gameNotifications';
 import { notificationActionToHash } from './push/notificationAction';
 import type { NotificationAction } from './push/notificationAction';
 import { pushDbGet, pushDbSet } from './push/pushDb';
+import { loadWithRetry } from './push/retry';
 import { createMagFetch } from './settings';
 
 type ManifestEntry = {
@@ -23,6 +24,8 @@ const CACHE_PREFIX = 'qd-cache-';
 const CACHE_NAME = `${CACHE_PREFIX}v1`;
 const META_ENTRY = '__meta-data__';
 const NAVIGATE_TARGET = '.';
+/** Tag of the notification shown when the details could not be loaded. */
+const NEWS_TAG = 'news';
 
 /** The data attached to our notifications. */
 interface INotificationData {
@@ -126,50 +129,89 @@ self.addEventListener('push', event => {
 async function handlePush(): Promise<void> {
     // The app is on screen: let it reload the list (which also updates the
     // stored baseline) instead of notifying about what the user is looking at.
-    const windows = await self.clients.matchAll({ type: 'window' });
-    const visible = windows.filter(client => client.visibilityState === 'visible');
+    const visible = await visibleWindows();
     if (visible.length > 0) {
         for (const client of visible) {
             client.postMessage({ type: PUSH_REFRESH_MESSAGE });
         }
+        await closeNewsNotification();
         return;
     }
     const auth = await pushDbGet('auth');
     if (!auth) {
         return;
     }
-    let games;
+    let shown = 0;
+    let complete;
     try {
-        games = await fetchNotifyGames(createMagFetch(), auth);
-    } catch {
+        const games = await loadWithRetry(() => fetchNotifyGames(createMagFetch(), auth));
+        shown += await notifyGames(games);
+        const chats = await notifyChats(auth, games);
+        shown += chats.shown;
+        complete = chats.complete;
+    } catch (error) {
+        complete = false;
+    }
+    if (complete) {
+        await closeNewsNotification();
+    } else if (shown === 0 && (await visibleWindows()).length === 0) {
+        await showNewsNotification();
         return;
     }
+}
+
+async function visibleWindows(): Promise<WindowClient[]> {
+    const windows = await self.clients.matchAll({ type: 'window' });
+    return windows.filter(client => client.visibilityState === 'visible');
+}
+
+/** Show what changed since the last seen game list; returns the number of notifications. */
+async function notifyGames(games: INotifyGameUpdate[]): Promise<number> {
     const previous = await pushDbGet('games');
     await pushDbSet('games', games);
     // No baseline yet (the app hasn't loaded a game list since notifications were
     // turned on): adopt this list silently so the next push can diff against it,
     // instead of announcing every existing game at once.
-    if (previous != null) {
-        for (const { title, body, gameId } of gameNotifications(previous, games)) {
-            await showNotification(title, body, `game-${gameId}`, { type: 'game', gameId });
-        }
+    if (previous == null) {
+        return 0;
     }
-    await notifyChats(auth, games);
+    const notifications = gameNotifications(previous, games);
+    for (const { title, body, gameId } of notifications) {
+        await showNotification(title, body, `game-${gameId}`, { type: 'game', gameId });
+    }
+    return notifications.length;
 }
 
 /** Show the chat messages that arrived since the last check. */
-async function notifyChats(auth: IMagAuth, games: readonly INotifyGameUpdate[]): Promise<void> {
-    const previous = await pushDbGet('chats');
-    const { notifications, times } = await chatNotifications(
-        createMagFetch(),
-        auth,
-        previous,
-        games,
+async function notifyChats(
+    auth: IMagAuth,
+    games: readonly INotifyGameUpdate[],
+): Promise<{ shown: number; complete: boolean }> {
+    const { notifications, times, complete } = await loadWithRetry(
+        async () => chatNotifications(createMagFetch(), auth, await pushDbGet('chats'), games),
+        result => result.complete,
     );
     await pushDbSet('chats', times);
     for (const { title, body, chatThreadId, gameId } of notifications) {
         const action: NotificationAction | null = gameId === null ? null : { type: 'game', gameId };
         await showNotification(title, body, `chat-${chatThreadId}`, action);
+    }
+    return { shown: notifications.length, complete };
+}
+
+/** Tell that something happened when it could not be loaded what. */
+function showNewsNotification(): Promise<void> {
+    return self.registration.showNotification('Es gibt Neuigkeiten', {
+        body: 'Öffne die App, um sie zu sehen.',
+        tag: NEWS_TAG,
+        data: { action: null } satisfies INotificationData,
+    });
+}
+
+/** Remove the general notification once the app or a later push shows the details. */
+async function closeNewsNotification(): Promise<void> {
+    for (const notification of await self.registration.getNotifications({ tag: NEWS_TAG })) {
+        notification.close();
     }
 }
 
@@ -204,7 +246,7 @@ async function resubscribePush(): Promise<void> {
     try {
         await registerPushToken(self.registration, auth);
     } catch {
-        /* nothing we can do from here */
+        /* registerPushToken logs it; the app tries again when it is opened */
     }
 }
 

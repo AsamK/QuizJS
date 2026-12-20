@@ -14,6 +14,8 @@ import { chatMessagesSelector, shownChatUserIdSelector } from '../redux/selector
 import { useThunkDispatch } from '../redux/store';
 import { refreshAfterPush } from '../redux/thunks';
 
+import { useRefresh } from './utils';
+
 /** One event can cause several pushes at once; wait this long to reload only once. */
 const PUSH_REFRESH_DELAY_MS = 200;
 
@@ -44,8 +46,9 @@ export function useGameNotifications(loggedIn: boolean): void {
     const dispatch = useThunkDispatch();
 
     // Register on login and when turned on, so the backend has this browser's
-    // token and the worker has the current session.
-    React.useEffect(() => {
+    // token and the worker has the current session. Checked again whenever the app
+    // comes back to the foreground, as it can stay open for days.
+    useRefresh(() => {
         if (loggedIn && enabled) {
             void registerPush().catch(() => {
                 /* best effort */

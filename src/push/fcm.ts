@@ -9,7 +9,7 @@ import { magRegisterPushId, magUnregisterPushId } from '../api/api-mag';
 import type { IMagAuth } from '../api/models';
 import { createMagFetch } from '../settings';
 
-import type { IFirebaseInstallation } from './pushDb';
+import type { IFcmRegistration, IFirebaseInstallation } from './pushDb';
 import { pushDbGet, pushDbSet } from './pushDb';
 
 // The Firebase project the Quiz backend pushes through and the client app id to
@@ -26,6 +26,9 @@ const REGISTRATIONS = `https://fcmregistrations.googleapis.com/v1/projects/${PRO
 
 // Regenerate the installation auth token this long before it expires.
 const AUTH_TOKEN_MARGIN_MS = 60 * 60 * 1000;
+
+// Renew the FCM token this often, like the Firebase JS SDK.
+const TOKEN_RENEWAL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function base64UrlToBytes(value: string): Uint8Array {
     const binary = atob(value.replaceAll('-', '+').replaceAll('_', '/'));
@@ -136,12 +139,12 @@ async function getSubscription(registration: ServiceWorkerRegistration): Promise
     });
 }
 
-/** Exchange a Web Push subscription for a new FCM token. */
-async function createFcmToken(subscription: PushSubscription): Promise<string> {
+/** Send a Web Push subscription to FCM, for a new token or to renew `token`. */
+async function sendSubscription(subscription: PushSubscription, token?: string): Promise<Response> {
     const keys = subscription.toJSON().keys ?? {};
     const installation = await getInstallation();
-    const response = await fetch(REGISTRATIONS, {
-        method: 'POST',
+    return fetch(token == null ? REGISTRATIONS : `${REGISTRATIONS}/${token}`, {
+        method: token == null ? 'POST' : 'PATCH',
         headers: {
             'content-type': 'application/json',
             'x-goog-api-key': API_KEY,
@@ -151,28 +154,78 @@ async function createFcmToken(subscription: PushSubscription): Promise<string> {
             web: { endpoint: subscription.endpoint, p256dh: keys.p256dh, auth: keys.auth },
         }),
     });
+}
+
+/** Exchange a Web Push subscription for a new FCM token. */
+async function createFcmToken(subscription: PushSubscription): Promise<string> {
+    const response = await sendSubscription(subscription);
     if (!response.ok) {
         throw new Error(`FCM registration failed: ${response.status}`);
     }
     return ((await response.json()) as { token: string }).token;
 }
 
+/** Renew a token; returns the one to use from now on, or null if FCM rejects it. */
+async function renewFcmToken(
+    subscription: PushSubscription,
+    token: string,
+): Promise<string | null> {
+    const response = await sendSubscription(subscription, token);
+    if (response.ok) {
+        return ((await response.json()) as { token?: string }).token ?? token;
+    }
+    // Too many requests or a server error say nothing about the token.
+    if (response.status === 429 || response.status >= 500) {
+        throw new Error(`FCM renewal failed: ${response.status}`);
+    }
+    return null;
+}
+
+/** The FCM token for a subscription: the stored one, renewed when due, or a new one. */
+async function getFcmToken(
+    subscription: PushSubscription,
+    stored: IFcmRegistration | undefined,
+): Promise<string> {
+    const { endpoint } = subscription;
+    const current = stored?.endpoint === endpoint ? stored : null;
+    if (current && Date.now() - (current.renewedAt ?? 0) < TOKEN_RENEWAL_MS) {
+        return current.token;
+    }
+    let token;
+    try {
+        token =
+            (current && (await renewFcmToken(subscription, current.token))) ??
+            (await createFcmToken(subscription));
+    } catch (error) {
+        if (!current) {
+            throw error;
+        }
+        // It may well still work; the next registration tries to renew it again.
+        return current.token;
+    }
+    await pushDbSet('fcm', { token, endpoint, renewedAt: Date.now() });
+    return token;
+}
+
 /**
  * Register this browser for the account's pushes. The stored FCM token is
- * reused while the subscription endpoint is unchanged; a replaced token is
- * unregistered, so the backend never holds more than one for this browser.
+ * reused while the subscription endpoint is unchanged and FCM accepts it; a replaced
+ * token is unregistered, so the backend never holds more than one for this browser.
  */
 export async function registerPushToken(
     registration: ServiceWorkerRegistration,
     auth: IMagAuth,
 ): Promise<void> {
+    await updateRegistration(registration, auth);
+}
+
+async function updateRegistration(
+    registration: ServiceWorkerRegistration,
+    auth: IMagAuth,
+): Promise<void> {
     const previous = await pushDbGet('fcm');
     const subscription = await getSubscription(registration);
-    let token = previous?.endpoint === subscription.endpoint ? previous.token : null;
-    if (token == null) {
-        token = await createFcmToken(subscription);
-        await pushDbSet('fcm', { token, endpoint: subscription.endpoint });
-    }
+    const token = await getFcmToken(subscription, previous);
     const fetchRaw = createMagFetch();
     await magRegisterPushId(fetchRaw, auth, token, token);
     if (previous && previous.token !== token) {
