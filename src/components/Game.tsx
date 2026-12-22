@@ -172,7 +172,7 @@ function Game(): React.ReactElement {
                 ) : (
                     <Button
                         className={'qd-game_play'}
-                        showLoadingIndicator={isUploading}
+                        showLoadingIndicator={isUploading && !game.your_turn}
                         onClick={() => onPlay(game.game_id)}
                         disabled={!game.your_turn || !isGameRunning(game)}
                     >
