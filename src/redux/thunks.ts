@@ -25,6 +25,7 @@ import {
     apiRemoveFriend,
     apiRemoveTeamMember,
     apiRequestChatMessages,
+    apiRequestCurrentGame,
     apiRequestDueBotEvents,
     apiRequestFriends,
     apiRequestGameList,
@@ -151,6 +152,7 @@ import {
     finishedQuizAnswersLength,
     getGameStateOrDefault,
     getQuizStateOrDefault,
+    isGameOutdated,
     isGameRunning,
     isTurnOver,
 } from './utils';
@@ -275,6 +277,27 @@ function playBotTurn(gameId: number): AppThunkAction {
     };
 }
 
+/**
+ * Load the current state of all outdated games, see {@link isGameOutdated}. Run this
+ * after games were loaded.
+ */
+function loadOutdatedGames(): AppThunkAction {
+    return (dispatch, getState) => {
+        const state = getState();
+        const gameStates = gameIdToGameStateSelector(state);
+        for (const game of gamesSelector(state)) {
+            const gameId = game.game_id;
+            if (isGameOutdated(game, getGameStateOrDefault(gameStates, gameId))) {
+                load(
+                    handleRequest(dispatch, () => apiRequestCurrentGame(gameId), loadGamesAction, {
+                        id: gameId,
+                    }).then(() => dispatch(playBotTurns())),
+                );
+            }
+        }
+    };
+}
+
 /** Play the turns of all bots that are up. Run this after games were updated. */
 function playBotTurns(): AppThunkAction {
     return (dispatch, getState) => {
@@ -324,6 +347,7 @@ export function loadGameList(): AppThunkAction {
     return dispatch => {
         load(
             handleRequest(dispatch, () => apiRequestGameList(), loadGameListAction, undefined)
+                .then(() => dispatch(loadOutdatedGames()))
                 .then(() => dispatch(playBotTurns()))
                 .then(() => dispatch(inviteFromEventBots())),
         );
@@ -702,7 +726,9 @@ export function loadGame(gameId: number): AppThunkAction {
         load(
             handleRequest(dispatch, () => apiRequestGames([gameId]), loadGamesAction, {
                 id: gameId,
-            }).then(() => dispatch(playBotTurns())),
+            })
+                .then(() => dispatch(loadOutdatedGames()))
+                .then(() => dispatch(playBotTurns())),
         );
     };
 }

@@ -33,6 +33,7 @@ import {
     magGetFriends,
     magGetOwnClans,
     magGetQuizzes,
+    magLoadCurrentRoom,
     magHandOverClan,
     magInviteFriendToGame,
     magInviteToClan,
@@ -917,6 +918,15 @@ export async function apiRequestGames(gameIds: number[]): Promise<IApiGamesRespo
     return { games, coins: DEFAULT_COINS };
 }
 
+/** A game as the engine has it, for when the game list is outdated. */
+export async function apiRequestCurrentGame(gameId: number): Promise<IApiGamesResponse> {
+    const auth = getAuth();
+    const { room } = await findRoom(auth, gameId);
+    const res = await magLoadCurrentRoom(getMagFetch(), auth, room.id);
+    const { game, coins } = await gameResponse(res.room, auth);
+    return { games: [game], coins };
+}
+
 export async function apiRequestQuizzes(
     onlyActiveQuizzes = false,
 ): Promise<{ quizzes: IApiQuiz[] }> {
@@ -1687,8 +1697,19 @@ export async function apiRequestUploadRound(
     // `answers` is the cumulative legacy answer list and `catChoice` the chosen
     // category index for the new round; the MAG client turns that into the
     // engine commands for every round not yet submitted.
-    const res = await magPlayRounds(getMagFetch(), auth, room, catChoice, answers);
-    return gameResponse(res.room, auth);
+    try {
+        const res = await magPlayRounds(getMagFetch(), auth, room, catChoice, answers);
+        return await gameResponse(res.room, auth);
+    } catch (error) {
+        if (!(error instanceof MagError)) {
+            throw error;
+        }
+        // The room may have been outdated, so that a category or a round was already
+        // taken: try again on the current state.
+        const { room: currentRoom } = await magLoadCurrentRoom(getMagFetch(), auth, room.id);
+        const res = await magPlayRounds(getMagFetch(), auth, currentRoom, catChoice, answers);
+        return gameResponse(res.room, auth);
+    }
 }
 
 function mapPlayedGame({ room, inviter }: IMagClassicGameRoom, auth: IMagAuth): IPlayedGame {

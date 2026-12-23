@@ -1476,6 +1476,19 @@ async function magInvokeEngineCommands(
     });
 }
 
+/**
+ * The current state of a room we joined. The rooms of a `refresh` can stay outdated
+ * for hours, while the engine always answers with the state it plays on. No commands
+ * are sent, so nothing changes.
+ */
+export async function magLoadCurrentRoom(
+    fetchRaw: MagRawFetch,
+    auth: IMagAuth,
+    roomId: string,
+): Promise<IMagRoomResponse> {
+    return magInvokeEngineCommands(fetchRaw, auth, roomId, []);
+}
+
 // --- Gameplay command helpers ----------------------------------------------
 
 /**

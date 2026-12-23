@@ -12,6 +12,7 @@ import {
     selectedGameExistsRunningGameWithPlayer,
     selectedGameGiveUpLoadingSelector,
     selectedGameIdSelector,
+    selectedGameIsOutdatedSelector,
     selectedGameQuestionsSelector,
     selectedGameRoundStateSelector,
     selectedGameSelector,
@@ -50,6 +51,7 @@ function Game(): React.ReactElement {
     const isGivingUp = useSelector(selectedGameGiveUpLoadingSelector);
     const isStartingNewGame = useSelector(selectedGameCreateLoadingSelector);
     const isUploading = useSelector(uploadRoundLoadingSelector);
+    const isOutdated = useSelector(selectedGameIsOutdatedSelector);
     const shouldUpload = useSelector(selectedGameShouldUpload);
     const user = useSelector(userSelector);
 
@@ -165,7 +167,7 @@ function Game(): React.ReactElement {
                         className={'qd-game_play'}
                         showLoadingIndicator={isUploading}
                         onClick={() => uploadGameState()}
-                        disabled={isUploading}
+                        disabled={isUploading || isOutdated}
                     >
                         Upload
                     </Button>
@@ -174,7 +176,7 @@ function Game(): React.ReactElement {
                         className={'qd-game_play'}
                         showLoadingIndicator={isUploading && !game.your_turn}
                         onClick={() => onPlay(game.game_id)}
-                        disabled={!game.your_turn || !isGameRunning(game)}
+                        disabled={!game.your_turn || !isGameRunning(game) || isOutdated}
                     >
                         Spielen
                     </Button>

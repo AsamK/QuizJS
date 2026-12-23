@@ -41,6 +41,7 @@ import {
     getGameStateOrDefault,
     getOpponentAnswerIndexByPercentage,
     getQuizStateOrDefault,
+    isGameOutdated,
     isGameRunning,
     isTurnOver,
 } from '../utils';
@@ -227,6 +228,13 @@ export const selectedGameShouldUpload = createSelector(
 
         return isTurnOver(game, game.your_answers.length + pendingAnswersLength, questionsCount);
     },
+);
+
+/** Whether the selected game has to be loaded again before it can be played. */
+export const selectedGameIsOutdatedSelector = createSelector(
+    selectedGameSelector,
+    selectedGameStateSelector,
+    (game, gameState) => game != null && isGameOutdated(game, gameState),
 );
 
 export const selectedGameExistsRunningGameWithPlayer = createSelector(

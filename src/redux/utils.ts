@@ -35,6 +35,15 @@ export function isTurnOver(game: IGame, answersLength: number, questionsLength: 
 }
 
 /**
+ * Whether the backend already had more of our answers than `game` shows. The game
+ * list can be outdated for hours; such a game must not be played, because its open
+ * round was already played.
+ */
+export function isGameOutdated(game: IGame, gameState: IGameState): boolean {
+    return game.your_answers.length < gameState.current_answers_length;
+}
+
+/**
  * How many of the `answersLength` answers given in a quiz belong to finished
  * rounds. Only those are uploaded.
  */
