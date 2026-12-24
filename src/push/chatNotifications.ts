@@ -11,6 +11,7 @@ import {
 import type { MagRawFetch } from '../api/api-mag';
 import { GameState } from '../api/IApiGame';
 import type { IMagAuth } from '../api/models';
+import { quoteUserName } from '../utils/userName';
 
 import type { INotifyGameUpdate } from './gameNotifications';
 
@@ -88,7 +89,9 @@ export async function chatNotifications(
         notifications.push({
             chatThreadId,
             gameId: game?.game_id ?? null,
-            title: game ? `${game.opponent.name} hat dir geschrieben` : 'Neue Chatnachricht',
+            title: game
+                ? `${quoteUserName(game.opponent.name)} hat dir geschrieben`
+                : 'Neue Chatnachricht',
             body: unread.map(m => m.message).join('\n'),
         });
     }

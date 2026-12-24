@@ -31,7 +31,7 @@ export function isTeamEvent(message: string): boolean {
 
 /**
  * The text to show for an event, or `null` for one we can't show. `nameOf` gives the
- * name of a user by id.
+ * name of a user by id, as it is put into the text.
  */
 export function teamEventText(
     message: string,

@@ -35,6 +35,7 @@ import type { IQuestion } from '../interfaces/IQuestion';
 import type { IQuizAnswer } from '../interfaces/IQuizAnswer';
 import type { IUserSearch } from '../interfaces/IUserSearch';
 import { isTeamEvent, teamEventText } from '../../utils/teamEvents';
+import { quoteUserName } from '../../utils/userName';
 import { MainView } from '../MainView';
 import {
     finishedQuizAnswersLength,
@@ -457,13 +458,18 @@ export const teamChatItemsSelector = createSelector(
         for (const { user } of team.members) {
             names.set(user.user_id, user.name);
         }
-        const nameOf = (userId: string) => names.get(userId) ?? 'Ehemaliges Mitglied';
+        const nameOf = (userId: string, format = (userName: string) => userName) => {
+            const name = names.get(userId);
+            return name == null ? 'Ehemaliges Mitglied' : format(name);
+        };
         const messages = chat.chatThreadId === team.chat_thread_id ? chat.messages : [];
         return [...team.events, ...messages].flatMap((message): IChatItem[] => {
             if (!isTeamEvent(message.text)) {
                 return [{ ...message, sender: nameOf(message.from) }];
             }
-            const text = teamEventText(message.text, message.from, nameOf);
+            const text = teamEventText(message.text, message.from, userId =>
+                nameOf(userId, quoteUserName),
+            );
             return text == null ? [] : [{ ...message, text, isEvent: true }];
         });
     },

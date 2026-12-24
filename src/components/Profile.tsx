@@ -12,6 +12,7 @@ import {
 import { friendsSelector, teamSelector, userSelector } from '../redux/selectors/entities.selectors';
 import { useThunkDispatch } from '../redux/store';
 import { loadProfileScreen, updateUser } from '../redux/thunks';
+import { displayUserName } from '../utils/userName';
 
 import Avatar from './Avatar';
 import { BackButton } from './BackButton';
@@ -93,7 +94,7 @@ function Profile(): React.ReactElement | null {
             onKeyDown={activateOnKey(() => dispatch(selectFriend(friend)))}
         >
             <Avatar avatarCode={friend.avatar_code} avatarParts={friend.avatar_parts} />
-            {friend.name}
+            {displayUserName(friend.name)}
             <span className="qd-profile_friend-email">{friend.email}</span>
         </div>
     ));
@@ -101,7 +102,7 @@ function Profile(): React.ReactElement | null {
     return (
         <div className="qd-profile">
             <BackButton onClick={onBack} />
-            <h2>{user.name}</h2>
+            <h2>{displayUserName(user.name)}</h2>
             <div className="qd-profile_user-id">Benutzer ID: {user.user_id}</div>
             <div className="qd-profile_avatar">
                 Avatar: <Avatar avatarCode={user.avatar_code} avatarParts={user.avatar_parts} />
@@ -150,7 +151,7 @@ function Profile(): React.ReactElement | null {
                         Name:
                         <input
                             type="text"
-                            required
+                            required={!!user.name}
                             autoComplete="username"
                             value={name == null ? user.name || '' : name || ''}
                             onChange={e => setName(e.target.value)}

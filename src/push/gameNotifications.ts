@@ -13,6 +13,7 @@ import { gameProgress, RANDOM_OPPONENT_NAME } from '../api/gameProgress';
 import { GameState } from '../api/IApiGame';
 import type { IMagAuth, IMagMultiplayerRefreshResponse } from '../api/models';
 import { gameIdOfRoom } from '../utils/gameId';
+import { quoteUserName } from '../utils/userName';
 
 /**
  * The compact per-game snapshot the diff works on, small enough to persist in
@@ -130,7 +131,7 @@ export function gameNotifications(
     const previousGames = new Map(previous.map(game => [game.game_id, game]));
     return next.flatMap(game => {
         const before = previousGames.get(game.game_id);
-        const name = game.opponent.name;
+        const name = quoteUserName(game.opponent.name);
         if (game.ending != null) {
             return before == null || isOver(before)
                 ? []

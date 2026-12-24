@@ -10,6 +10,7 @@ import {
 } from '../redux/selectors/ui.selectors';
 import { useThunkDispatch } from '../redux/store';
 import { acceptTeamInvites, declineTeamInvites } from '../redux/thunks';
+import { quoteUserName } from '../utils/userName';
 
 import { Button } from './Button';
 import { ConfirmDialog } from './modals/ConfirmDialog';
@@ -81,7 +82,9 @@ export function TeamInvites(): React.ReactElement | null {
             <div className="qd-team-invites_title">Team-Einladungen</div>
             {invitesByTeam.map(invites => {
                 const [invite] = invites;
-                const inviters = invites.map(i => i.inviter_name).filter(Boolean);
+                const inviters = invites.flatMap(i =>
+                    i.inviter_name == null ? [] : [quoteUserName(i.inviter_name)],
+                );
                 return (
                     <div className="qd-team-invites_entry" key={invite.team_id}>
                         <div className="qd-team-invites_team">

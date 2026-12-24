@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import { friendStatsSelector } from '../redux/selectors/entities.selectors';
 import { useThunkDispatch } from '../redux/store';
 import { loadFriendStats } from '../redux/thunks';
+import { displayUserName } from '../utils/userName';
 
 import Avatar from './Avatar';
 import './FriendStatistics.css';
@@ -36,7 +37,7 @@ export function FriendStatistics(): React.ReactElement {
             {friendStats.map(friend => (
                 <div key={friend.user_id} className="qd-friend-statistics_friend">
                     <Avatar avatarCode={friend.avatar_code} avatarParts={friend.avatar_parts} />
-                    <div className="qd-friend-statistics_name">{friend.name}</div>
+                    <div className="qd-friend-statistics_name">{displayUserName(friend.name)}</div>
                     <div className="qd-friend-statistics_stats">
                         <div className="qd-friend-statistics_won">{friend.n_games_won}</div>
                         <div className="qd-friend-statistics_tied">{friend.n_games_tied}</div>

@@ -21,6 +21,7 @@ export interface IInterrogationStateProps {
     showCorrectAnswerIndex: number | null;
     showSelectedAnswerIndex: number | null;
     opponentAnswerIndex: number | null;
+    /** As shown at their answer, so the name of a user is already in quotes. */
     opponentName: string | null;
 }
 export interface IInterrogationDispatchProps {
@@ -124,7 +125,7 @@ export function Interrogation({
                         : AnswerState.NEUTRAL
             }
             answer={answer}
-            info={opponentAnswerIndex === i ? opponentName || undefined : undefined}
+            info={opponentAnswerIndex === i ? (opponentName ?? undefined) : undefined}
             onClick={() => onAnswerClick?.(i)}
         />
     ));

@@ -7,6 +7,7 @@ import { gameCreationSelector } from '../redux/selectors/ui.selectors';
 import { useThunkDispatch } from '../redux/store';
 import { createGame, createRandomGame, loadFriends, searchUser } from '../redux/thunks';
 import { debounce } from '../utils/utils';
+import { displayUserName } from '../utils/userName';
 
 import Avatar from './Avatar';
 import { BackButton } from './BackButton';
@@ -69,7 +70,7 @@ function NewGame(): React.ReactElement {
                     onKeyDown={activateOnKey(() => onCreateGame(friend.user_id))}
                 >
                     <Avatar avatarCode={friend.avatar_code} avatarParts={friend.avatar_parts} />{' '}
-                    {friend.name}
+                    {displayUserName(friend.name)}
                     <span className="qd-new-game_friend-email">{friend.email}</span>
                 </div>
             )),
@@ -118,7 +119,7 @@ function NewGame(): React.ReactElement {
                             avatarCode={foundUser.avatar_code}
                             avatarParts={foundUser.avatar_parts}
                         />{' '}
-                        {foundUser.name}
+                        {displayUserName(foundUser.name)}
                     </div>
                 ) : null}
             </div>

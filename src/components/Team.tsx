@@ -25,6 +25,7 @@ import {
     withdrawTeamInvite,
 } from '../redux/thunks';
 import { teamMottoText } from '../utils/teamMottos';
+import { displayUserName } from '../utils/userName';
 import { debounce } from '../utils/utils';
 
 import Avatar from './Avatar';
@@ -70,7 +71,7 @@ function Member({
         >
             <span className="qd-team_member-name">
                 <Avatar avatarCode={user.avatar_code} avatarParts={user.avatar_parts} />
-                {user.name}
+                {displayUserName(user.name)}
                 {label == null ? null : <span className="qd-team_member-label">{label}</span>}
             </span>
             {lastActiveAt == null ? null : (
@@ -180,7 +181,7 @@ function Members({ team, ownUserId }: IMembersProps): React.ReactElement<IMember
                             avatarCode={foundUser.avatar_code}
                             avatarParts={foundUser.avatar_parts}
                         />
-                        {foundUser.name}
+                        {displayUserName(foundUser.name)}
                     </span>
                     <TeamActionButton userId={foundUser.user_id} name={foundUser.name} />
                 </div>
@@ -223,7 +224,7 @@ function Request({ request }: IRequestProps): React.ReactElement<IRequestProps> 
         <div className="qd-team_user">
             <span className="qd-team_user-name">
                 <Avatar avatarCode={user.avatar_code} avatarParts={user.avatar_parts} />
-                {user.name}
+                {displayUserName(user.name)}
             </span>
             <Button
                 onClick={() => dispatch(answerTeamRequest(request, true))}

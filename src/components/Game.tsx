@@ -29,6 +29,7 @@ import {
     uploadRoundForSelectedGame,
 } from '../redux/thunks';
 import { isGameRunning } from '../redux/utils';
+import { displayUserName, quoteUserName } from '../utils/userName';
 
 import Avatar from './Avatar';
 import { BackButton } from './BackButton';
@@ -126,7 +127,7 @@ function Game(): React.ReactElement {
                         avatarCode={game.opponent.avatar_code}
                         avatarParts={game.opponent.avatar_parts}
                     />
-                    {game.opponent.name}
+                    {displayUserName(game.opponent.name)}
                 </div>
             </div>
             <GameRounds
@@ -205,7 +206,7 @@ function Game(): React.ReactElement {
                     <ModalDialog>
                         <ModalDialogOptions
                             title="Spiel beendet"
-                            text={`Nochmal gegen ${game.opponent.name} spielen?`}
+                            text={`Nochmal gegen ${quoteUserName(game.opponent.name)} spielen?`}
                             options={['Nein', { text: 'Nochmal spielen', highlighted: true }]}
                             onOptionClick={e => {
                                 if (e === 1) {
@@ -252,7 +253,7 @@ function ShowQuestion({
             answers={[question.correct, question.wrong1, question.wrong2, question.wrong3]}
             category={categories.get(question.cat_id)!}
             firstShownTimestamp={0}
-            opponentName={game.opponent.name}
+            opponentName={quoteUserName(game.opponent.name)}
             timeLimit={0}
             imageUrl={question.image_url}
         ></Interrogation>

@@ -20,6 +20,7 @@ import {
 import { showAllQuizzesSelector } from '../redux/selectors/ui.selectors';
 import { useThunkDispatch } from '../redux/store';
 import { changeShowAllQuizzes, loadStartScreen } from '../redux/thunks';
+import { displayUserName } from '../utils/userName';
 
 import Avatar from './Avatar';
 import { Button } from './Button';
@@ -56,7 +57,7 @@ function StartElement({
                     avatarCode={game.opponent.avatar_code}
                     avatarParts={game.opponent.avatar_parts}
                 />
-                {game.opponent.name}
+                {displayUserName(game.opponent.name)}
                 <div className="qd-start_entry_info">
                     {game.state === GameState.ELAPSED
                         ? 'Abgelaufen'
@@ -215,7 +216,7 @@ function Start(): React.ReactElement {
                 {user == null ? null : (
                     <Avatar avatarCode={user.avatar_code} avatarParts={user.avatar_parts} />
                 )}
-                {user ? user.name : 'Unbekannt'}
+                {user ? displayUserName(user.name) : 'Unbekannt'}
             </span>
             {team == null ? null : (
                 <>

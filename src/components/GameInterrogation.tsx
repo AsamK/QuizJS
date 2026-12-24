@@ -10,6 +10,7 @@ import {
 } from '../redux/selectors/ui.selectors';
 import type { AppThunkDispatch } from '../redux/thunks';
 import { nextQuestionSelectedGame, selectAnswerForSelectedGame } from '../redux/thunks';
+import { quoteUserName } from '../utils/userName';
 
 import type { IInterrogationDispatchProps, IInterrogationStateProps } from './Interrogation';
 import { Interrogation } from './Interrogation';
@@ -35,7 +36,10 @@ const mapStateToProps = (state: IAppStore): IInterrogationStateProps => {
             questionIndex >= game.opponent_answers.length
                 ? null
                 : game.opponent_answers[questionIndex],
-        opponentName: gameState.pendingSelectedAnswer == null || !game ? null : game.opponent.name,
+        opponentName:
+            gameState.pendingSelectedAnswer == null || !game
+                ? null
+                : quoteUserName(game.opponent.name),
         question: question ? question.question : '',
         showCorrectAnswerIndex: gameState.pendingSelectedAnswer == null ? null : 0,
         showSelectedAnswerIndex: gameState.pendingSelectedAnswer,

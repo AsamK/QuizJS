@@ -84,7 +84,8 @@ export interface IApiTeamInvite {
     member_count: number;
     max_members: number;
     inviter_id: string;
-    inviter_name: string;
+    /** `null` if it is not known; a known name can be empty. */
+    inviter_name: string | null;
     invitee: IApiUser;
     /** In ms since the epoch. */
     expires_at: number;

@@ -24,7 +24,7 @@ export interface IMagPlayedApplication {
 export interface IMagSessionUser {
     userId: string;
     session: string;
-    username: string;
+    username?: string;
     email?: string;
     locale: string;
     rating: string;
@@ -62,7 +62,7 @@ export interface IMagUserStateResponse {
 
 export interface IMagUser {
     userId: string;
-    username: string;
+    username?: string;
     rating: string;
     score: string;
     avatarCode?: string;
@@ -128,7 +128,7 @@ export interface IMagPlayerStatistics {
 
 export interface IMagFriendStatistics {
     userId: string;
-    username: string;
+    username?: string;
     avatarCode?: string;
     gamesWon: string;
     gamesLost: string;

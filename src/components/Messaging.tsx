@@ -1,6 +1,7 @@
 import React from 'react';
 
 import type { IChatItem } from '../redux/interfaces/IChatItem';
+import { displayUserName } from '../utils/userName';
 
 import { Button } from './Button';
 import './Messaging.css';
@@ -57,8 +58,8 @@ export function Messaging({
                         }
                         key={message.id}
                     >
-                        {message.sender && ownUserId !== message.from ? (
-                            <strong>{message.sender}: </strong>
+                        {message.sender != null && ownUserId !== message.from ? (
+                            <strong>{displayUserName(message.sender)}: </strong>
                         ) : null}
                         {message.text}{' '}
                         <small className="qd-messaging_time">{message.created_at}</small>

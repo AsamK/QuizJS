@@ -10,6 +10,7 @@ import {
 } from '../redux/selectors/ui.selectors';
 import { useThunkDispatch } from '../redux/store';
 import { handOverTeam, inviteToTeam, removeTeamMember, setTeamModerator } from '../redux/thunks';
+import { quoteUserName } from '../utils/userName';
 
 import { Button } from './Button';
 import { ConfirmDialog } from './modals/ConfirmDialog';
@@ -66,7 +67,7 @@ export function TeamActionButton({
     if (!canRemove) {
         return null;
     }
-    const shownName = name || 'Dieses Mitglied';
+    const shownName = quoteUserName(name);
     const onClose = () => setConfirming(null);
     return (
         <>

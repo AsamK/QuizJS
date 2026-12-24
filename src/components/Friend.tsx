@@ -6,6 +6,7 @@ import { friendStatsSelector } from '../redux/selectors/entities.selectors';
 import { gameCreationSelector, selectedFriendSelector } from '../redux/selectors/ui.selectors';
 import { useThunkDispatch } from '../redux/store';
 import { createGame, loadFriendScreen } from '../redux/thunks';
+import { displayUserName } from '../utils/userName';
 
 import Avatar from './Avatar';
 import { BackButton } from './BackButton';
@@ -39,7 +40,7 @@ function Friend(): React.ReactElement | null {
             <BackButton onClick={onBack} />
             <h2>
                 <Avatar avatarCode={friend.avatar_code} avatarParts={friend.avatar_parts} />
-                {friend.name}
+                {displayUserName(friend.name)}
             </h2>
             <div className="qd-friend_info">
                 <div>Benutzer ID: {friend.user_id}</div>

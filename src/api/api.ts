@@ -618,7 +618,7 @@ function magUserToApiUser(u: IMagUser): IApiUser {
         facebook_id: null,
         friends: null,
         games: [],
-        name: u.username,
+        name: u.username ?? '',
         only_chat_with_friends: false,
         q_reviewer: 0,
         qc: false,
@@ -632,7 +632,7 @@ function magUserToApiUser(u: IMagUser): IApiUser {
 function magUserToOpponent(u: IMagUser): IApiOpponent {
     return {
         user_id: u.userId,
-        name: u.username,
+        name: u.username ?? '',
         avatar_code: u.avatarCode ?? '',
         avatar_parts: magAvatarParts(u.publicUserState),
         rating: Number(u.rating) || 0,
@@ -785,7 +785,7 @@ export async function apiLogin(
     }
     currentAuth = magAuthFromSessionUser(sessionUser);
     currentSelf = {
-        name: sessionUser.username,
+        name: sessionUser.username ?? '',
         email: sessionUser.email ?? '',
         avatarCode: sessionUser.avatarCode ?? null,
     };
@@ -818,7 +818,7 @@ export async function apiCreateUser(
     }
     currentAuth = magAuthFromSessionUser(sessionUser);
     currentSelf = {
-        name: sessionUser.username,
+        name: sessionUser.username ?? '',
         email: sessionUser.email ?? '',
         avatarCode: sessionUser.avatarCode ?? null,
     };
@@ -1211,7 +1211,7 @@ export async function apiRequestTeamInvites(): Promise<IApiTeamInvitesResponse> 
                 member_count: Number(clan.memberCount),
                 max_members: Number(clan.maxMembers),
                 inviter_id: inviter.userId,
-                inviter_name: inviter.qdUsername ?? '',
+                inviter_name: inviter.qdUsername ?? null,
                 invitee: clanMemberToApiUser(invitee),
                 expires_at: Number(expiresAt),
             }))
@@ -1843,7 +1843,7 @@ export async function apiRequestGameStats(): Promise<IApiGameStats> {
     return {
         game_stats: asList(res?.apiStatisticsResponse).map(f => ({
             user_id: f.userId,
-            name: f.username,
+            name: f.username ?? '',
             avatar_code: f.avatarCode ?? null,
             avatar_parts: magAvatarParts(f.publicUserState),
             n_games_won: Number(f.gamesWon) || 0,
